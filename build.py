@@ -243,6 +243,13 @@ def render_blocks(lines: list[str], state: dict) -> str:
             i += 1
             continue
 
+        # HTML 주석은 출력하지 않는다(원본 메모용)
+        if s.startswith("<!--"):
+            while i < len(lines) and "-->" not in lines[i]:
+                i += 1
+            i += 1
+            continue
+
         m = CALLOUT_RE.match(s)
         if m:
             kind, title = m.group(1), m.group(2).strip()
