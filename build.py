@@ -741,8 +741,8 @@ def build_post(post: dict, posts: list[dict]) -> str:
             <time datetime="{attr(post['date'])}">{kr_date(post['date'])}</time>
             <span class="sep">·</span>
             <span>약 {post['minutes']}분 분량</span>
-            <span class="sep">·</span>
-            <span>{esc(AUTHOR)}</span>
+            <span class="sep sep-author">·</span>
+            <span class="meta-author">{esc(AUTHOR)}</span>
           </div>
           <p class="article-lead">{esc(post['description'])}</p>
         </header>
