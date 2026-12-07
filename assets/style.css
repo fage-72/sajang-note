@@ -902,21 +902,39 @@ a:hover {
     padding: 0 18px;
   }
   .header-inner {
-    min-height: 58px;
-    gap: 14px;
+    flex-wrap: wrap;
+    min-height: 0;
+    gap: 0;
+    padding-top: 8px;
     align-items: center;
   }
   .brand {
     font-size: 19px;
+    padding: 2px 0 6px;
   }
   .site-nav {
-    gap: 16px;
-    margin-left: 0;
-    flex: 1;
+    order: 3;
+    flex: 1 0 100%;
+    width: 100%;
+    margin: 0;
+    gap: 15px;
+    padding: 0 0 8px;
     -webkit-overflow-scrolling: touch;
   }
   .site-nav a {
-    font-size: 13.5px;
+    font-size: 13px;
+  }
+  /* 모바일에서는 '소개'를 푸터로 넘겨 상단 메뉴가 한 줄에 들어가게 한다 */
+  .site-nav a:last-child {
+    display: none;
+  }
+  .breadcrumb .crumb-sep-last,
+  .breadcrumb .crumb-current {
+    display: none;
+  }
+  .article-meta {
+    gap: 8px;
+    font-size: 13px;
   }
   .hero {
     padding: 40px 0 12px;

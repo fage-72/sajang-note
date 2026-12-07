@@ -17,6 +17,7 @@ HTML, 카테고리 페이지, sitemap.xml, robots.txt, feed.xml 을 만든다.
 
 from __future__ import annotations
 
+import hashlib
 import html
 import json
 import re
@@ -47,6 +48,13 @@ POSTS_DIR = ROOT / "posts"
 PAGES_DIR = ROOT / "content" / "pages"
 ASSETS_DIR = ROOT / "assets"
 OG_DIR = ASSETS_DIR / "og"
+
+def _asset_version() -> str:
+    css = (ROOT / "assets" / "style.css").read_bytes() if (ROOT / "assets" / "style.css").exists() else b""
+    return hashlib.md5(css).hexdigest()[:8]
+
+
+ASSET_V = _asset_version()
 
 CATEGORIES = {
     "support": {
@@ -517,8 +525,8 @@ def document(
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="{attr(title)}">
   <meta name="twitter:description" content="{attr(description)}">
-  <link rel="icon" href="{rel_link('/assets/favicon.svg', rel)}" type="image/svg+xml">
-  <link rel="stylesheet" href="{rel_link('/assets/style.css', rel)}">
+  <link rel="icon" href="{rel_link('/assets/favicon.svg', rel)}?v={ASSET_V}" type="image/svg+xml">
+  <link rel="stylesheet" href="{rel_link('/assets/style.css', rel)}?v={ASSET_V}">
   <link rel="alternate" type="application/rss+xml" title="{attr(SITE_NAME)} RSS" href="{rel_link('/feed.xml', rel)}">
   <link rel="sitemap" type="application/xml" href="{rel_link('/sitemap.xml', rel)}">{extra_head}{ld}
 </head>
@@ -723,8 +731,8 @@ def build_post(post: dict, posts: list[dict]) -> str:
       <article class="article-wrap">
         <nav class="breadcrumb" aria-label="위치">
           <a href="{rel_link('/', rel)}">홈</a><span class="sep">›</span>
-          <a href="{rel_link(cat_url(post['category']), rel)}">{esc(cat['name'])}</a><span class="sep">›</span>
-          <span>{esc(post['title'])}</span>
+          <a href="{rel_link(cat_url(post['category']), rel)}">{esc(cat['name'])}</a><span class="sep crumb-sep-last">›</span>
+          <span class="crumb-current">{esc(post['title'])}</span>
         </nav>
         <header class="article-header">
           <h1>{esc(post['title'])}</h1>
