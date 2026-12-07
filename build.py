@@ -419,9 +419,15 @@ def cat_url(slug: str, absolute: bool = False) -> str:
 
 
 def rel_link(path: str, rel: str) -> str:
-    """절대 경로('/posts/x.html')를 페이지 깊이에 맞는 상대 경로로 바꾼다."""
+    """사이트 내부 경로를 페이지 깊이에 맞는 상대 경로로 바꾼다.
+
+    GitHub Pages 저장소 하위 경로(/sajang-note/)에서도 동작하도록
+    앞에 '/'를 붙이지 않는다. rel은 루트 페이지에서 "", 하위에서 "../".
+    """
     if path.startswith(("http://", "https://", "mailto:", "#")):
         return path
+    if path == "/":
+        return f"{rel}index.html"
     return rel + path.lstrip("/")
 
 
@@ -570,7 +576,7 @@ def build_index(posts: list[dict]) -> str:
         count = sum(1 for p in posts if p["category"] == slug)
         count_text = f"글 {count}편" if count else "준비 중"
         cat_cards.append(
-            f'<a class="cat-card" href="{cat_url(slug)}"><strong>{esc(cat["name"])}</strong>'
+            f'<a class="cat-card" href="{rel_link(cat_url(slug), "")}"><strong>{esc(cat["name"])}</strong>'
             f"<span>{esc(cat['desc'])} · {count_text}</span></a>"
         )
     ld = {
@@ -604,10 +610,10 @@ def build_index(posts: list[dict]) -> str:
           자격요건, 서류, 비용 구조를 순서대로 풀어 씁니다.
         </p>
         <div class="hero-chips">
-          <a class="chip" href="{cat_url('support')}">정책자금 신청 점검</a>
-          <a class="chip" href="{cat_url('tax')}">증빙·절세 관리</a>
-          <a class="chip" href="{cat_url('operations')}">손익분기점 계산</a>
-          <a class="chip" href="{cat_url('marketing')}">배달 수수료 구조</a>
+          <a class="chip" href="{rel_link(cat_url('support'), '')}">정책자금 신청 점검</a>
+          <a class="chip" href="{rel_link(cat_url('tax'), '')}">증빙·절세 관리</a>
+          <a class="chip" href="{rel_link(cat_url('operations'), '')}">손익분기점 계산</a>
+          <a class="chip" href="{rel_link(cat_url('marketing'), '')}">배달 수수료 구조</a>
         </div>
       </div>
     </section>
