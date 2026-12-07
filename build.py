@@ -592,7 +592,7 @@ def build_index(posts: list[dict]) -> str:
         <h1>가게 운영에 필요한 제도와 숫자를,<br>현장에서 쓸 수 있게 정리합니다.</h1>
         <p class="lead">
           지원금 공고문은 길고, 세무 용어는 낯설고, 매장 숫자는 어디서부터 봐야 할지 모르겠습니다.
-          {esc(SITE_NAME)}는 소상공인·자영업자가 실제로 판단하고 신청할 수 있도록
+          {esc(SITE_NAME)}은 소상공인·자영업자가 실제로 판단하고 신청할 수 있도록
           자격요건, 서류, 비용 구조를 순서대로 풀어 씁니다.
         </p>
         <div class="hero-chips">
@@ -662,7 +662,7 @@ def build_post(post: dict, posts: list[dict]) -> str:
         toc_html = f"""
       <nav class="toc" aria-label="글 목차">
         <p class="toc-title">목차</p>
-        <ol>{toc_items}</ol>
+        <ul>{toc_items}</ul>
       </nav>"""
 
     related = [p for p in posts if p["category"] == post["category"] and p["slug"] != post["slug"]][:2]

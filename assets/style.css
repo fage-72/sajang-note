@@ -171,6 +171,7 @@ a:hover {
 
 .hero h1 {
   margin: 0;
+  word-break: keep-all;
   font-size: clamp(30px, 4.4vw, 44px);
   line-height: 1.28;
   letter-spacing: -0.045em;
@@ -286,6 +287,7 @@ a:hover {
 
 .post-item .post-title {
   margin: 0 0 6px;
+  word-break: keep-all;
   font-size: 21px;
   line-height: 1.45;
   letter-spacing: -0.03em;
@@ -364,6 +366,7 @@ a:hover {
 
 .article-header h1 {
   margin: 0 0 16px;
+  word-break: keep-all;
   font-size: clamp(27px, 3.6vw, 35px);
   line-height: 1.38;
   letter-spacing: -0.04em;
@@ -412,9 +415,10 @@ a:hover {
   color: var(--muted);
 }
 
-.toc ol {
+.toc ul {
   margin: 0;
-  padding-left: 20px;
+  padding: 0;
+  list-style: none;
   font-size: 15px;
   line-height: 1.7;
 }
@@ -424,7 +428,7 @@ a:hover {
 }
 
 .toc li.toc-sub {
-  margin-left: 14px;
+  margin-left: 16px;
   font-size: 14px;
   color: var(--muted);
 }
@@ -453,6 +457,7 @@ a:hover {
 
 .prose h2 {
   margin: 52px 0 16px;
+  word-break: keep-all;
   padding-top: 30px;
   border-top: 1px solid var(--line);
   font-size: 23px;
@@ -471,6 +476,7 @@ a:hover {
 
 .prose h3 {
   margin: 34px 0 10px;
+  word-break: keep-all;
   font-size: 18.5px;
   line-height: 1.5;
   letter-spacing: -0.025em;
