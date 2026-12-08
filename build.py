@@ -438,6 +438,7 @@ INTERNAL_LINKS: dict[str, list[tuple[str, str]]] = {
     "hiring-subsidy": [("두루누리", "social-safety-net-three"), ("4대보험 사업주 부담", "labor-cost-calc"), ("사업자등록", "business-registration-30days")],
     "hygiene-grade": [("사업자등록", "business-registration-30days"), ("네이버 플레이스", "naver-place-review")],
     "labor-cost-calc": [("두루누리", "social-safety-net-three")],
+    "local-card-fee-subsidy": [("기업마당", "local-subsidy-search"), ("중복수혜", "policy-fund-five-checks"), ("현금영수증", "card-cash-receipt")],
     "local-subsidy-search": [("고용24", "hiring-subsidy"), ("중복수혜", "policy-fund-five-checks"), ("세금계산서", "simplified-vs-general-vat")],
     "menu-cost-pricing": [("배달비", "delivery-fee-margin"), ("원가율", "break-even-fixed-cost"), ("공헌이익", "break-even-fixed-cost")],
     "naver-place-review": [],
