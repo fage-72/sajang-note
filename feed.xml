@@ -2,31 +2,31 @@
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
   <channel>
     <title>사장팁</title>
-    <link>https://fage-72.github.io/sajang-note/</link>
+    <link>https://sajangtip.com/</link>
     <description>사장팁은 소상공인과 자영업자가 실제로 쓰는 정부지원사업·세무·매장 운영 정보를 공고문과 1차 자료로 확인해 정리하는 블로그입니다.</description>
     <language>ko</language>
-    <lastBuildDate>Mon, 07 Dec 2026 00:00:00 +0900</lastBuildDate>
-    <atom:link href="https://fage-72.github.io/sajang-note/feed.xml" rel="self" type="application/rss+xml"/>
+    <lastBuildDate>Tue, 08 Dec 2026 00:00:00 +0900</lastBuildDate>
+    <atom:link href="https://sajangtip.com/feed.xml" rel="self" type="application/rss+xml"/>
     <item>
       <title>자영업자 부가가치세·종합소득세 절세를 위한 매입 증빙 관리 핵심</title>
-      <link>https://fage-72.github.io/sajang-note/posts/vat-income-tax-receipts.html</link>
-      <guid isPermaLink="true">https://fage-72.github.io/sajang-note/posts/vat-income-tax-receipts.html</guid>
+      <link>https://sajangtip.com/posts/vat-income-tax-receipts.html</link>
+      <guid isPermaLink="true">https://sajangtip.com/posts/vat-income-tax-receipts.html</guid>
       <pubDate>Mon, 07 Dec 2026 00:00:00 +0900</pubDate>
       <category>세무·절세</category>
       <description>적격증빙 4종과 3만원 규칙, 일반·간이과세자 부가세 계산 차이, 사업용 카드·계좌, 인건비·임차료 처리까지. 자영업자가 매달 해두면 세금이 줄어드는 증빙 관리 순서를 정리했습니다.</description>
     </item>
     <item>
       <title>소상공인 정책자금·정부지원사업 신청 전 반드시 확인해야 할 5가지</title>
-      <link>https://fage-72.github.io/sajang-note/posts/policy-fund-five-checks.html</link>
-      <guid isPermaLink="true">https://fage-72.github.io/sajang-note/posts/policy-fund-five-checks.html</guid>
+      <link>https://sajangtip.com/posts/policy-fund-five-checks.html</link>
+      <guid isPermaLink="true">https://sajangtip.com/posts/policy-fund-five-checks.html</guid>
       <pubDate>Mon, 07 Dec 2026 00:00:00 +0900</pubDate>
       <category>지원금·정책자금</category>
       <description>2026년 소상공인 정책자금 공고를 기준으로 자격요건, 매출·업력 산정, 제출서류, 중복수혜 제한, 신청 후 사후관리까지 신청 전에 확인해야 할 다섯 가지를 순서대로 정리했습니다.</description>
     </item>
     <item>
       <title>음식점·소매점 손익분기점 계산법과 고정비 비중 줄이는 실전 기준</title>
-      <link>https://fage-72.github.io/sajang-note/posts/break-even-fixed-cost.html</link>
-      <guid isPermaLink="true">https://fage-72.github.io/sajang-note/posts/break-even-fixed-cost.html</guid>
+      <link>https://sajangtip.com/posts/break-even-fixed-cost.html</link>
+      <guid isPermaLink="true">https://sajangtip.com/posts/break-even-fixed-cost.html</guid>
       <pubDate>Mon, 07 Dec 2026 00:00:00 +0900</pubDate>
       <category>창업·매장운영</category>
       <description>매출이 얼마면 본전인지 계산하는 손익분기점 공식과 변동비·고정비 구분, 배달 수수료 반영법, 원가율·인건비·임차료 비중 점검 기준을 예시 숫자로 정리했습니다.</description>

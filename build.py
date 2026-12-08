@@ -27,10 +27,10 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 # ---------------------------------------------------------------- 설정
-# 도메인(sajangtip.com) 연결 후 SITE_URL 한 줄만 바꾸고 다시 빌드하면
-# canonical·sitemap·feed 주소가 모두 새 도메인으로 바뀐다(SITE_PATH는 자동 계산).
-SITE_URL = "https://fage-72.github.io/sajang-note"
-SITE_PATH = urlparse(SITE_URL).path.rstrip("/")  # "/sajang-note"
+# 커스텀 도메인(sajangtip.com) 기준. 기본 GitHub Pages 주소로 되돌릴 때는
+# SITE_URL 만 "https://fage-72.github.io/sajang-note" 로 바꾸고 다시 빌드하면 된다.
+SITE_URL = "https://sajangtip.com"
+SITE_PATH = urlparse(SITE_URL).path.rstrip("/")  # "" (루트 도메인)
 
 SITE_NAME = "사장팁"
 SITE_NAME_EN = "SajangTip"

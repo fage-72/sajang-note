@@ -3,8 +3,8 @@
 소상공인·자영업자를 위한 창업·지원금·세무·매장운영 실전 가이드 블로그입니다.
 빌드 도구 없이 GitHub Pages에 그대로 올릴 수 있는 정적 사이트입니다.
 
-- 라이브: https://fage-72.github.io/sajang-note/
-- 도메인(예정): https://sajangtip.com
+- 라이브(GitHub Pages 기본 주소): https://fage-72.github.io/sajang-note/
+- 도메인: https://sajangtip.com (카페24에서 구매, DNS 연결 대기 중)
 
 ## 구조
 

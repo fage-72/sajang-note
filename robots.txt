@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://fage-72.github.io/sajang-note/sitemap.xml
+Sitemap: https://sajangtip.com/sitemap.xml
