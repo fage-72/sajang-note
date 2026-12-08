@@ -380,6 +380,12 @@ def load_posts() -> list[dict]:
         if category not in CATEGORIES:
             raise SystemExit(f"알 수 없는 카테고리 '{category}': {path.name}")
         keywords = [k.strip() for k in meta.get("keywords", "").split(",") if k.strip()]
+        sources: list[tuple[str, str]] = []
+        for pair in (s.strip() for s in meta.get("sources", "").split(",")):
+            if pair and "|" in pair:
+                name, url = pair.split("|", 1)
+                if url.strip().startswith("http"):
+                    sources.append((name.strip(), url.strip()))
         body_html, toc = render_markdown(body)
         og_path = OG_DIR / f"{meta['slug']}.png"
         if not og_path.exists():
@@ -393,6 +399,7 @@ def load_posts() -> list[dict]:
                 "updated": meta.get("updated") or meta.get("date") or BUILD_DATE,
                 "description": meta.get("description", ""),
                 "keywords": keywords,
+                "sources": sources,
                 "body": body,
                 "body_html": body_html,
                 "toc": toc,
@@ -875,6 +882,19 @@ def build_post(post: dict, posts: list[dict]) -> str:
     tags = "".join(f'<span class="tag">#{esc(k)}</span>' for k in post["keywords"])
     tags_html = f'<div class="tags">{tags}</div>' if tags else ""
 
+    sources_html = ""
+    if post.get("sources"):
+        src_rows = "".join(
+            f'<li><a href="{attr(url)}" target="_blank" rel="noopener">{esc(name)}</a></li>'
+            for name, url in post["sources"]
+        )
+        sources_html = f"""
+      <section class="sources">
+        <h2>글에서 확인한 자료</h2>
+        <ul>{src_rows}</ul>
+        <p>각 기관의 공식 홈페이지입니다. 제도와 기준은 해마다 바뀌므로 신청·신고 전에 최신 공고와 안내를 다시 확인하세요.</p>
+      </section>"""
+
     image_url = f"{SITE_URL}/assets/og/{post['og_image'].name}" if post["og_image"] else ""
     cover_rel = f"../assets/og/{post['og_image'].name}" if post["og_image"] else ""
     cover_html = ""
@@ -903,6 +923,8 @@ def build_post(post: dict, posts: list[dict]) -> str:
         "timeRequired": f"PT{post['minutes']}M",
         "isAccessibleForFree": True,
     }
+    if post.get("sources"):
+        ld["citation"] = [url for _, url in post["sources"]]
     if image_url:
         ld["image"] = {
             "@type": "ImageObject",
@@ -950,6 +972,7 @@ def build_post(post: dict, posts: list[dict]) -> str:
           <p class="disclaimer">본 글은 일반적인 정보 제공을 목적으로 하며, 개별 사업장의 상황에 대한 법률·세무·금융 자문이 아닙니다.
           지원사업과 세법은 해마다 바뀌므로 신청·신고 전 공고문, 국세청 안내, 담당 기관에 최종 확인하시기 바랍니다.</p>
         </footer>
+        {sources_html}
         {related_html}
       </article>
     </div>"""

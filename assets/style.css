@@ -739,6 +739,53 @@ a:hover {
   border-top: 1px solid var(--line);
 }
 
+/* ---------- 확인한 자료 ---------- */
+.sources {
+  margin-top: 34px;
+  padding: 22px 24px;
+  background: var(--paper-soft);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.sources h2 {
+  margin: 0 0 10px;
+  font-size: 15px;
+  letter-spacing: -0.02em;
+  color: var(--ink-soft);
+}
+
+.sources ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sources li a {
+  display: inline-block;
+  padding: 6px 12px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 13.5px;
+  color: var(--green);
+  text-decoration: none;
+}
+
+.sources li a:hover {
+  border-color: var(--green);
+}
+
+.sources p {
+  margin: 12px 0 0;
+  font-size: 13px;
+  line-height: 1.65;
+  color: var(--muted);
+}
+
 .related h2 {
   margin: 0 0 6px;
   font-size: 18px;
