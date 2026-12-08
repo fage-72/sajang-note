@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>메뉴 원가율과 가격 책정: 30% 룰의 함정과 메뉴별 남는 돈 계산 | 사장팁</title>
+  <meta name="description" content="식재료 원가율 30%라는 관행이 왜 배달·포장 매출에서 통하지 않는지, 메뉴별 공헌이익과 시간당 공헌이익 계산법, 메뉴 엔지니어링 4분면, 가격 500원 인상 시 손익분기 판매량까지 예시 숫자로 정리했습니다.">
+  <link rel="canonical" href="https://sajangtip.com/posts/menu-cost-pricing.html">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <meta name="author" content="사장팁">
+  <meta name="theme-color" content="#1f5c43">
+  <meta property="og:site_name" content="사장팁">
+  <meta property="og:locale" content="ko_KR">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="메뉴 원가율과 가격 책정: 30% 룰의 함정과 메뉴별 남는 돈 계산">
+  <meta property="og:description" content="식재료 원가율 30%라는 관행이 왜 배달·포장 매출에서 통하지 않는지, 메뉴별 공헌이익과 시간당 공헌이익 계산법, 메뉴 엔지니어링 4분면, 가격 500원 인상 시 손익분기 판매량까지 예시 숫자로 정리했습니다.">
+  <meta property="og:url" content="https://sajangtip.com/posts/menu-cost-pricing.html">
+  <meta property="og:image" content="https://sajangtip.com/assets/og/default.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:image" content="https://sajangtip.com/assets/og/default.png">
+  <meta property="article:published_time" content="2026-12-08">
+  <meta property="article:modified_time" content="2026-12-08">
+  <meta property="article:section" content="창업·매장운영">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="메뉴 원가율과 가격 책정: 30% 룰의 함정과 메뉴별 남는 돈 계산">
+  <meta name="twitter:description" content="식재료 원가율 30%라는 관행이 왜 배달·포장 매출에서 통하지 않는지, 메뉴별 공헌이익과 시간당 공헌이익 계산법, 메뉴 엔지니어링 4분면, 가격 500원 인상 시 손익분기 판매량까지 예시 숫자로 정리했습니다.">
+  <link rel="icon" href="../assets/favicon.svg?v=b9ce3e6d" type="image/svg+xml">
+  <link rel="stylesheet" href="../assets/style.css?v=b9ce3e6d">
+  <link rel="alternate" type="application/rss+xml" title="사장팁 RSS" href="../feed.xml">
+  <link rel="sitemap" type="application/xml" href="../sitemap.xml">
+  <script type="application/ld+json">
+[
+  {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    "headline": "메뉴 원가율과 가격 책정: 30% 룰의 함정과 메뉴별 남는 돈 계산",
+    "description": "식재료 원가율 30%라는 관행이 왜 배달·포장 매출에서 통하지 않는지, 메뉴별 공헌이익과 시간당 공헌이익 계산법, 메뉴 엔지니어링 4분면, 가격 500원 인상 시 손익분기 판매량까지 예시 숫자로 정리했습니다.",
+    "datePublished": "2026-12-08",
+    "dateModified": "2026-12-08",
+    "inLanguage": "ko",
+    "articleSection": "창업·매장운영",
+    "keywords": [
+      "원가율",
+      "메뉴 가격 책정",
+      "공헌이익",
+      "메뉴 엔지니어링",
+      "배달 메뉴 원가",
+      "마진 계산"
+    ],
+    "author": {
+      "@type": "Organization",
+      "name": "사장팁"
+    },
+    "publisher": {
+      "@type": "Organization",
+      "name": "사장팁"
+    },
+    "mainEntityOfPage": {
+      "@type": "WebPage",
+      "@id": "https://sajangtip.com/posts/menu-cost-pricing.html"
+    },
+    "url": "https://sajangtip.com/posts/menu-cost-pricing.html",
+    "image": "https://sajangtip.com/assets/og/default.png"
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      {
+        "@type": "ListItem",
+        "position": 1,
+        "name": "홈",
+        "item": "https://sajangtip.com/"
+      },
+      {
+        "@type": "ListItem",
+        "position": 2,
+        "name": "창업·매장운영",
+        "item": "https://sajangtip.com/category/operations.html"
+      },
+      {
+        "@type": "ListItem",
+        "position": 3,
+        "name": "메뉴 원가율과 가격 책정: 30% 룰의 함정과 메뉴별 남는 돈 계산",
+        "item": "https://sajangtip.com/posts/menu-cost-pricing.html"
+      }
+    ]
+  }
+]
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">본문으로 건너뛰기</a>
+  
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="../index.html">사장팁<span class="dot">.</span></a>
+    <nav class="site-nav" aria-label="주요 메뉴">
+      <a href="../category/support.html">지원금·정책자금</a><a href="../category/tax.html">세무·절세</a><a href="../category/operations.html" aria-current="page">창업·매장운영</a><a href="../category/marketing.html">마케팅·배달</a><a href="../about.html">소개</a>
+    </nav>
+  </div>
+</header>
+  <main id="main">
+
+    <div class="wrap">
+      <article class="article-wrap">
+        <nav class="breadcrumb" aria-label="위치">
+          <a href="../index.html">홈</a><span class="sep">›</span>
+          <a href="../category/operations.html">창업·매장운영</a><span class="sep crumb-sep-last">›</span>
+          <span class="crumb-current">메뉴 원가율과 가격 책정: 30% 룰의 함정과 메뉴별 남는 돈 계산</span>
+        </nav>
+        <header class="article-header">
+          <h1>메뉴 원가율과 가격 책정: 30% 룰의 함정과 메뉴별 남는 돈 계산</h1>
+          <div class="article-meta">
+            <a class="cat-tag" href="../category/operations.html">창업·매장운영</a>
+            <time datetime="2026-12-08">2026년 12월 8일</time>
+            <span class="sep">·</span>
+            <span>약 5분 분량</span>
+            <span class="sep sep-author">·</span>
+            <span class="meta-author">사장팁</span>
+          </div>
+          <p class="article-lead">식재료 원가율 30%라는 관행이 왜 배달·포장 매출에서 통하지 않는지, 메뉴별 공헌이익과 시간당 공헌이익 계산법, 메뉴 엔지니어링 4분면, 가격 500원 인상 시 손익분기 판매량까지 예시 숫자로 정리했습니다.</p>
+        </header>
+        
+      <nav class="toc" aria-label="글 목차">
+        <p class="toc-title">목차</p>
+        <ul><li><a href="#sec-1">원가율 30%의 정체</a></li><li><a href="#sec-2">같은 메뉴, 세 가지 채널</a></li><li class="toc-sub"><a href="#sec-3">시간당 공헌이익이라는 기준</a></li><li><a href="#sec-4">메뉴 엔지니어링 4분면</a></li><li class="toc-sub"><a href="#sec-5">캐시카우를 살리는 세 가지 방법</a></li><li><a href="#sec-6">가격을 올릴 때의 계산</a></li><li><a href="#sec-7">목표 손익 구조</a></li><li><a href="#sec-8">매달 할 일 (30분)</a></li><li><a href="#sec-9">체크리스트</a></li><li><a href="#sec-10">마무리</a></li></ul>
+      </nav>
+        <div class="prose">
+          <!-- 광고 영역(승인 후): 목차 아래에 애드센스 광고 단위를 넣으면 됩니다. -->
+<p>"원가율 30%를 맞추면 된다"는 말은 매장 손님에게만 맞는 이야기입니다. 배달 주문은 중개수수료와 배달비가 붙고, 포장 주문은 용기값이 붙습니다. 같은 메뉴, 같은 가격인데 채널에 따라 남는 돈이 두 배 이상 차이 납니다.</p>
+<p>이 글은 메뉴 하나를 기준으로 채널별로 얼마가 남는지 계산하고, 어느 메뉴를 밀고 어느 메뉴를 정리할지 판단하는 방법, 가격을 올릴 때 판매량이 얼마나 줄어도 손해가 아닌지를 정리했습니다.</p>
+<h2 id="sec-1">원가율 30%의 정체</h2>
+<p>식재료 원가율 30%는 "판매가의 30%를 식재료로 쓴다"는 뜻입니다. 12,000원 메뉴라면 식재료 3,600원. 남은 8,400원으로 인건비, 임차료, 공과금, 수수료, 세금을 내고 이익을 남깁니다.</p>
+<p>문제는 이 30%가 <strong>식재료만</strong> 센다는 점입니다. 실제로는 다음 항목이 더 나갑니다.</p>
+<div class="table-wrap"><table><thead><tr><th style="text-align:left">항목</th><th style="text-align:left">매장</th><th style="text-align:left">포장</th><th style="text-align:left">배달</th></tr></thead><tbody><tr><td style="text-align:left">식재료</td><td style="text-align:left">포함</td><td style="text-align:left">포함</td><td style="text-align:left">포함</td></tr><tr><td style="text-align:left">포장 용기</td><td style="text-align:left">없음</td><td style="text-align:left">있음</td><td style="text-align:left">있음</td></tr><tr><td style="text-align:left">중개수수료</td><td style="text-align:left">없음</td><td style="text-align:left">있음(플랫폼 주문 시)</td><td style="text-align:left">있음</td></tr><tr><td style="text-align:left">배달비(가게 부담)</td><td style="text-align:left">없음</td><td style="text-align:left">없음</td><td style="text-align:left">있음</td></tr><tr><td style="text-align:left">결제수수료</td><td style="text-align:left">카드 0.4~3%</td><td style="text-align:left">플랫폼 정책</td><td style="text-align:left">플랫폼 정책</td></tr><tr><td style="text-align:left">조리 시간</td><td style="text-align:left">동일</td><td style="text-align:left">동일</td><td style="text-align:left">동일 + 포장 작업</td></tr></tbody></table></div>
+<h2 id="sec-2">같은 메뉴, 세 가지 채널</h2>
+<p>12,000원 돈까스 한 그릇을 가정합니다. 식재료 3,600원, 포장 용기 400원, 배달앱 중개수수료 7.8%, 가게 부담 배달비 3,400원, 결제수수료 3%를 적용했습니다.</p>
+<div class="table-wrap"><table><thead><tr><th style="text-align:left">항목</th><th style="text-align:left">매장</th><th style="text-align:left">포장(플랫폼)</th><th style="text-align:left">배달</th></tr></thead><tbody><tr><td style="text-align:left">판매가</td><td style="text-align:left">12,000</td><td style="text-align:left">12,000</td><td style="text-align:left">12,000</td></tr><tr><td style="text-align:left">식재료</td><td style="text-align:left">−3,600</td><td style="text-align:left">−3,600</td><td style="text-align:left">−3,600</td></tr><tr><td style="text-align:left">용기</td><td style="text-align:left">—</td><td style="text-align:left">−400</td><td style="text-align:left">−400</td></tr><tr><td style="text-align:left">중개수수료</td><td style="text-align:left">—</td><td style="text-align:left">−816</td><td style="text-align:left">−936</td></tr><tr><td style="text-align:left">배달비</td><td style="text-align:left">—</td><td style="text-align:left">—</td><td style="text-align:left">−3,400</td></tr><tr><td style="text-align:left">결제수수료</td><td style="text-align:left">−48</td><td style="text-align:left">—</td><td style="text-align:left">−360</td></tr><tr><td style="text-align:left"><strong>공헌이익</strong></td><td style="text-align:left"><strong>8,352</strong></td><td style="text-align:left"><strong>7,184</strong></td><td style="text-align:left"><strong>3,304</strong></td></tr><tr><td style="text-align:left">공헌이익률</td><td style="text-align:left">69.6%</td><td style="text-align:left">59.9%</td><td style="text-align:left">27.5%</td></tr></tbody></table></div>
+<p>같은 메뉴인데 배달 주문의 공헌이익은 매장의 40% 수준입니다. 배달이 매출의 절반을 차지하는 가게가 "바쁜데 돈이 안 남는다"고 느끼는 이유가 여기 있습니다.</p>
+<div class="callout warn"><span class="callout-title">배달비는 객단가와 무관한 고정비다</span><p>중개수수료는 주문 금액에 비례하지만, 배달비 3,400원은 주문 금액과 상관없이 나갑니다. 1인분 12,000원 주문에서는 28%를 차지하고, 24,000원 주문에서는 14%로 줄어듭니다. 그래서 배달에서는 <strong>최소주문금액을 올리고 세트·사이드로 객단가를 높이는 것</strong>이 가장 효과가 큰 개선입니다.</p></div>
+<h3 id="sec-3">시간당 공헌이익이라는 기준</h3>
+<p>조리 시간도 원가입니다. 12,000원 메뉴의 조리 시간이 12분이면 분당 공헌이익은 275원(매장 기준). 8,000원 메뉴를 4분에 내면 분당 1,000원이 넘을 수 있습니다. 바쁜 시간대에 조리 시간이 긴 메뉴가 주문을 막고 있다면, 그 메뉴는 "남는 메뉴"가 아니라 "매출을 지연시키는 메뉴"입니다.</p>
+<h2 id="sec-4">메뉴 엔지니어링 4분면</h2>
+<p>3개월 판매량과 공헌이익을 두 축으로 메뉴를 나눕니다.</p>
+<div class="table-wrap"><table><thead><tr><th style="text-align:left">구분</th><th style="text-align:left">판매량</th><th style="text-align:left">공헌이익</th><th style="text-align:left">판단</th></tr></thead><tbody><tr><td style="text-align:left">스타</td><td style="text-align:left">높음</td><td style="text-align:left">높음</td><td style="text-align:left">유지·홍보 강화, 품질 흔들림 없이</td></tr><tr><td style="text-align:left">캐시카우</td><td style="text-align:left">높음</td><td style="text-align:left">낮음</td><td style="text-align:left">원가·구성 조정, 세트로 묶어 마진 개선</td></tr><tr><td style="text-align:left">퍼즐</td><td style="text-align:left">낮음</td><td style="text-align:left">높음</td><td style="text-align:left">메뉴판 위치·사진·추천으로 판매 유도</td></tr><tr><td style="text-align:left">도그</td><td style="text-align:left">낮음</td><td style="text-align:left">낮음</td><td style="text-align:left">정리 후보, 단골이 있다면 사이드로 축소</td></tr></tbody></table></div>
+<p>실제로는 네 칸이 아니라 스펙트럼입니다. 중요한 것은 "인기 있는데 안 남는 메뉴"를 방치하지 않는 것입니다. 이 칸에 있는 메뉴가 매출의 30%를 차지하면, 바쁠수록 이익이 줄어드는 구조가 됩니다.</p>
+<h3 id="sec-5">캐시카우를 살리는 세 가지 방법</h3>
+<ol><li><strong>구성 조정</strong>: 고기 양을 10% 줄이고 샐러드·사이드를 늘립니다. 원가율이 3~5%p 내려갑니다.</li><li><strong>세트화</strong>: 단품 8,000원 + 음료 2,000원 → 세트 9,500원. 음료 원가가 낮아 세트의 공헌이익률이 올라갑니다.</li><li><strong>사이즈 전략</strong>: 소 8,000원, 대 11,000원. 대 사이즈 원가 증가분이 1,500원이면 1,500원 추가 마진입니다.</li></ol>
+<h2 id="sec-6">가격을 올릴 때의 계산</h2>
+<p>"500원 올리면 손님이 떠나지 않을까"는 감이 아니라 계산입니다.</p>
+<p>12,000원 메뉴를 12,500원으로 올린다고 가정합니다. 인상률 4.2%, 공헌이익은 8,352원 → 8,852원(6% 증가)입니다. 판매량이 6% 넘게 줄면 이익이 줄어듭니다. 월 300그릇 팔던 메뉴라면 18그릇까지는 줄어도 손해가 아닙니다.</p>
+<div class="table-wrap"><table><thead><tr><th style="text-align:left">인상 폭</th><th style="text-align:left">공헌이익 증가</th><th style="text-align:left">허용 가능한 판매량 감소</th></tr></thead><tbody><tr><td style="text-align:left">300원</td><td style="text-align:left">3.6%</td><td style="text-align:left">3.6% 이하</td></tr><tr><td style="text-align:left">500원</td><td style="text-align:left">6.0%</td><td style="text-align:left">6.0% 이하</td></tr><tr><td style="text-align:left">1,000원</td><td style="text-align:left">12.0%</td><td style="text-align:left">12.0% 이하</td></tr></tbody></table></div>
+<p>계산은 간단합니다. <strong>공헌이익 증가율 = 허용 가능한 판매량 감소율</strong>. 공헌이익이 클수록(원가율이 낮을수록) 가격 인상 여력이 큽니다.</p>
+<div class="callout tip"><span class="callout-title">인상은 한 번에, 안내는 미리</span><p>가격 인상은 6개월~1년에 한 번, 300~500원 단위로 하는 것이 일반적입니다. 인상 전 2주간 메뉴판·배달앱에 안내 문구를 붙이고, 단골에게는 사이드 추가 같은 보완을 제공하면 이탈이 줄어듭니다. 반대로 자주 조금씩 올리면 "또 올렸다"는 인상이 남습니다.</p></div>
+<h2 id="sec-7">목표 손익 구조</h2>
+<p>매출 100원을 기준으로 본 일반적인 음식점 구조입니다.</p>
+<div class="table-wrap"><table><thead><tr><th style="text-align:left">항목</th><th style="text-align:left">비중</th><th style="text-align:left">12,000원 메뉴 기준</th></tr></thead><tbody><tr><td style="text-align:left">식재료</td><td style="text-align:left">30%</td><td style="text-align:left">3,600원</td></tr><tr><td style="text-align:left">인건비</td><td style="text-align:left">20%</td><td style="text-align:left">2,400원</td></tr><tr><td style="text-align:left">임차료·관리비</td><td style="text-align:left">10%</td><td style="text-align:left">1,200원</td></tr><tr><td style="text-align:left">공과금·소모품</td><td style="text-align:left">5%</td><td style="text-align:left">600원</td></tr><tr><td style="text-align:left">배달·결제 수수료</td><td style="text-align:left">5%</td><td style="text-align:left">600원</td></tr><tr><td style="text-align:left">감가상각·수리</td><td style="text-align:left">5%</td><td style="text-align:left">600원</td></tr><tr><td style="text-align:left">세금·기타</td><td style="text-align:left">5%</td><td style="text-align:left">600원</td></tr><tr><td style="text-align:left">영업이익</td><td style="text-align:left">20%</td><td style="text-align:left">2,400원</td></tr></tbody></table></div>
+<p>이 표는 업종·상권에 따라 크게 달라집니다. 다만 배달 비중이 높은 가게는 수수료 항목이 10~15%까지 올라가고, 그만큼 영업이익이 줄어듭니다. 배달 매출이 40%인데 매장 기준 원가율만 보고 가격을 정하면 이 칸이 비어 있게 됩니다.</p>
+<h2 id="sec-8">매달 할 일 (30분)</h2>
+<ol><li><strong>판매 수량 뽑기</strong>: POS에서 메뉴별 3개월 판매량을 출력합니다.</li><li><strong>식재료 단가 갱신</strong>: 주요 재료 5~10개의 최근 매입 단가를 확인합니다.</li><li><strong>채널별 매출 비중</strong>: 매장·포장·배달 비중을 계산합니다.</li><li><strong>공헌이익 재계산</strong>: 상위 10개 메뉴만 다시 계산합니다.</li><li><strong>개선안 1개 실행</strong>: 세트 구성, 사이드 추가, 메뉴판 순서 변경 중 하나.</li></ol>
+<p>이 루틴을 3개월 반복하면 어떤 메뉴가 이익을 만들고 어떤 메뉴가 시간을 잡아먹는지 보입니다.</p>
+<h2 id="sec-9">체크리스트</h2>
+<ul><li class="task">메뉴별 식재료 원가를 실제 매입 단가로 계산했다</li><li class="task">포장 용기·수수료·배달비를 채널별로 반영했다</li><li class="task">메뉴별 공헌이익과 공헌이익률을 표로 만들었다</li><li class="task">조리 시간을 고려한 시간당 공헌이익을 계산했다</li><li class="task">3개월 판매량으로 메뉴를 4분면에 배치했다</li><li class="task">캐시카우 메뉴의 구성·세트를 조정했다</li><li class="task">가격 인상 시 허용 판매량 감소를 계산했다</li><li class="task">배달 최소주문금액과 객단가를 점검했다</li><li class="task">매출 대비 인건비·수수료 비중을 확인했다</li><li class="task">월 1회 메뉴 원가 갱신 일정을 정했다</li></ul>
+<h2 id="sec-10">마무리</h2>
+<p>가격은 감으로 정하는 것이 아니라 구조로 정합니다. 같은 12,000원이라도 매장에서 팔면 8,352원이 남고 배달로 팔면 3,304원이 남는다는 사실을 알고 있으면, 배달 메뉴는 다르게 구성할 수 있습니다. 원가율 30%는 출발점일 뿐이고, 채널별 수수료와 조리 시간까지 넣은 공헌이익이 실제 판단 기준입니다. 이번 달에 상위 10개 메뉴만 계산해 보는 것으로 시작하세요.</p>
+        </div>
+        <footer class="article-foot">
+          <p>이 글은 2026년 12월 8일 기준으로 작성했습니다. 이후 제도나 기준이 바뀌었다면
+          댓글 대신 <a href="../contact.html">문의 페이지</a>로 알려주세요. 확인 후 본문을 수정하고 수정일을 남깁니다.</p>
+          <div class="tags"><span class="tag">#원가율</span><span class="tag">#메뉴 가격 책정</span><span class="tag">#공헌이익</span><span class="tag">#메뉴 엔지니어링</span><span class="tag">#배달 메뉴 원가</span><span class="tag">#마진 계산</span></div>
+          <p class="disclaimer">본 글은 일반적인 정보 제공을 목적으로 하며, 개별 사업장의 상황에 대한 법률·세무·금융 자문이 아닙니다.
+          지원사업과 세법은 해마다 바뀌므로 신청·신고 전 공고문, 국세청 안내, 담당 기관에 최종 확인하시기 바랍니다.</p>
+        </footer>
+        
+      <section class="related">
+        <h2>함께 읽으면 좋은 글</h2>
+        <ul class="related-list"><li><a href="../posts/labor-cost-calc.html">직원 한 명의 진짜 인건비: 최저임금·주휴수당·4대보험·퇴직금 계산<span class="meta">창업·매장운영 · 2026년 12월 8일</span></a></li><li><a href="../posts/commercial-lease-checklist.html">상가 임대차 계약 전후 체크리스트: 환산보증금·권리금·확정일자<span class="meta">창업·매장운영 · 2026년 12월 8일</span></a></li></ul>
+      </section>
+      </article>
+    </div>
+  </main>
+  
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="footer-top">
+      <div class="footer-brand">
+        <a class="brand" href="../index.html">사장팁<span class="dot">.</span></a>
+        <p>사장팁은 소상공인과 자영업자가 실제로 쓰는 정부지원사업·세무·매장 운영 정보를 공고문과 1차 자료로 확인해 정리하는 블로그입니다.</p>
+      </div>
+      <ul class="footer-links">
+        <li><a href="../about.html">블로그 소개</a></li>
+        <li><a href="../contact.html">문의</a></li>
+        <li><a href="../privacy.html">개인정보처리방침</a></li>
+        <li><a href="../terms.html">이용약관</a></li>
+        <li><a href="../feed.xml">RSS</a></li>
+      </ul>
+    </div>
+    <div class="footer-bottom">
+      <p>© 2026 사장팁 (SajangTip). All rights reserved.</p>
+      <p>본 블로그의 글은 일반적인 정보 제공을 목적으로 하며 법률·세무·금융 자문이 아닙니다. 제도와 기준은 바뀔 수 있으므로 신청·신고 전 공고문과 담당 기관의 안내를 확인하세요.</p>
+      <p>이 블로그는 Google AdSense 등 제3자 광고를 게재할 수 있으며, 광고 수익은 운영에 사용됩니다.</p>
+    </div>
+  </div>
+</footer>
+</body>
+</html>

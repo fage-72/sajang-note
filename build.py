@@ -646,6 +646,16 @@ def build_index(posts: list[dict]) -> str:
       </div>
     </section>
 
+    <section class="section" id="all-posts">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>전체 글</h2>
+          <span style="color:var(--ink-soft);font-size:14px">총 {len(posts)}편</span>
+        </div>
+        {post_list_html(posts, '')}
+      </div>
+    </section>
+
     <section class="section">
       <div class="wrap">
         <div style="max-width:720px">

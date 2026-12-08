@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>재방문을 만드는 쿠폰 설계: 카카오톡 채널·플레이스 쿠폰 실전 | 사장팁</title>
+  <meta name="description" content="할인율보다 조건이 중요한 이유, 재방문 쿠폰의 4가지 설계 원칙(조건·기한·한도·측정), 카카오톡 채널과 네이버 플레이스·배달앱 쿠폰의 차이와 비용, 4주 캠페인 예시와 성과 측정 지표를 정리했습니다.">
+  <link rel="canonical" href="https://sajangtip.com/posts/coupon-repeat-visit.html">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <meta name="author" content="사장팁">
+  <meta name="theme-color" content="#1f5c43">
+  <meta property="og:site_name" content="사장팁">
+  <meta property="og:locale" content="ko_KR">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="재방문을 만드는 쿠폰 설계: 카카오톡 채널·플레이스 쿠폰 실전">
+  <meta property="og:description" content="할인율보다 조건이 중요한 이유, 재방문 쿠폰의 4가지 설계 원칙(조건·기한·한도·측정), 카카오톡 채널과 네이버 플레이스·배달앱 쿠폰의 차이와 비용, 4주 캠페인 예시와 성과 측정 지표를 정리했습니다.">
+  <meta property="og:url" content="https://sajangtip.com/posts/coupon-repeat-visit.html">
+  <meta property="og:image" content="https://sajangtip.com/assets/og/default.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:image" content="https://sajangtip.com/assets/og/default.png">
+  <meta property="article:published_time" content="2026-12-08">
+  <meta property="article:modified_time" content="2026-12-08">
+  <meta property="article:section" content="마케팅·배달">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="재방문을 만드는 쿠폰 설계: 카카오톡 채널·플레이스 쿠폰 실전">
+  <meta name="twitter:description" content="할인율보다 조건이 중요한 이유, 재방문 쿠폰의 4가지 설계 원칙(조건·기한·한도·측정), 카카오톡 채널과 네이버 플레이스·배달앱 쿠폰의 차이와 비용, 4주 캠페인 예시와 성과 측정 지표를 정리했습니다.">
+  <link rel="icon" href="../assets/favicon.svg?v=b9ce3e6d" type="image/svg+xml">
+  <link rel="stylesheet" href="../assets/style.css?v=b9ce3e6d">
+  <link rel="alternate" type="application/rss+xml" title="사장팁 RSS" href="../feed.xml">
+  <link rel="sitemap" type="application/xml" href="../sitemap.xml">
+  <script type="application/ld+json">
+[
+  {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    "headline": "재방문을 만드는 쿠폰 설계: 카카오톡 채널·플레이스 쿠폰 실전",
+    "description": "할인율보다 조건이 중요한 이유, 재방문 쿠폰의 4가지 설계 원칙(조건·기한·한도·측정), 카카오톡 채널과 네이버 플레이스·배달앱 쿠폰의 차이와 비용, 4주 캠페인 예시와 성과 측정 지표를 정리했습니다.",
+    "datePublished": "2026-12-08",
+    "dateModified": "2026-12-08",
+    "inLanguage": "ko",
+    "articleSection": "마케팅·배달",
+    "keywords": [
+      "단골 마케팅",
+      "재방문 쿠폰",
+      "카카오톡 채널",
+      "네이버 플레이스 쿠폰",
+      "스탬프 적립",
+      "고객 유지"
+    ],
+    "author": {
+      "@type": "Organization",
+      "name": "사장팁"
+    },
+    "publisher": {
+      "@type": "Organization",
+      "name": "사장팁"
+    },
+    "mainEntityOfPage": {
+      "@type": "WebPage",
+      "@id": "https://sajangtip.com/posts/coupon-repeat-visit.html"
+    },
+    "url": "https://sajangtip.com/posts/coupon-repeat-visit.html",
+    "image": "https://sajangtip.com/assets/og/default.png"
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      {
+        "@type": "ListItem",
+        "position": 1,
+        "name": "홈",
+        "item": "https://sajangtip.com/"
+      },
+      {
+        "@type": "ListItem",
+        "position": 2,
+        "name": "마케팅·배달",
+        "item": "https://sajangtip.com/category/marketing.html"
+      },
+      {
+        "@type": "ListItem",
+        "position": 3,
+        "name": "재방문을 만드는 쿠폰 설계: 카카오톡 채널·플레이스 쿠폰 실전",
+        "item": "https://sajangtip.com/posts/coupon-repeat-visit.html"
+      }
+    ]
+  }
+]
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">본문으로 건너뛰기</a>
+  
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="../index.html">사장팁<span class="dot">.</span></a>
+    <nav class="site-nav" aria-label="주요 메뉴">
+      <a href="../category/support.html">지원금·정책자금</a><a href="../category/tax.html">세무·절세</a><a href="../category/operations.html">창업·매장운영</a><a href="../category/marketing.html" aria-current="page">마케팅·배달</a><a href="../about.html">소개</a>
+    </nav>
+  </div>
+</header>
+  <main id="main">
+
+    <div class="wrap">
+      <article class="article-wrap">
+        <nav class="breadcrumb" aria-label="위치">
+          <a href="../index.html">홈</a><span class="sep">›</span>
+          <a href="../category/marketing.html">마케팅·배달</a><span class="sep crumb-sep-last">›</span>
+          <span class="crumb-current">재방문을 만드는 쿠폰 설계: 카카오톡 채널·플레이스 쿠폰 실전</span>
+        </nav>
+        <header class="article-header">
+          <h1>재방문을 만드는 쿠폰 설계: 카카오톡 채널·플레이스 쿠폰 실전</h1>
+          <div class="article-meta">
+            <a class="cat-tag" href="../category/marketing.html">마케팅·배달</a>
+            <time datetime="2026-12-08">2026년 12월 8일</time>
+            <span class="sep">·</span>
+            <span>약 5분 분량</span>
+            <span class="sep sep-author">·</span>
+            <span class="meta-author">사장팁</span>
+          </div>
+          <p class="article-lead">할인율보다 조건이 중요한 이유, 재방문 쿠폰의 4가지 설계 원칙(조건·기한·한도·측정), 카카오톡 채널과 네이버 플레이스·배달앱 쿠폰의 차이와 비용, 4주 캠페인 예시와 성과 측정 지표를 정리했습니다.</p>
+        </header>
+        
+      <nav class="toc" aria-label="글 목차">
+        <p class="toc-title">목차</p>
+        <ul><li><a href="#sec-1">1. 재방문이 이익인 이유</a></li><li><a href="#sec-2">2. 쿠폰 설계 4원칙</a></li><li class="toc-sub"><a href="#sec-3">원칙 1. 할인율보다 조건</a></li><li class="toc-sub"><a href="#sec-4">원칙 2. 기한을 짧게</a></li><li class="toc-sub"><a href="#sec-5">원칙 3. 한도를 정한다</a></li><li class="toc-sub"><a href="#sec-6">원칙 4. 측정 가능하게</a></li><li><a href="#sec-7">3. 채널별 특징</a></li><li class="toc-sub"><a href="#sec-8">카카오톡 채널</a></li><li class="toc-sub"><a href="#sec-9">네이버 플레이스 쿠폰</a></li><li class="toc-sub"><a href="#sec-10">배달앱 쿠폰</a></li><li><a href="#sec-11">4. 4주 캠페인 예시</a></li><li><a href="#sec-12">5. 성과 측정</a></li><li><a href="#sec-13">6. 하지 말아야 할 것</a></li><li><a href="#sec-14">체크리스트</a></li><li><a href="#sec-15">마무리</a></li></ul>
+      </nav>
+        <div class="prose">
+          <!-- 광고 영역(승인 후): 목차 아래에 애드센스 광고 단위를 넣으면 됩니다. -->
+<p>신규 손님 한 명을 데려오는 비용은 단골을 유지하는 비용보다 큽니다. 그런데 매장 마케팅은 대개 신규 유입(광고, 배달앱 노출, 전단)에 집중됩니다. 이미 다녀간 손님에게 다시 오실 이유를 만들어 주는 일은 상대적으로 소홀합니다.</p>
+<p>이 글은 재방문을 만드는 쿠폰을 어떻게 설계하고, 어떤 채널로 보내며, 효과를 어떻게 측정하는지를 정리했습니다. 할인 폭을 키우는 것보다 조건을 잘 짜는 것이 중요하다는 점이 핵심입니다.</p>
+<h2 id="sec-1">1. 재방문이 이익인 이유</h2>
+<div class="table-wrap"><table><thead><tr><th style="text-align:left">구분</th><th style="text-align:left">신규 손님</th><th style="text-align:left">재방문 손님</th></tr></thead><tbody><tr><td style="text-align:left">유입 비용</td><td style="text-align:left">광고·전단·플랫폼 노출</td><td style="text-align:left">거의 없음</td></tr><tr><td style="text-align:left">주문 결정</td><td style="text-align:left">메뉴 탐색, 리뷰 확인</td><td style="text-align:left">익숙한 메뉴</td></tr><tr><td style="text-align:left">객단가</td><td style="text-align:left">평균 또는 낮음</td><td style="text-align:left">사이드·음료 추가로 높아지는 경향</td></tr><tr><td style="text-align:left">리뷰</td><td style="text-align:left">첫 방문 후 1회</td><td style="text-align:left">반복 작성 가능</td></tr></tbody></table></div>
+<p>재방문율이 5%p 오르면 같은 광고비로 매출이 늘어납니다. 반대로 단골이 이탈하면 그만큼 신규 유입으로 메워야 하고, 신규 유입 비용은 계속 오릅니다.</p>
+<h2 id="sec-2">2. 쿠폰 설계 4원칙</h2>
+<h3 id="sec-3">원칙 1. 할인율보다 조건</h3>
+<p>"전 메뉴 10% 할인"은 누구에게나 열려 있고, 이익을 그대로 깎습니다. 대신 조건을 붙입니다.</p>
+<ul><li>특정 요일·시간대(비수기 시간 채우기)</li><li>특정 메뉴(마진이 높은 메뉴)</li><li>일정 금액 이상 주문(객단가 올리기)</li><li>재방문 시 사용(두 번째 방문 유도)</li></ul>
+<h3 id="sec-4">원칙 2. 기한을 짧게</h3>
+<p>유효기간이 길면 손님은 잊고, 가게는 부채만 안고 갑니다. <strong>7~14일</strong>이 재방문을 유도하면서 부담이 적은 구간입니다. "이번 주 금요일까지"처럼 구체적인 날짜로 안내하세요.</p>
+<h3 id="sec-5">원칙 3. 한도를 정한다</h3>
+<p>쿠폰 사용률은 보통 10~30%입니다. 1,000장을 뿌리면 100~300명이 사용합니다. 발행 수량과 예상 사용률을 곱해 비용을 미리 계산합니다.</p>
+<blockquote><p>쿠폰 비용 = 발행 수량 × 예상 사용률 × 건당 할인액</p></blockquote>
+<p>1,000장 × 20% × 2,000원 = 40만원. 이 40만원으로 재방문 200건을 만들 수 있다면, 신규 유입 광고 40만원보다 효율이 높은지 비교해야 합니다.</p>
+<h3 id="sec-6">원칙 4. 측정 가능하게</h3>
+<p>쿠폰은 코드·채널별로 구분해서 발행합니다. 카카오톡 채널 쿠폰, 플레이스 쿠폰, 종이 쿠폰을 따로 발행하면 어느 채널이 효과가 있었는지 알 수 있습니다. "쿠폰 썼어요"라고 말로만 처리하면 데이터가 남지 않습니다.</p>
+<h2 id="sec-7">3. 채널별 특징</h2>
+<div class="table-wrap"><table><thead><tr><th style="text-align:left">채널</th><th style="text-align:left">비용</th><th style="text-align:left">특징</th><th style="text-align:left">적합한 상황</th></tr></thead><tbody><tr><td style="text-align:left">카카오톡 채널</td><td style="text-align:left">채널 개설 무료, 메시지 발송 건당 과금</td><td style="text-align:left">친구 추가한 손님에게 직접 전달, 도달률 높음</td><td style="text-align:left">단골 확보, 휴무·이벤트 공지</td></tr><tr><td style="text-align:left">네이버 플레이스 쿠폰</td><td style="text-align:left">플랫폼 정책에 따름</td><td style="text-align:left">저장·길찾기 손님에게 노출</td><td style="text-align:left">신규·재방문 혼합</td></tr><tr><td style="text-align:left">배달앱 쿠폰</td><td style="text-align:left">가게 부담(할인 분담)</td><td style="text-align:left">주문 전환에 직접적, 수수료와 별도</td><td style="text-align:left">배달 주문 늘리기</td></tr><tr><td style="text-align:left">종이 스탬프</td><td style="text-align:left">인쇄비</td><td style="text-align:left">결제 시 자연스럽게 안내</td><td style="text-align:left">매장 방문 손님</td></tr><tr><td style="text-align:left">문자·알림톡</td><td style="text-align:left">건당 과금</td><td style="text-align:left">개인정보 관리 필요</td><td style="text-align:left">예약 손님 리마인드</td></tr></tbody></table></div>
+<h3 id="sec-8">카카오톡 채널</h3>
+<p>채널을 개설하면 손님이 '친구 추가'로 구독합니다. 이후 메시지를 보낼 수 있지만, <strong>발송 건당 비용이 발생</strong>하고, 광고성 정보는 수신 동의를 받아야 합니다. 채널 친구에게 보내는 메시지와 일반 광고는 규정이 다르므로, 카카오 비즈니스 안내와 정보통신망법(광고성 정보 전송) 기준을 확인해야 합니다.</p>
+<p>실무적으로는 다음 세 가지 메시지가 효과가 좋습니다.</p>
+<ol><li><strong>신메뉴·시즌 메뉴 안내</strong> (월 1회)</li><li><strong>임시휴무·영업시간 변경 공지</strong> (필요 시)</li><li><strong>재방문 쿠폰</strong> (분기 1회)</li></ol>
+<p>매주 보내면 구독을 해지합니다. 월 2회 이내로 제한하세요.</p>
+<h3 id="sec-9">네이버 플레이스 쿠폰</h3>
+<p>플레이스에 쿠폰을 등록하면 저장한 손님과 방문 예정 손님에게 노출됩니다. 조건과 유효기간을 설정할 수 있고, 사용 내역이 통계로 남습니다. 다만 쿠폰이 많아지면 "할인하는 집"으로 인식될 수 있으니, 상시 쿠폰보다 기간 한정 쿠폰이 좋습니다.</p>
+<h3 id="sec-10">배달앱 쿠폰</h3>
+<p>배달앱의 할인은 대개 가게와 플랫폼이 나눠 부담합니다. 정산서에서 '할인 분담' 항목으로 빠져나가므로, 쿠폰을 걸 때는 <strong>실제 부담액</strong>을 확인해야 합니다. 20,000원 주문에 3,000원 할인을 걸고 1,500원을 가게가 부담한다면, 중개이용료·배달비까지 더해 건당 이익이 마이너스가 될 수 있습니다.</p>
+<div class="callout warn"><span class="callout-title">할인은 수수료 계산 기준을 바꾼다</span><p>플랫폼에 따라 사장님이 부담한 할인액을 중개이용료·결제수수료 산정에서 제외하는 경우가 있습니다(배민은 2026년 12월부터 배달팁 할인도 제외). 할인을 걸기 전에 정산서에서 수수료 기준 금액이 어떻게 달라지는지 확인하세요. 같은 3,000원 할인이라도 실질 부담이 달라집니다.</p></div>
+<h2 id="sec-11">4. 4주 캠페인 예시</h2>
+<div class="table-wrap"><table><thead><tr><th style="text-align:left">주</th><th style="text-align:left">내용</th><th style="text-align:left">실행</th></tr></thead><tbody><tr><td style="text-align:left">1주</td><td style="text-align:left">대상 정하기</td><td style="text-align:left">최근 3개월 방문 손님 중 2회 이상, 또는 배달 1회 이상</td></tr><tr><td style="text-align:left">2주</td><td style="text-align:left">쿠폰 발행</td><td style="text-align:left">카카오톡 채널 메시지 + 매장 카운터 안내문</td></tr><tr><td style="text-align:left">3주</td><td style="text-align:left">리마인드</td><td style="text-align:left">유효기간 3일 전 1회 발송(전체 아님, 미사용자만)</td></tr><tr><td style="text-align:left">4주</td><td style="text-align:left">측정</td><td style="text-align:left">사용 건수, 재방문 매출, 객단가 비교</td></tr></tbody></table></div>
+<p>쿠폰 내용 예시(마진 높은 메뉴 기준):</p>
+<ul><li>"이번 주 금요일까지, 2인 이상 주문 시 사이드 1개 무료"</li><li>"평일 오후 2~5시, 음료 주문 시 디저트 1개 증정"</li><li>"다음 방문 시 3,000원 할인(15,000원 이상 주문)"</li></ul>
+<p>쿠폰 문구는 조건을 앞에, 혜택을 뒤에 쓰면 오해가 줄어듭니다. "사이드 무료(2인 이상, 금요일까지)"보다 "금요일까지 2인 이상 주문 시 사이드 무료"가 읽기 쉽습니다. 제외 메뉴가 있다면 같은 줄에 적고, 글씨 크기를 줄여 숨기지 마세요. 매장에서 사용할 때는 직원이 확인해야 할 항목(날짜, 인원, 금액)을 세 가지 이내로 정리해 두면 계산대에서 분쟁이 생기지 않습니다.</p>
+<h2 id="sec-12">5. 성과 측정</h2>
+<div class="table-wrap"><table><thead><tr><th style="text-align:left">지표</th><th style="text-align:left">어떻게</th><th style="text-align:left">판단</th></tr></thead><tbody><tr><td style="text-align:left">사용률</td><td style="text-align:left">사용 건수 ÷ 발행 수</td><td style="text-align:left">10% 미만이면 조건·채널 문제</td></tr><tr><td style="text-align:left">재방문율</td><td style="text-align:left">쿠폰 사용 후 30일 내 재방문</td><td style="text-align:left">30% 이상이면 성공적</td></tr><tr><td style="text-align:left">객단가</td><td style="text-align:left">쿠폰 사용 주문 vs 일반 주문</td><td style="text-align:left">할인 후에도 높아야 함</td></tr><tr><td style="text-align:left">비용</td><td style="text-align:left">할인액 + 발송비</td><td style="text-align:left">건당 신규 매출 대비</td></tr><tr><td style="text-align:left">구독자 수</td><td style="text-align:left">카카오톡 채널 친구 수</td><td style="text-align:left">월 증가분</td></tr></tbody></table></div>
+<p>측정하지 않으면 다음 캠페인을 개선할 수 없습니다. POS에 쿠폰 구분을 남기거나, 쿠폰 코드별로 정리하세요.</p>
+<h2 id="sec-13">6. 하지 말아야 할 것</h2>
+<ul><li><strong>상시 할인</strong>: 가격을 올리고 상시 할인하는 구조는 손님에게 "원래 이 가격"으로 인식됩니다.</li><li><strong>과도한 할인</strong>: 30% 이상 할인은 원가율이 낮은 메뉴가 아니면 이익이 남지 않습니다.</li><li><strong>무단 광고 메시지</strong>: 수신 동의 없는 광고성 문자·카톡은 정보통신망법 위반입니다.</li><li><strong>쿠폰 조건의 애매한 표기</strong>: "일부 메뉴 제외" 같은 문구는 분쟁을 만듭니다. 제외 메뉴를 명시하세요.</li></ul>
+<h2 id="sec-14">체크리스트</h2>
+<ul><li class="task">재방문 대상(최근 방문 이력)을 정의했다</li><li class="task">쿠폰 조건(요일·메뉴·금액)을 정했다</li><li class="task">유효기간을 7~14일로 잡았다</li><li class="task">발행 수량과 예상 비용을 계산했다</li><li class="task">채널별로 쿠폰을 구분해 발행했다</li><li class="task">카카오톡 채널 메시지 발송 비용과 동의 규정을 확인했다</li><li class="task">배달앱 쿠폰의 가게 부담액을 확인했다</li><li class="task">POS에 쿠폰 사용을 기록하는 방법을 정했다</li><li class="task">사용률·재방문율을 측정할 표를 만들었다</li><li class="task">캠페인 종료 후 결과를 정리했다</li></ul>
+<h2 id="sec-15">마무리</h2>
+<p>쿠폰은 손님에게 주는 선물이 아니라, 다시 올 이유를 만드는 장치입니다. 할인 폭을 키우기보다 조건과 기한을 정교하게 짜고, 채널을 나눠 측정하면 같은 비용으로 더 많은 재방문을 만들 수 있습니다. 이번 달에 할 일은 하나입니다. 최근 3개월 방문 손님 목록을 뽑아, 그중 2회 이상 온 손님에게만 쓸 수 있는 쿠폰을 하나 만들어 보세요.</p>
+        </div>
+        <footer class="article-foot">
+          <p>이 글은 2026년 12월 8일 기준으로 작성했습니다. 이후 제도나 기준이 바뀌었다면
+          댓글 대신 <a href="../contact.html">문의 페이지</a>로 알려주세요. 확인 후 본문을 수정하고 수정일을 남깁니다.</p>
+          <div class="tags"><span class="tag">#단골 마케팅</span><span class="tag">#재방문 쿠폰</span><span class="tag">#카카오톡 채널</span><span class="tag">#네이버 플레이스 쿠폰</span><span class="tag">#스탬프 적립</span><span class="tag">#고객 유지</span></div>
+          <p class="disclaimer">본 글은 일반적인 정보 제공을 목적으로 하며, 개별 사업장의 상황에 대한 법률·세무·금융 자문이 아닙니다.
+          지원사업과 세법은 해마다 바뀌므로 신청·신고 전 공고문, 국세청 안내, 담당 기관에 최종 확인하시기 바랍니다.</p>
+        </footer>
+        
+      <section class="related">
+        <h2>함께 읽으면 좋은 글</h2>
+        <ul class="related-list"><li><a href="../posts/naver-place-review.html">네이버 스마트플레이스 세팅과 리뷰 관리: 노출보다 먼저 할 일<span class="meta">마케팅·배달 · 2026년 12월 8일</span></a></li><li><a href="../posts/hygiene-grade.html">음식점 위생등급제: 신청부터 등급·혜택까지 실무 정리<span class="meta">마케팅·배달 · 2026년 12월 8일</span></a></li></ul>
+      </section>
+      </article>
+    </div>
+  </main>
+  
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="footer-top">
+      <div class="footer-brand">
+        <a class="brand" href="../index.html">사장팁<span class="dot">.</span></a>
+        <p>사장팁은 소상공인과 자영업자가 실제로 쓰는 정부지원사업·세무·매장 운영 정보를 공고문과 1차 자료로 확인해 정리하는 블로그입니다.</p>
+      </div>
+      <ul class="footer-links">
+        <li><a href="../about.html">블로그 소개</a></li>
+        <li><a href="../contact.html">문의</a></li>
+        <li><a href="../privacy.html">개인정보처리방침</a></li>
+        <li><a href="../terms.html">이용약관</a></li>
+        <li><a href="../feed.xml">RSS</a></li>
+      </ul>
+    </div>
+    <div class="footer-bottom">
+      <p>© 2026 사장팁 (SajangTip). All rights reserved.</p>
+      <p>본 블로그의 글은 일반적인 정보 제공을 목적으로 하며 법률·세무·금융 자문이 아닙니다. 제도와 기준은 바뀔 수 있으므로 신청·신고 전 공고문과 담당 기관의 안내를 확인하세요.</p>
+      <p>이 블로그는 Google AdSense 등 제3자 광고를 게재할 수 있으며, 광고 수익은 운영에 사용됩니다.</p>
+    </div>
+  </div>
+</footer>
+</body>
+</html>
