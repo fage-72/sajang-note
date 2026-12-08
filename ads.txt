@@ -1,4 +1,1 @@
-# ads.txt — Google AdSense 게시자(퍼블리셔) ID
-# AdSense 계정: pub-6891615433883476 (shootjh@gmail.com)
-# 승인 전에도 이 줄은 그대로 두면 됩니다(AdSense가 ads.txt로 사이트 소유권을 확인).
 google.com, pub-6891615433883476, DIRECT, f08c47fec0942fa0

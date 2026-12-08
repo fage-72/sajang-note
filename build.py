@@ -528,6 +528,7 @@ def document(
   <link rel="canonical" href="{attr(canonical)}">
   <meta name="robots" content="index, follow, max-image-preview:large">
   <meta name="author" content="{attr(AUTHOR)}">
+  <meta name="google-adsense-account" content="ca-pub-6891615433883476">
   <meta name="theme-color" content="#1f5c43">
   <meta property="og:site_name" content="{attr(SITE_NAME)}">
   <meta property="og:locale" content="{LOCALE}">
@@ -976,10 +977,7 @@ Sitemap: {SITE_URL}/sitemap.xml
 """
     write(ROOT / "robots.txt", robots)
 
-    ads = """# ads.txt — Google AdSense 게시자(퍼블리셔) ID
-# AdSense 계정: pub-6891615433883476 (shootjh@gmail.com)
-# 승인 전에도 이 줄은 그대로 두면 됩니다(AdSense가 ads.txt로 사이트 소유권을 확인).
-google.com, pub-6891615433883476, DIRECT, f08c47fec0942fa0
+    ads = """google.com, pub-6891615433883476, DIRECT, f08c47fec0942fa0
 """
     write(ROOT / "ads.txt", ads)
 
