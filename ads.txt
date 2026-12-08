@@ -1,4 +1,4 @@
-# ads.txt — Google AdSense 승인 후 사용하세요.
-# 1) AdSense에서 publisher ID(pub-로 시작하는 16자리)를 확인합니다.
-# 2) 맨 아래 줄의 # 을 지우고 0000... 부분을 본인 ID로 바꿉니다.
-# google.com, pub-0000000000000000, DIRECT, f08c47fec0942fa0
+# ads.txt — Google AdSense 게시자(퍼블리셔) ID
+# AdSense 계정: pub-6891615433883476 (shootjh@gmail.com)
+# 승인 전에도 이 줄은 그대로 두면 됩니다(AdSense가 ads.txt로 사이트 소유권을 확인).
+google.com, pub-6891615433883476, DIRECT, f08c47fec0942fa0
