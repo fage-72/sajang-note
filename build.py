@@ -39,8 +39,20 @@ SITE_DESC = (
     "사장팁은 소상공인과 자영업자가 실제로 쓰는 정부지원사업·세무·매장 운영 정보를 "
     "공고문과 1차 자료로 확인해 정리하는 블로그입니다."
 )
+# 홈 <meta description> — 검색 결과에 보이는 길이(120~155자)에 맞춘 문장
+HOME_DESC = (
+    "사장팁은 소상공인과 자영업자가 실제로 쓰는 정부지원사업·세무·매장 운영 정보를 공고문과 1차 자료로 "
+    "확인해 정리하는 블로그입니다. 지원금 신청, 부가세·종소세 신고, 손익분기점과 배달 수수료 계산을 "
+    "결정에 쓸 수 있는 숫자로 풀어 씁니다."
+)
 AUTHOR = "사장팁"
 LOCALE = "ko_KR"
+
+# 애드센스(Google AdSense) 게시자 ID. ads.txt·소유권 메타태그·자동 광고 스크립트에 함께 쓴다.
+ADSENSE_CLIENT = "ca-pub-6891615433883476"
+ORG_ID = f"{SITE_URL}/#organization"
+WEBSITE_ID = f"{SITE_URL}/#website"
+BLOG_ID = f"{SITE_URL}/#blog"
 BUILD_DATE = date.today().isoformat()
 
 ROOT = Path(__file__).resolve().parent
@@ -61,22 +73,32 @@ CATEGORIES = {
         "name": "지원금·정책자금",
         "short": "지원금",
         "desc": "소상공인 정책자금, 정부·지자체 지원사업을 자격요건과 신청 절차 중심으로 정리합니다.",
+        "seo_desc": "소상공인 정책자금과 정부·지자체 지원사업을 자격요건, 제출서류, 신청 일정 중심으로 정리했습니다. 공고문을 읽는 순서와 신청 전 점검 항목, 신청이 탈락하는 흔한 이유까지 함께 확인하세요. 지원 조건은 해마다 바뀌므로 공고일 기준으로 확인해야 합니다.",
     },
     "tax": {
         "name": "세무·절세",
         "short": "세무",
         "desc": "부가가치세·종합소득세 신고와 증빙 관리, 놓치기 쉬운 절세 항목을 다룹니다.",
+        "seo_desc": "부가가치세·종합소득세 신고 일정과 매입 증빙 관리, 간이·일반과세 판단, 원천세와 4대보험처럼 자영업자가 한 해에 반복해서 마주치는 세무 일을 순서대로 정리했습니다. 신고 전에 확인할 서류와 절세 항목을 함께 보세요.",
     },
     "operations": {
         "name": "창업·매장운영",
         "short": "매장운영",
         "desc": "손익분기점, 원가·인건비·임차료 관리처럼 매장의 숫자를 다루는 방법을 정리합니다.",
+        "seo_desc": "손익분기점과 원가율, 인건비·임차료 비중처럼 매장의 숫자를 계산하는 방법을 예시와 표로 정리했습니다. 사업자등록, 상가 임대차 계약, 위생등급, 폐업과 재기까지 운영 단계별로 확인할 점검 항목을 담았습니다. 우리 가게 숫자를 넣어 바로 계산해 보세요.",
     },
     "marketing": {
         "name": "마케팅·배달",
         "short": "마케팅",
         "desc": "배달앱 수수료 구조, 온라인 노출, 단골을 만드는 홍보를 실전 관점에서 다룹니다.",
+        "seo_desc": "배달앱 수수료 구조와 최소 주문가 계산, 네이버 플레이스 리뷰 관리, 쿠폰과 단골 만들기처럼 동네 가게가 바로 시도할 수 있는 홍보 방법을 비용과 측정 지표 중심으로 정리했습니다. 예산 없이 시작할 수 있는 것부터 담았습니다.",
     },
+}
+
+# 자동 내부 링크에서 제외할 너무 흔한 표현 (다른 글로 이어도 의미가 약함)
+LINK_STOPWORDS = {
+    "소상공인", "자영업", "자영업자", "소상공인 지원", "정부지원사업", "정부 지원",
+    "지원사업", "지원금", "세금", "매장 운영", "마케팅", "매출", "비용", "신청",
 }
 
 
@@ -383,6 +405,74 @@ def load_posts() -> list[dict]:
     return posts
 
 
+# ---------------------------------------------------------------- 내부 링크
+def _linkable(line: str) -> bool:
+    """문맥 내부 링크를 삽입해도 되는 줄인지(제목·표·콜아웃·기존 링크 제외)."""
+    s = line.strip()
+    if not s:
+        return False
+    if s[0] in "#|>" or s.startswith(":::") or s.startswith("<!--"):
+        return False
+    if "](" in s or "`" in s:
+        return False
+    return True
+
+
+INTERNAL_LINKS: dict[str, list[tuple[str, str]]] = {
+    "break-even-fixed-cost": [("중개이용료", "delivery-fee-margin"), ("주휴수당", "labor-cost-calc"), ("원가율", "menu-cost-pricing")],
+    "business-registration-30days": [("현금영수증 가맹점", "card-cash-receipt"), ("가산세", "tax-calendar")],
+    "card-cash-receipt": [("가산세", "tax-calendar"), ("간이과세자", "simplified-vs-general-vat"), ("고정비", "break-even-fixed-cost")],
+    "closure-and-restart": [("노란우산공제", "social-safety-net-three"), ("소상공인24", "local-subsidy-search"), ("상가임대차보호법", "commercial-lease-checklist")],
+    "commercial-lease-checklist": [("사업자등록", "business-registration-30days"), ("폐업", "closure-and-restart")],
+    "coupon-repeat-visit": [("중개이용료", "delivery-fee-margin"), ("원가율", "menu-cost-pricing")],
+    "delivery-fee-margin": [("원가율", "menu-cost-pricing"), ("고정비", "break-even-fixed-cost")],
+    "hiring-subsidy": [("두루누리", "social-safety-net-three"), ("4대보험 사업주 부담", "labor-cost-calc"), ("사업자등록", "business-registration-30days")],
+    "hygiene-grade": [("사업자등록", "business-registration-30days"), ("네이버 플레이스", "naver-place-review")],
+    "labor-cost-calc": [("두루누리", "social-safety-net-three")],
+    "local-subsidy-search": [("고용24", "hiring-subsidy"), ("중복수혜", "policy-fund-five-checks"), ("세금계산서", "simplified-vs-general-vat")],
+    "menu-cost-pricing": [("배달비", "delivery-fee-margin"), ("원가율", "break-even-fixed-cost"), ("공헌이익", "break-even-fixed-cost")],
+    "naver-place-review": [],
+    "policy-fund-five-checks": [("자영업자 고용보험", "social-safety-net-three"), ("지자체 지원사업", "local-subsidy-search"), ("사업자등록", "business-registration-30days")],
+    "simplified-vs-general-vat": [("사업자등록", "business-registration-30days"), ("가산세", "tax-calendar"), ("부가가치세", "vat-income-tax-receipts")],
+    "social-safety-net-three": [("종합소득세", "tax-calendar"), ("소상공인24", "local-subsidy-search"), ("퇴직금", "labor-cost-calc")],
+    "tax-calendar": [("간이과세자", "simplified-vs-general-vat"), ("적격증빙", "vat-income-tax-receipts"), ("노란우산공제", "social-safety-net-three")],
+    "vat-income-tax-receipts": [("종합소득세", "tax-calendar"), ("노란우산공제", "social-safety-net-three"), ("환산보증금", "commercial-lease-checklist")],
+}
+
+
+def add_contextual_links(md: str, post: dict, posts: list[dict], limit: int = 3) -> str:
+    """본문에서 다른 글의 고유 표현이 처음 나오는 자리에 내부 링크를 넣는다.
+
+    링크는 INTERNAL_LINKS 의 (본문 속 표현, 글 slug) 목록으로 정한다.
+    글당 최대 limit개, 대상 글당 1회만 연결하고 제목·표·콜아웃·기존 링크는 건드리지 않는다.
+    """
+    lines = md.split("\n")
+    used_targets: set[str] = set()
+    used_phrases: list[str] = []
+
+    for phrase, slug in INTERNAL_LINKS.get(post["slug"], []):
+        if len(used_targets) >= limit:
+            break
+        if slug == post["slug"] or slug not in {p["slug"] for p in posts}:
+            continue
+        if slug in used_targets or any(phrase in used for used in used_phrases):
+            continue
+        link = f"[{phrase}]({rel_link(post_url({'slug': slug}), '../')})"
+        for i, line in enumerate(lines):
+            if not _linkable(line) or phrase not in line:
+                continue
+            idx = line.find(phrase)
+            before = line[max(0, idx - 2): idx]
+            after = line[idx + len(phrase): idx + len(phrase) + 2]
+            if "**" in before or "**" in after:
+                continue
+            lines[i] = line[:idx] + link + line[idx + len(phrase):]
+            used_targets.add(slug)
+            used_phrases.append(phrase)
+            break
+    return "\n".join(lines)
+
+
 def load_pages() -> dict[str, dict]:
     pages = {}
     for path in sorted(PAGES_DIR.glob("*.md")):
@@ -498,15 +588,21 @@ def document(
     extra_head: str = "",
     published: str | None = None,
     modified: str | None = None,
+    robots: str = "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1",
+    image_alt: str = "",
 ) -> str:
     image = og_image or (f"{SITE_URL}/assets/og/default.png" if (OG_DIR / "default.png").exists() else "")
     og_image_tags = ""
     if image:
+        alt = image_alt or f"{SITE_NAME} — {SITE_TAGLINE}"
         og_image_tags = f"""
   <meta property="og:image" content="{attr(image)}">
+  <meta property="og:image:type" content="image/png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta name="twitter:image" content="{attr(image)}">"""
+  <meta property="og:image:alt" content="{attr(alt)}">
+  <meta name="twitter:image" content="{attr(image)}">
+  <meta name="twitter:image:alt" content="{attr(alt)}">"""
     article_meta = ""
     if og_type == "article":
         article_meta = f"""
@@ -526,9 +622,9 @@ def document(
   <title>{esc(full_title)}</title>
   <meta name="description" content="{attr(description)}">
   <link rel="canonical" href="{attr(canonical)}">
-  <meta name="robots" content="index, follow, max-image-preview:large">
+  <meta name="robots" content="{attr(robots)}">
   <meta name="author" content="{attr(AUTHOR)}">
-  <meta name="google-adsense-account" content="ca-pub-6891615433883476">
+  <meta name="google-adsense-account" content="{ADSENSE_CLIENT}">
   <meta name="theme-color" content="#1f5c43">
   <meta property="og:site_name" content="{attr(SITE_NAME)}">
   <meta property="og:locale" content="{LOCALE}">
@@ -542,7 +638,8 @@ def document(
   <link rel="icon" href="{rel_link('/assets/favicon.svg', rel)}?v={ASSET_V}" type="image/svg+xml">
   <link rel="stylesheet" href="{rel_link('/assets/style.css', rel)}?v={ASSET_V}">
   <link rel="alternate" type="application/rss+xml" title="{attr(SITE_NAME)} RSS" href="{rel_link('/feed.xml', rel)}">
-  <link rel="sitemap" type="application/xml" href="{rel_link('/sitemap.xml', rel)}">{extra_head}{ld}
+  <link rel="sitemap" type="application/xml" href="{rel_link('/sitemap.xml', rel)}">
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client={ADSENSE_CLIENT}" crossorigin="anonymous"></script>{extra_head}{ld}
 </head>
 <body>
   <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -554,6 +651,57 @@ def document(
 </body>
 </html>
 """
+
+
+def org_node() -> dict:
+    """사이트 공통 Organization 노드."""
+    node = {
+        "@type": "Organization",
+        "@id": ORG_ID,
+        "name": SITE_NAME,
+        "alternateName": SITE_NAME_EN,
+        "url": f"{SITE_URL}/",
+        "description": SITE_DESC,
+    }
+    if (OG_DIR / "logo.png").exists():
+        node["logo"] = {
+            "@type": "ImageObject",
+            "url": f"{SITE_URL}/assets/og/logo.png",
+            "width": 512,
+            "height": 512,
+        }
+    if (ASSETS_DIR / "favicon.svg").exists():
+        node["image"] = f"{SITE_URL}/assets/favicon.svg"
+    return node
+
+
+def website_node() -> dict:
+    return {
+        "@type": "WebSite",
+        "@id": WEBSITE_ID,
+        "url": f"{SITE_URL}/",
+        "name": SITE_NAME,
+        "alternateName": SITE_NAME_EN,
+        "description": SITE_DESC,
+        "inLanguage": "ko",
+        "publisher": {"@id": ORG_ID},
+    }
+
+
+def breadcrumb_node(items: list[tuple[str, str]]) -> dict:
+    """items: (이름, 절대 URL) 목록. 홈부터 순서대로."""
+    return {
+        "@type": "BreadcrumbList",
+        "@id": items[-1][1] + "#breadcrumb",
+        "itemListElement": [
+            {"@type": "ListItem", "position": i + 1, "name": name, "item": url}
+            for i, (name, url) in enumerate(items)
+        ],
+    }
+
+
+def graph(*nodes: dict) -> dict:
+    return {"@context": "https://schema.org", "@graph": [n for n in nodes if n]}
 
 
 def category_tag(post: dict, rel: str) -> str:
@@ -587,26 +735,34 @@ def build_index(posts: list[dict]) -> str:
             f'<a class="cat-card" href="{rel_link(cat_url(slug), "")}"><strong>{esc(cat["name"])}</strong>'
             f"<span>{esc(cat['desc'])} · {count_text}</span></a>"
         )
-    ld = {
-        "@context": "https://schema.org",
-        "@type": "Blog",
-        "name": SITE_NAME,
-        "alternateName": SITE_NAME_EN,
-        "url": f"{SITE_URL}/",
-        "description": SITE_DESC,
-        "inLanguage": "ko",
-        "publisher": {"@type": "Organization", "name": SITE_NAME},
-        "blogPost": [
-            {
-                "@type": "BlogPosting",
-                "headline": p["title"],
-                "url": post_url(p, True),
-                "datePublished": p["date"],
-                "description": p["description"],
-            }
-            for p in latest
-        ],
-    }
+    ld = graph(
+        org_node(),
+        website_node(),
+        {
+            "@type": "Blog",
+            "@id": BLOG_ID,
+            "name": SITE_NAME,
+            "alternateName": SITE_NAME_EN,
+            "url": f"{SITE_URL}/",
+            "description": SITE_DESC,
+            "inLanguage": "ko",
+            "isPartOf": {"@id": WEBSITE_ID},
+            "publisher": {"@id": ORG_ID},
+            "blogPost": [
+                {
+                    "@type": "BlogPosting",
+                    "@id": post_url(p, True) + "#article",
+                    "headline": p["title"],
+                    "url": post_url(p, True),
+                    "datePublished": p["date"],
+                    "dateModified": p["updated"],
+                    "description": p["description"],
+                    "image": f"{SITE_URL}/assets/og/{p['og_image'].name}",
+                }
+                for p in posts
+            ],
+        },
+    )
     body = f"""
     <section class="hero">
       <div class="wrap">
@@ -672,7 +828,7 @@ def build_index(posts: list[dict]) -> str:
     </section>"""
     return document(
         title=SITE_NAME,
-        description=SITE_DESC,
+        description=HOME_DESC,
         body=body,
         rel="",
         canonical=f"{SITE_URL}/",
@@ -698,12 +854,11 @@ def build_post(post: dict, posts: list[dict]) -> str:
       </nav>"""
 
     related = [p for p in posts if p["category"] == post["category"] and p["slug"] != post["slug"]][:2]
-    if len(related) < 2:
-        for p in posts:
-            if p["slug"] != post["slug"] and p not in related:
-                related.append(p)
-            if len(related) >= 2:
-                break
+    for p in posts:
+        if len(related) >= 3:
+            break
+        if p["slug"] != post["slug"] and p not in related:
+            related.append(p)
     related_html = ""
     if related:
         rows = "".join(
@@ -720,35 +875,48 @@ def build_post(post: dict, posts: list[dict]) -> str:
     tags = "".join(f'<span class="tag">#{esc(k)}</span>' for k in post["keywords"])
     tags_html = f'<div class="tags">{tags}</div>' if tags else ""
 
-    image = str(post["og_image"]) if post["og_image"] else None
     image_url = f"{SITE_URL}/assets/og/{post['og_image'].name}" if post["og_image"] else ""
+    cover_rel = f"../assets/og/{post['og_image'].name}" if post["og_image"] else ""
+    cover_html = ""
+    if cover_rel:
+        cover_html = (
+            f'\n        <figure class="article-cover">\n'
+            f'          <img src="{cover_rel}" alt="{attr(post["title"])} 표지 이미지" '
+            f'width="1200" height="630" decoding="async">\n        </figure>'
+        )
 
     ld = {
-        "@context": "https://schema.org",
         "@type": "Article",
+        "@id": post_url(post, True) + "#article",
         "headline": post["title"],
         "description": post["description"],
         "datePublished": post["date"],
         "dateModified": post["updated"],
         "inLanguage": "ko",
         "articleSection": cat["name"],
-        "keywords": post["keywords"],
-        "author": {"@type": "Organization", "name": AUTHOR},
-        "publisher": {"@type": "Organization", "name": SITE_NAME},
+        "keywords": ", ".join(post["keywords"]),
+        "author": {"@type": "Organization", "@id": ORG_ID, "name": AUTHOR, "url": f"{SITE_URL}/about.html"},
+        "publisher": {"@id": ORG_ID},
+        "isPartOf": {"@id": BLOG_ID},
         "mainEntityOfPage": {"@type": "WebPage", "@id": post_url(post, True)},
         "url": post_url(post, True),
+        "timeRequired": f"PT{post['minutes']}M",
+        "isAccessibleForFree": True,
     }
     if image_url:
-        ld["image"] = image_url
-    breadcrumb = {
-        "@context": "https://schema.org",
-        "@type": "BreadcrumbList",
-        "itemListElement": [
-            {"@type": "ListItem", "position": 1, "name": "홈", "item": f"{SITE_URL}/"},
-            {"@type": "ListItem", "position": 2, "name": cat["name"], "item": cat_url(post["category"], True)},
-            {"@type": "ListItem", "position": 3, "name": post["title"], "item": post_url(post, True)},
-        ],
-    }
+        ld["image"] = {
+            "@type": "ImageObject",
+            "url": image_url,
+            "width": 1200,
+            "height": 630,
+        }
+    breadcrumb = breadcrumb_node(
+        [
+            ("홈", f"{SITE_URL}/"),
+            (cat["name"], cat_url(post["category"], True)),
+            (post["title"], post_url(post, True)),
+        ]
+    )
 
     body = f"""
     <div class="wrap">
@@ -769,7 +937,7 @@ def build_post(post: dict, posts: list[dict]) -> str:
             <span class="meta-author">{esc(AUTHOR)}</span>
           </div>
           <p class="article-lead">{esc(post['description'])}</p>
-        </header>
+        </header>{cover_html}
         {toc_html}
         <div class="prose">
           <!-- 광고 영역(승인 후): 목차 아래에 애드센스 광고 단위를 넣으면 됩니다. -->
@@ -794,7 +962,8 @@ def build_post(post: dict, posts: list[dict]) -> str:
         active=post["category"],
         og_type="article",
         og_image=image_url or None,
-        jsonld=[ld, breadcrumb],
+        image_alt=f"{post['title']} 표지 이미지",
+        jsonld=graph(org_node(), ld, breadcrumb),
         published=post["date"],
         modified=post["updated"],
     )
@@ -829,20 +998,39 @@ def build_category(slug: str, posts: list[dict]) -> str:
     </div>"""
     return document(
         title=cat["name"],
-        description=f"{cat['name']} — {cat['desc']}",
+        description=cat["seo_desc"],
         body=body,
         rel="../",
         canonical=cat_url(slug, True),
         active=slug,
-        jsonld={
-            "@context": "https://schema.org",
-            "@type": "CollectionPage",
-            "name": cat["name"],
-            "description": cat["desc"],
-            "url": cat_url(slug, True),
-            "isPartOf": {"@type": "Blog", "name": SITE_NAME, "url": f"{SITE_URL}/"},
-            "inLanguage": "ko",
-        },
+        image_alt=f"{cat['name']} 카테고리 — {SITE_NAME}",
+        jsonld=graph(
+            org_node(),
+            breadcrumb_node([("홈", f"{SITE_URL}/"), (cat["name"], cat_url(slug, True))]),
+            {
+                "@type": "CollectionPage",
+                "@id": cat_url(slug, True) + "#collection",
+                "name": cat["name"],
+                "description": cat["seo_desc"],
+                "url": cat_url(slug, True),
+                "isPartOf": {"@id": BLOG_ID},
+                "inLanguage": "ko",
+                "mainEntity": {
+                    "@type": "ItemList",
+                    "numberOfItems": len(cat_posts),
+                    "itemListElement": [
+                        {
+                            "@type": "ListItem",
+                            "position": i + 1,
+                            "url": post_url(p, True),
+                            "name": p["title"],
+                        }
+                        for i, p in enumerate(cat_posts)
+                    ],
+                },
+                "publisher": {"@id": ORG_ID},
+            },
+        ),
     )
 
 
@@ -866,15 +1054,21 @@ def build_page(page: dict) -> str:
         rel="",
         canonical=f"{SITE_URL}/{page['key']}.html",
         active="about" if page["key"] == "about" else "",
-        jsonld={
-            "@context": "https://schema.org",
-            "@type": "WebPage",
-            "name": page["title"],
-            "url": f"{SITE_URL}/{page['key']}.html",
-            "isPartOf": {"@type": "Blog", "name": SITE_NAME, "url": f"{SITE_URL}/"},
-            "inLanguage": "ko",
-            "dateModified": page["updated"],
-        },
+        jsonld=graph(
+            org_node(),
+            breadcrumb_node([("홈", f"{SITE_URL}/"), (page["title"], f"{SITE_URL}/{page['key']}.html")]),
+            {
+                "@type": "WebPage",
+                "@id": f"{SITE_URL}/{page['key']}.html",
+                "name": page["title"],
+                "description": page["desc"] or SITE_DESC,
+                "url": f"{SITE_URL}/{page['key']}.html",
+                "isPartOf": {"@id": BLOG_ID},
+                "inLanguage": "ko",
+                "dateModified": page["updated"],
+                "publisher": {"@id": ORG_ID},
+            },
+        ),
     )
 
 
@@ -890,19 +1084,23 @@ def build_404() -> str:
     </div>"""
     return document(
         title="페이지를 찾을 수 없습니다",
-        description="요청한 페이지를 찾을 수 없습니다.",
+        description="요청한 페이지를 찾을 수 없습니다. 주소가 바뀌었거나 글이 이동했을 수 있습니다. 홈에서 전체 글 목록을 확인하세요.",
         body=body,
         rel="",
         canonical=f"{SITE_URL}/404.html",
+        robots="noindex, follow",
     )
 
 
 def build_sitemap(posts: list[dict], pages: dict[str, dict]) -> str:
+    # 홈·카테고리 lastmod 는 해당 영역의 최신 글 수정일로 둔다(재빌드만으로 날짜가 바뀌지 않게)
+    newest = max((p["updated"] for p in posts), default=BUILD_DATE)
     urls = [
-        (f"{SITE_URL}/", BUILD_DATE, "1.0", "weekly"),
+        (f"{SITE_URL}/", newest, "1.0", "daily"),
     ]
     for slug in CATEGORIES:
-        urls.append((cat_url(slug, True), BUILD_DATE, "0.6", "weekly"))
+        cat_newest = max((p["updated"] for p in posts if p["category"] == slug), default=newest)
+        urls.append((cat_url(slug, True), cat_newest, "0.7", "weekly"))
     for page in pages.values():
         urls.append((f"{SITE_URL}/{page['key']}.html", page["updated"], "0.5", "yearly"))
     for post in posts:
@@ -956,6 +1154,12 @@ def write(path: Path, content: str) -> None:
 def main() -> None:
     posts = load_posts()
     pages = load_pages()
+
+    # 글 본문에 다른 글로 이어지는 문맥 내부 링크를 넣고 다시 렌더링한다.
+    for post in posts:
+        linked = add_contextual_links(post["body"], post, posts)
+        if linked != post["body"]:
+            post["body_html"], _ = render_markdown(linked)
 
     write(ROOT / "index.html", build_index(posts))
     for post in posts:

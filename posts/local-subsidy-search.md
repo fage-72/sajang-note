@@ -1,5 +1,5 @@
 ---
-title: "지자체 지원사업, 어디서 찾고 어떻게 읽나: 기업마당·소상공인24·구청 공고 활용법"
+title: "지자체 지원사업 찾는 법: 기업마당·소상공인24·구청 공고 읽기"
 slug: "local-subsidy-search"
 category: "support"
 date: 2026-12-08

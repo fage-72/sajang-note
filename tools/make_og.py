@@ -108,8 +108,30 @@ def make_image(title: str, category: str, out_path: Path) -> None:
     print(f"  · {out_path.relative_to(ROOT)}")
 
 
+def make_logo(out_path: Path) -> None:
+    """구조화 데이터(Organization.logo)용 정사각 로고 — 512x512."""
+    from PIL import ImageDraw as _D  # noqa: F401  (ImageDraw 는 상단에서 이미 import)
+
+    size = 512
+    img = Image.new("RGB", (size, size), GREEN_DEEP)
+    d = ImageDraw.Draw(img)
+    d.rounded_rectangle([56, 56, size - 56, size - 56], radius=56, outline=(255, 255, 255), width=6)
+    f = font(SANS, 132)
+    text = "사장팁"
+    w = d.textlength(text, font=f)
+    d.text(((size - w) / 2, 150), text, font=f, fill=(255, 255, 255))
+    d.ellipse([size / 2 - 13, 320, size / 2 + 13, 346], fill=ACCENT)
+    f2 = font(SANS, 34)
+    sub = "SAJANGTIP.COM"
+    w2 = d.textlength(sub, font=f2)
+    d.text(((size - w2) / 2, 372), sub, font=f2, fill=(200, 214, 204))
+    img.save(out_path, "PNG", optimize=True)
+    print(f"  · {out_path.relative_to(ROOT)}")
+
+
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
+    make_logo(OUT / "logo.png")
     make_image(
         "가게 운영에 필요한 제도와 숫자를, 현장에서 쓸 수 있게",
         "",
