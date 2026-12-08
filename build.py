@@ -39,7 +39,9 @@ SITE_DESC = (
     "사장팁은 소상공인과 자영업자가 실제로 쓰는 정부지원사업·세무·매장 운영 정보를 "
     "공고문과 1차 자료로 확인해 정리하는 블로그입니다."
 )
-# 홈 <meta description> — 검색 결과에 보이는 길이(120~155자)에 맞춘 문장
+# 홈 <title> — 검색 결과에서 브랜드와 주제가 함께 보이도록
+HOME_TITLE = "사장팁 — 소상공인·자영업 지원금·세무·매장운영 실전 가이드"
+
 HOME_DESC = (
     "사장팁은 소상공인과 자영업자가 실제로 쓰는 정부지원사업·세무·매장 운영 정보를 공고문과 1차 자료로 "
     "확인해 정리하는 블로그입니다. 지원금 신청, 부가세·종소세 신고, 손익분기점과 배달 수수료 계산을 "
@@ -620,7 +622,7 @@ def document(
     if jsonld:
         payload = json.dumps(jsonld, ensure_ascii=False, indent=2)
         ld = f'\n  <script type="application/ld+json">\n{payload}\n  </script>'
-    full_title = title if title == SITE_NAME else f"{title} | {SITE_NAME}"
+    full_title = title if title == SITE_NAME or title.startswith(SITE_NAME) else f"{title} | {SITE_NAME}"
     return f"""<!DOCTYPE html>
 <html lang="ko">
 <head>
@@ -834,7 +836,7 @@ def build_index(posts: list[dict]) -> str:
       </div>
     </section>"""
     return document(
-        title=SITE_NAME,
+        title=HOME_TITLE,
         description=HOME_DESC,
         body=body,
         rel="",
