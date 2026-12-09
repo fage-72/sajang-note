@@ -10,6 +10,7 @@ Pillow와 한글 폰트가 필요하다. (배포된 PNG가 있으면 build.py �
 
 from __future__ import annotations
 
+import re
 import sys
 from pathlib import Path
 
@@ -38,20 +39,37 @@ def font(path: str, size: int) -> ImageFont.FreeTypeFont:
     return ImageFont.truetype(path, size)
 
 
+# 숫자와 단위(600만원, 12월, 30%)는 한 덩어리로 취급해 줄바꿈이 숫자 중간에서
+# 끊기지 않게 한다. 나머지는 글자 단위로 끊는다.
+_TOKEN = re.compile(r"\d[\d,.]*(?:[만억천])?(?:원|명|개|일|분|월|년|%|점)?|.", re.S)
+
+
 def wrap(draw: ImageDraw.ImageDraw, text: str, f: ImageFont.FreeTypeFont, width: int) -> list[str]:
     lines: list[str] = []
     line = ""
-    for ch in text:
-        if ch == "\n":
+    for token in _TOKEN.findall(text):
+        if token == "\n":
             lines.append(line)
             line = ""
             continue
-        trial = line + ch
+        trial = line + token
         if draw.textlength(trial, font=f) <= width:
             line = trial
-        else:
+            continue
+        if line:
             lines.append(line)
-            line = ch
+            line = ""
+        # 덩어리 하나가 폭을 넘으면 글자 단위로 쪼갠다.
+        if draw.textlength(token, font=f) <= width:
+            line = token
+            continue
+        for ch in token:
+            trial = line + ch
+            if draw.textlength(trial, font=f) <= width:
+                line = trial
+            else:
+                lines.append(line)
+                line = ch
     if line:
         lines.append(line)
     return lines
