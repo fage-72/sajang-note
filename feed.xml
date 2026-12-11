@@ -5,8 +5,16 @@
     <link>https://sajangtip.com/</link>
     <description>사장팁은 소상공인과 자영업자가 실제로 쓰는 정부지원사업·세무·매장 운영 정보를 공고문과 1차 자료로 확인해 정리하는 블로그입니다.</description>
     <language>ko</language>
-    <lastBuildDate>Thu, 10 Dec 2026 00:00:00 +0900</lastBuildDate>
+    <lastBuildDate>Fri, 11 Dec 2026 00:00:00 +0900</lastBuildDate>
     <atom:link href="https://sajangtip.com/feed.xml" rel="self" type="application/rss+xml"/>
+    <item>
+      <title>당근 비즈프로필로 동네 손님 모으기: 광고비 0원 세팅과 단골 쿠폰 계산법</title>
+      <link>https://sajangtip.com/posts/daangn-biz-profile-guide.html</link>
+      <guid isPermaLink="true">https://sajangtip.com/posts/daangn-biz-profile-guide.html</guid>
+      <pubDate>Fri, 11 Dec 2026 00:00:00 +0900</pubDate>
+      <category>마케팅·배달</category>
+      <description>광고비 없이 당근 비즈프로필로 동네 이웃에게 매장을 노출하고 단골을 모으는 실전 방법을 정리했습니다. 첫날 기본 세팅, 소식 작성 주기, 단골 전용 쿠폰 원가 계산, 포장·채팅 전환 체크리스트까지 담았습니다.</description>
+    </item>
     <item>
       <title>부가세 2기 확정신고: 음식점이 돌려받는 두 공제</title>
       <link>https://sajangtip.com/posts/vat-2nd-period-credit.html</link>
@@ -158,14 +166,6 @@
       <pubDate>Mon, 07 Dec 2026 00:00:00 +0900</pubDate>
       <category>세무·절세</category>
       <description>적격증빙 4종과 3만원 규칙, 일반·간이과세자 부가세 계산 차이, 사업용 카드·계좌, 인건비·임차료 처리까지. 자영업자가 매달 해두면 세금이 줄어드는 증빙 관리 순서를 월별 체크리스트로 정리했습니다. 지금 장부에서 바로 고칠 수 있는 항목부터 확인하세요.</description>
-    </item>
-    <item>
-      <title>소상공인 정책자금·정부지원사업 신청 전 반드시 확인해야 할 5가지</title>
-      <link>https://sajangtip.com/posts/policy-fund-five-checks.html</link>
-      <guid isPermaLink="true">https://sajangtip.com/posts/policy-fund-five-checks.html</guid>
-      <pubDate>Mon, 07 Dec 2026 00:00:00 +0900</pubDate>
-      <category>지원금·정책자금</category>
-      <description>2026년 소상공인 정책자금 공고를 기준으로 자격요건, 매출·업력 산정, 제출서류, 중복수혜 제한, 신청 후 사후관리까지 신청 전에 확인해야 할 다섯 가지를 순서대로 정리했습니다. 신청서를 쓰기 전에 우리 사업장이 해당되는지부터 판단하는 순서로 읽으세요.</description>
     </item>
   </channel>
 </rss>
