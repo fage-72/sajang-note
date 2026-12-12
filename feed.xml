@@ -5,8 +5,16 @@
     <link>https://sajangtip.com/</link>
     <description>사장팁은 소상공인과 자영업자가 실제로 쓰는 정부지원사업·세무·매장 운영 정보를 공고문과 1차 자료로 확인해 정리하는 블로그입니다.</description>
     <language>ko</language>
-    <lastBuildDate>Fri, 11 Dec 2026 00:00:00 +0900</lastBuildDate>
+    <lastBuildDate>Sat, 12 Dec 2026 00:00:00 +0900</lastBuildDate>
     <atom:link href="https://sajangtip.com/feed.xml" rel="self" type="application/rss+xml"/>
+    <item>
+      <title>2027년 최저임금 10,700원: 소상공인 알바 인건비와 근로계약서 점검</title>
+      <link>https://sajangtip.com/posts/minimum-wage-2027-guide.html</link>
+      <guid isPermaLink="true">https://sajangtip.com/posts/minimum-wage-2027-guide.html</guid>
+      <pubDate>Sat, 12 Dec 2026 00:00:00 +0900</pubDate>
+      <category>창업·매장운영</category>
+      <description>2027년 최저임금(시급 10,700원, 월 2,236,300원) 기준 인건비 인상분, 주휴수당 포함 실질 시급(12,840원), 4대보험 부담 변화를 계산했습니다. 1월 1일 전 근로계약서와 임금대장 점검 포인트를 정리했습니다.</description>
+    </item>
     <item>
       <title>당근 비즈프로필로 동네 손님 모으기: 광고비 0원 세팅과 단골 쿠폰 계산법</title>
       <link>https://sajangtip.com/posts/daangn-biz-profile-guide.html</link>
@@ -158,14 +166,6 @@
       <pubDate>Tue, 08 Dec 2026 00:00:00 +0900</pubDate>
       <category>창업·매장운영</category>
       <description>개인사업자 사업자등록 신청(사업개시일로부터 20일)과 준비서류, 업종코드가 바꾸는 것들, 식품접객업 영업신고와 위생교육, 4대보험 성립신고·사업용계좌·카드가맹까지 개업 첫 30일 순서와 체크리스트로 정리했습니다.</description>
-    </item>
-    <item>
-      <title>자영업자 부가가치세·종합소득세 절세를 위한 매입 증빙 관리 핵심</title>
-      <link>https://sajangtip.com/posts/vat-income-tax-receipts.html</link>
-      <guid isPermaLink="true">https://sajangtip.com/posts/vat-income-tax-receipts.html</guid>
-      <pubDate>Mon, 07 Dec 2026 00:00:00 +0900</pubDate>
-      <category>세무·절세</category>
-      <description>적격증빙 4종과 3만원 규칙, 일반·간이과세자 부가세 계산 차이, 사업용 카드·계좌, 인건비·임차료 처리까지. 자영업자가 매달 해두면 세금이 줄어드는 증빙 관리 순서를 월별 체크리스트로 정리했습니다. 지금 장부에서 바로 고칠 수 있는 항목부터 확인하세요.</description>
     </item>
   </channel>
 </rss>
