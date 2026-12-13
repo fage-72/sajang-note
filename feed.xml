@@ -5,8 +5,16 @@
     <link>https://sajangtip.com/</link>
     <description>사장팁은 소상공인과 자영업자가 실제로 쓰는 정부지원사업·세무·매장 운영 정보를 공고문과 1차 자료로 확인해 정리하는 블로그입니다.</description>
     <language>ko</language>
-    <lastBuildDate>Sat, 12 Dec 2026 00:00:00 +0900</lastBuildDate>
+    <lastBuildDate>Sun, 13 Dec 2026 00:00:00 +0900</lastBuildDate>
     <atom:link href="https://sajangtip.com/feed.xml" rel="self" type="application/rss+xml"/>
+    <item>
+      <title>인스타그램 릴스로 가게 알리기: 한 편 원가 계산과 4주 운영표</title>
+      <link>https://sajangtip.com/posts/instagram-reels-store-marketing.html</link>
+      <guid isPermaLink="true">https://sajangtip.com/posts/instagram-reels-store-marketing.html</guid>
+      <pubDate>Sun, 13 Dec 2026 00:00:00 +0900</pubDate>
+      <category>마케팅·배달</category>
+      <description>릴스 한 편에 드는 시간과 비용을 2026년 최저임금으로 계산하고, 광고비를 회수하는 데 필요한 방문 건수, 4주 주제표, 45분을 줄이는 촬영 순서, 협찬 표기·손님 얼굴·음악 주의까지 정리했습니다.</description>
+    </item>
     <item>
       <title>2027년 최저임금 10,700원: 소상공인 알바 인건비와 근로계약서 점검</title>
       <link>https://sajangtip.com/posts/minimum-wage-2027-guide.html</link>
@@ -158,14 +166,6 @@
       <pubDate>Tue, 08 Dec 2026 00:00:00 +0900</pubDate>
       <category>세무·절세</category>
       <description>2026년 하반기 기준 카드 우대수수료율(영세 0.40%, 중소 1.00~1.45%)과 정산 주기, 현금영수증 가맹점 가입 의무(수입 2,400만원), 의무발행업종 10만원 기준과 미발급 가산세 20%, 매출 취소 처리와 신고 자동 반영까지 정리했습니다.</description>
-    </item>
-    <item>
-      <title>사업자등록 첫 30일: 등록부터 영업신고·인허가까지 순서대로</title>
-      <link>https://sajangtip.com/posts/business-registration-30days.html</link>
-      <guid isPermaLink="true">https://sajangtip.com/posts/business-registration-30days.html</guid>
-      <pubDate>Tue, 08 Dec 2026 00:00:00 +0900</pubDate>
-      <category>창업·매장운영</category>
-      <description>개인사업자 사업자등록 신청(사업개시일로부터 20일)과 준비서류, 업종코드가 바꾸는 것들, 식품접객업 영업신고와 위생교육, 4대보험 성립신고·사업용계좌·카드가맹까지 개업 첫 30일 순서와 체크리스트로 정리했습니다.</description>
     </item>
   </channel>
 </rss>

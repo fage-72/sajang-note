@@ -22,8 +22,24 @@ sys.path.insert(0, str(ROOT))
 from build import CATEGORIES, SITE_NAME, read_front_matter  # noqa: E402
 
 OUT = ROOT / "assets" / "og"
-SERIF = "/usr/share/fonts/pickle-hwp/NotoSerifCJKkr-Regular.otf"
-SANS = "/usr/share/fonts/pickle-hwp/NotoSansCJKkr-Regular.otf"
+
+
+def _pick_font(*candidates: str) -> str:
+    """환경마다 폰트 확장자가 달라(.otf/.ttf) 존재하는 첫 경로를 쓴다."""
+    for path in candidates:
+        if Path(path).exists():
+            return path
+    return candidates[0]
+
+
+SERIF = _pick_font(
+    "/usr/share/fonts/pickle-hwp/NotoSerifCJKkr-Regular.otf",
+    "/usr/share/fonts/pickle-hwp/NotoSerifCJKkr-Regular.ttf",
+)
+SANS = _pick_font(
+    "/usr/share/fonts/pickle-hwp/NotoSansCJKkr-Regular.otf",
+    "/usr/share/fonts/pickle-hwp/NotoSansCJKkr-Regular.ttf",
+)
 
 W, H = 1200, 630
 GREEN_DEEP = (20, 61, 45)
@@ -45,33 +61,41 @@ _TOKEN = re.compile(r"\d[\d,.]*(?:[만억천])?(?:원|명|개|일|분|월|년|%|
 
 
 def wrap(draw: ImageDraw.ImageDraw, text: str, f: ImageFont.FreeTypeFont, width: int) -> list[str]:
+    """띄어쓰기 단위로 끊고, 한 단어가 폭을 넘을 때만 글자 단위로 쪼갠다."""
     lines: list[str] = []
-    line = ""
-    for token in _TOKEN.findall(text):
-        if token == "\n":
-            lines.append(line)
-            line = ""
-            continue
-        trial = line + token
-        if draw.textlength(trial, font=f) <= width:
-            line = trial
-            continue
-        if line:
-            lines.append(line)
-            line = ""
-        # 덩어리 하나가 폭을 넘으면 글자 단위로 쪼갠다.
-        if draw.textlength(token, font=f) <= width:
-            line = token
-            continue
-        for ch in token:
-            trial = line + ch
+    for para in text.split("\n"):
+        line = ""
+        for word in para.split(" "):
+            if not word:
+                continue
+            trial = word if not line else line + " " + word
             if draw.textlength(trial, font=f) <= width:
                 line = trial
-            else:
+                continue
+            if line:
                 lines.append(line)
-                line = ch
-    if line:
-        lines.append(line)
+                line = ""
+            if draw.textlength(word, font=f) <= width:
+                line = word
+                continue
+            # 단어 하나가 폭을 넘으면 숫자 덩어리는 붙여 두고 글자 단위로 쪼갠다.
+            for token in _TOKEN.findall(word):
+                trial = line + token
+                if draw.textlength(trial, font=f) <= width:
+                    line = trial
+                    continue
+                if line:
+                    lines.append(line)
+                line = ""
+                for ch in token:
+                    trial = line + ch
+                    if draw.textlength(trial, font=f) <= width:
+                        line = trial
+                    else:
+                        lines.append(line)
+                        line = ch
+        if line:
+            lines.append(line)
     return lines
 
 
