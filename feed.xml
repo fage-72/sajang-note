@@ -5,8 +5,16 @@
     <link>https://sajangtip.com/</link>
     <description>사장팁은 소상공인과 자영업자가 실제로 쓰는 정부지원사업·세무·매장 운영 정보를 공고문과 1차 자료로 확인해 정리하는 블로그입니다.</description>
     <language>ko</language>
-    <lastBuildDate>Sun, 13 Dec 2026 00:00:00 +0900</lastBuildDate>
+    <lastBuildDate>Mon, 14 Dec 2026 00:00:00 +0900</lastBuildDate>
     <atom:link href="https://sajangtip.com/feed.xml" rel="self" type="application/rss+xml"/>
+    <item>
+      <title>2026 소상공인 경영안정 바우처 25만원: 매출 1억 400만원 기준 계산법과 12월 18일 신청 마감 총정리</title>
+      <link>https://sajangtip.com/posts/sbiz-voucher-250k-guide.html</link>
+      <guid isPermaLink="true">https://sajangtip.com/posts/sbiz-voucher-250k-guide.html</guid>
+      <pubDate>Mon, 14 Dec 2026 00:00:00 +0900</pubDate>
+      <category>지원금·정책자금</category>
+      <description>2026년 소상공인 경영안정 바우처 25만원. 12월 18일 오후 6시 신청 마감과 12월 31일 사용 기한, 2025년 개업자의 월 단위 연환산 계산법(1개월 미만은 1개월), 개월 수별 매출 기준선, 25만원을 12월 안에 쓰는 순서와 체크리스트를 공고문 원문 기준으로 정리했습니다.</description>
+    </item>
     <item>
       <title>인스타그램 릴스로 가게 알리기: 한 편 원가 계산과 4주 운영표</title>
       <link>https://sajangtip.com/posts/instagram-reels-store-marketing.html</link>
@@ -158,14 +166,6 @@
       <pubDate>Tue, 08 Dec 2026 00:00:00 +0900</pubDate>
       <category>지원금·정책자금</category>
       <description>폐업 신고 기한과 창구, 폐업 시 부가가치세·종합소득세 신고 시점, 직원 퇴직금과 4대보험 정리, 폐업사실증명 발급, 재창업 지원제도와 신용회복까지 순서대로 정리했습니다. 폐업을 고민하는 단계에서 바로 쓸 수 있는 체크리스트를 포함했습니다.</description>
-    </item>
-    <item>
-      <title>카드매출 정산과 현금영수증: 가맹점 가입부터 수수료·가산세까지</title>
-      <link>https://sajangtip.com/posts/card-cash-receipt.html</link>
-      <guid isPermaLink="true">https://sajangtip.com/posts/card-cash-receipt.html</guid>
-      <pubDate>Tue, 08 Dec 2026 00:00:00 +0900</pubDate>
-      <category>세무·절세</category>
-      <description>2026년 하반기 기준 카드 우대수수료율(영세 0.40%, 중소 1.00~1.45%)과 정산 주기, 현금영수증 가맹점 가입 의무(수입 2,400만원), 의무발행업종 10만원 기준과 미발급 가산세 20%, 매출 취소 처리와 신고 자동 반영까지 정리했습니다.</description>
     </item>
   </channel>
 </rss>
