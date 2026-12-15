@@ -5,8 +5,16 @@
     <link>https://sajangtip.com/</link>
     <description>사장팁은 소상공인과 자영업자가 실제로 쓰는 정부지원사업·세무·매장 운영 정보를 공고문과 1차 자료로 확인해 정리하는 블로그입니다.</description>
     <language>ko</language>
-    <lastBuildDate>Mon, 14 Dec 2026 00:00:00 +0900</lastBuildDate>
+    <lastBuildDate>Tue, 15 Dec 2026 00:00:00 +0900</lastBuildDate>
     <atom:link href="https://sajangtip.com/feed.xml" rel="self" type="application/rss+xml"/>
+    <item>
+      <title>2026년 상세페이지 제작지원사업 6차: 12월 23일 13시 마감, 실제 부담 35만 6천원</title>
+      <link>https://sajangtip.com/posts/product-page-production-6th.html</link>
+      <guid isPermaLink="true">https://sajangtip.com/posts/product-page-production-6th.html</guid>
+      <pubDate>Tue, 15 Dec 2026 00:00:00 +0900</pubDate>
+      <category>지원금·정책자금</category>
+      <description>2026년 상세페이지 제작지원사업 6차 모집이 12월 23일 13시 마감입니다. 정부지원 160만 2천원과 자부담·부가세 35만 6천원, 사진 15컷과 GIF 1개, 선정 배점 70점, 소상공인확인서 유효기간, 메뉴판 600만원 한도 계산까지 공고문 원문으로 정리했습니다.</description>
+    </item>
     <item>
       <title>2026 소상공인 경영안정 바우처 25만원: 매출 1억 400만원 기준 계산법과 12월 18일 신청 마감 총정리</title>
       <link>https://sajangtip.com/posts/sbiz-voucher-250k-guide.html</link>
@@ -158,14 +166,6 @@
       <pubDate>Tue, 08 Dec 2026 00:00:00 +0900</pubDate>
       <category>창업·매장운영</category>
       <description>상가건물임대차보호법의 환산보증금(보증금+월세×100) 지역별 기준과 초과 시 적용·미적용 조항, 계약 전 등기부등본·건축물대장 확인, 확정일자와 대항력 요건, 권리금 회수기회와 5% 증액 제한까지 시점별로 정리했습니다.</description>
-    </item>
-    <item>
-      <title>가게를 접을 때와 다시 시작할 때: 폐업 신고·세금 정리·재창업 지원 절차</title>
-      <link>https://sajangtip.com/posts/closure-and-restart.html</link>
-      <guid isPermaLink="true">https://sajangtip.com/posts/closure-and-restart.html</guid>
-      <pubDate>Tue, 08 Dec 2026 00:00:00 +0900</pubDate>
-      <category>지원금·정책자금</category>
-      <description>폐업 신고 기한과 창구, 폐업 시 부가가치세·종합소득세 신고 시점, 직원 퇴직금과 4대보험 정리, 폐업사실증명 발급, 재창업 지원제도와 신용회복까지 순서대로 정리했습니다. 폐업을 고민하는 단계에서 바로 쓸 수 있는 체크리스트를 포함했습니다.</description>
     </item>
   </channel>
 </rss>
