@@ -5,8 +5,16 @@
     <link>https://sajangtip.com/</link>
     <description>사장팁은 소상공인과 자영업자가 실제로 쓰는 정부지원사업·세무·매장 운영 정보를 공고문과 1차 자료로 확인해 정리하는 블로그입니다.</description>
     <language>ko</language>
-    <lastBuildDate>Tue, 15 Dec 2026 00:00:00 +0900</lastBuildDate>
+    <lastBuildDate>Wed, 16 Dec 2026 00:00:00 +0900</lastBuildDate>
     <atom:link href="https://sajangtip.com/feed.xml" rel="self" type="application/rss+xml"/>
+    <item>
+      <title>12월 31일이 지나면 못 돌리는 것: 기말재고·대손·연말 납입 공제</title>
+      <link>https://sajangtip.com/posts/year-end-closing-dec31.html</link>
+      <guid isPermaLink="true">https://sajangtip.com/posts/year-end-closing-dec31.html</guid>
+      <pubDate>Wed, 16 Dec 2026 00:00:00 +0900</pubDate>
+      <category>세무·절세</category>
+      <description>12월 31일은 신고일이 아니라 장부의 기준일입니다. 기말재고 실사로 매출원가가 바뀌는 계산, 올해 결산에 올려야 올해 비용이 되는 못 받은 외상값(대손) 사유, 12월에 납입해야 공제되는 노란우산공제·연금저축 절세액을 정리했습니다.</description>
+    </item>
     <item>
       <title>2026년 상세페이지 제작지원사업 6차: 12월 23일 13시 마감, 실제 부담 35만 6천원</title>
       <link>https://sajangtip.com/posts/product-page-production-6th.html</link>
@@ -16,12 +24,12 @@
       <description>2026년 상세페이지 제작지원사업 6차 모집이 12월 23일 13시 마감입니다. 정부지원 160만 2천원과 자부담·부가세 35만 6천원, 사진 15컷과 GIF 1개, 선정 배점 70점, 소상공인확인서 유효기간, 메뉴판 600만원 한도 계산까지 공고문 원문으로 정리했습니다.</description>
     </item>
     <item>
-      <title>2026 소상공인 경영안정 바우처 25만원: 매출 1억 400만원 기준 계산법과 12월 18일 신청 마감 총정리</title>
+      <title>2026 소상공인 경영안정 바우처 25만원: 12월 31일 마감 총정리</title>
       <link>https://sajangtip.com/posts/sbiz-voucher-250k-guide.html</link>
       <guid isPermaLink="true">https://sajangtip.com/posts/sbiz-voucher-250k-guide.html</guid>
       <pubDate>Mon, 14 Dec 2026 00:00:00 +0900</pubDate>
       <category>지원금·정책자금</category>
-      <description>2026년 소상공인 경영안정 바우처 25만원. 12월 18일 오후 6시 신청 마감과 12월 31일 사용 기한, 2025년 개업자의 월 단위 연환산 계산법(1개월 미만은 1개월), 개월 수별 매출 기준선, 25만원을 12월 안에 쓰는 순서와 체크리스트를 공고문 원문 기준으로 정리했습니다.</description>
+      <description>2026년 소상공인 경영안정 바우처 25만원. 12월 14일 수정 공고로 신청은 12월 31일, 사용은 2027년 2월 26일까지로 연장됐습니다. 2025년 개업자의 월 단위 연환산 계산법과 늘어난 기한에 25만원을 쓰는 순서를 공고문 원문 기준으로 정리했습니다.</description>
     </item>
     <item>
       <title>인스타그램 릴스로 가게 알리기: 한 편 원가 계산과 4주 운영표</title>
@@ -158,14 +166,6 @@
       <pubDate>Tue, 08 Dec 2026 00:00:00 +0900</pubDate>
       <category>마케팅·배달</category>
       <description>할인율보다 조건이 중요한 이유, 재방문 쿠폰의 4가지 설계 원칙(조건·기한·한도·측정), 카카오톡 채널과 네이버 플레이스·배달앱 쿠폰의 차이와 비용, 4주 캠페인 예시와 성과 측정 지표를 정리했습니다.</description>
-    </item>
-    <item>
-      <title>상가 임대차 계약 전후 체크리스트: 환산보증금·권리금·확정일자</title>
-      <link>https://sajangtip.com/posts/commercial-lease-checklist.html</link>
-      <guid isPermaLink="true">https://sajangtip.com/posts/commercial-lease-checklist.html</guid>
-      <pubDate>Tue, 08 Dec 2026 00:00:00 +0900</pubDate>
-      <category>창업·매장운영</category>
-      <description>상가건물임대차보호법의 환산보증금(보증금+월세×100) 지역별 기준과 초과 시 적용·미적용 조항, 계약 전 등기부등본·건축물대장 확인, 확정일자와 대항력 요건, 권리금 회수기회와 5% 증액 제한까지 시점별로 정리했습니다.</description>
     </item>
   </channel>
 </rss>
