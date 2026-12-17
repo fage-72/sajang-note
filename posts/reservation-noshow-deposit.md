@@ -32,6 +32,8 @@ sources: "국가법령정보센터 소비자분쟁해결기준|https://www.law.g
 
 이 기준은 법률이 아니라 분쟁이 생겼을 때의 합의·권고 기준이지만, 실제 분쟁조정에서 출발점으로 쓰이므로 우리 가게 규정도 이 범위 안에서 정하는 편이 안전합니다.
 
+원문은 국가법령정보센터의 [「소비자분쟁해결기준」 고시 제2025-14호](https://www.law.go.kr/admRulRvsInfoR.do?admRulId=36810&admRulSeq=2100000270136&chrClsCd=010202&joTpYn=Y&languageType=KO)이고, 개정 취지는 [공정거래위원회 보도자료](https://www.ftc.go.kr/www/selectBbsNttView.do?bordCd=3&key=12&nttSn=46837)와 [중소벤처기업부 보도자료](https://www.mss.go.kr/site/smba/ex/bbs/View.do?bcIdx=1064466&cbIdx=86)에서 확인했습니다. 네이버 예약금 설정 화면은 [스마트플레이스 사업주 고객센터](https://help.naver.com/service/30026) 도움말을 기준으로 했습니다. 메뉴 이름과 위치는 바뀔 수 있으니 설정 전에 도움말을 한 번 더 열어 보세요.
+
 ## 2. 우리 가게 예약금은 얼마로 잡을까
 
 같은 4인 예약이라도 업종 유형과 예상 이용금액에 따라 받을 수 있는 금액이 달라집니다. 두 가지 예시로 계산해 보겠습니다.
