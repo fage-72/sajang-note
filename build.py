@@ -428,25 +428,66 @@ def _linkable(line: str) -> bool:
 
 
 INTERNAL_LINKS: dict[str, list[tuple[str, str]]] = {
-    "break-even-fixed-cost": [("중개이용료", "delivery-fee-margin"), ("주휴수당", "labor-cost-calc"), ("원가율", "menu-cost-pricing")],
-    "business-registration-30days": [("현금영수증 가맹점", "card-cash-receipt"), ("가산세", "tax-calendar")],
-    "card-cash-receipt": [("가산세", "tax-calendar"), ("간이과세자", "simplified-vs-general-vat"), ("고정비", "break-even-fixed-cost")],
+    "break-even-fixed-cost": [("중개이용료", "delivery-fee-margin"), ("주휴수당", "labor-cost-calc"), ("객단가", "menu-cost-pricing")],
+    "business-registration-30days": [("현금영수증 가맹점", "card-cash-receipt"), ("가산세", "tax-calendar"), ("위생교육", "hygiene-grade")],
+    "card-cash-receipt": [("가산세", "tax-calendar"), ("고정비", "break-even-fixed-cost"), ("우대수수료율", "local-card-fee-subsidy")],
     "closure-and-restart": [("노란우산공제", "social-safety-net-three"), ("소상공인24", "local-subsidy-search"), ("상가임대차보호법", "commercial-lease-checklist")],
-    "commercial-lease-checklist": [("사업자등록", "business-registration-30days"), ("폐업", "closure-and-restart")],
-    "coupon-repeat-visit": [("중개이용료", "delivery-fee-margin"), ("원가율", "menu-cost-pricing")],
-    "delivery-fee-margin": [("원가율", "menu-cost-pricing"), ("고정비", "break-even-fixed-cost")],
+    "commercial-lease-checklist": [("사업자등록", "business-registration-30days"), ("폐업", "closure-and-restart"), ("보증금", "vat-income-tax-receipts")],
+    "coupon-repeat-visit": [("단골", "daangn-biz-profile-guide"), ("플레이스 쿠폰", "naver-place-review"), ("할인 분담", "delivery-fee-margin")],
+    "daangn-biz-profile-guide": [("네이버", "naver-place-review"), ("쿠폰", "coupon-repeat-visit"), ("사진", "instagram-reels-store-marketing")],
+    "delivery-fee-margin": [("원가율", "menu-cost-pricing"), ("객단가", "break-even-fixed-cost"), ("배달팁 할인", "coupon-repeat-visit")],
     "hiring-subsidy": [("두루누리", "social-safety-net-three"), ("4대보험 사업주 부담", "labor-cost-calc"), ("사업자등록", "business-registration-30days")],
     "hygiene-grade": [("사업자등록", "business-registration-30days"), ("네이버 플레이스", "naver-place-review")],
-    "labor-cost-calc": [("두루누리", "social-safety-net-three")],
-    "local-card-fee-subsidy": [("기업마당", "local-subsidy-search"), ("중복수혜", "policy-fund-five-checks"), ("현금영수증", "card-cash-receipt")],
-    "local-subsidy-search": [("고용24", "hiring-subsidy"), ("중복수혜", "policy-fund-five-checks"), ("세금계산서", "simplified-vs-general-vat")],
-    "menu-cost-pricing": [("배달비", "delivery-fee-margin"), ("원가율", "break-even-fixed-cost"), ("공헌이익", "break-even-fixed-cost")],
-    "naver-place-review": [],
+    "instagram-reels-store-marketing": [("프로필", "naver-place-review"), ("쿠폰", "coupon-repeat-visit"), ("영업시간", "daangn-biz-profile-guide")],
+    "labor-cost-calc": [("두루누리", "social-safety-net-three"), ("최저임금", "minimum-wage-2027-guide"), ("4대보험", "vat-income-tax-receipts")],
+    "local-card-fee-subsidy": [("기업마당", "local-subsidy-search"), ("카드매출", "card-cash-receipt"), ("예산", "policy-fund-five-checks")],
+    "local-subsidy-search": [("고용24", "hiring-subsidy"), ("바우처", "sbiz-voucher-250k-guide"), ("세금계산서", "simplified-vs-general-vat")],
+    "menu-cost-pricing": [("배달비", "delivery-fee-margin"), ("원가율", "break-even-fixed-cost"), ("식재료", "vat-income-tax-receipts")],
+    "minimum-wage-2027-guide": [("주휴수당", "labor-cost-calc"), ("최저임금", "hiring-subsidy"), ("4대보험료", "social-safety-net-three")],
+    "naver-place-review": [("영업시간", "daangn-biz-profile-guide"), ("리뷰", "coupon-repeat-visit"), ("사진", "instagram-reels-store-marketing")],
+    "online-shopping-mall-live-commerce": [("소상공인확인서", "product-page-production-6th"), ("중복", "policy-fund-five-checks"), ("가격", "menu-cost-pricing")],
     "policy-fund-five-checks": [("자영업자 고용보험", "social-safety-net-three"), ("지자체 지원사업", "local-subsidy-search"), ("사업자등록", "business-registration-30days")],
+    "product-page-production-6th": [("판판대로", "online-shopping-mall-live-commerce"), ("자부담", "local-subsidy-search"), ("한도", "policy-fund-five-checks")],
+    "sbiz-voucher-250k-guide": [("정책자금", "policy-fund-five-checks"), ("4대 보험료", "labor-cost-calc"), ("부가가치세", "vat-income-tax-receipts")],
     "simplified-vs-general-vat": [("사업자등록", "business-registration-30days"), ("가산세", "tax-calendar"), ("부가가치세", "vat-income-tax-receipts")],
     "social-safety-net-three": [("종합소득세", "tax-calendar"), ("소상공인24", "local-subsidy-search"), ("퇴직금", "labor-cost-calc")],
-    "tax-calendar": [("간이과세자", "simplified-vs-general-vat"), ("적격증빙", "vat-income-tax-receipts"), ("노란우산공제", "social-safety-net-three")],
-    "vat-income-tax-receipts": [("종합소득세", "tax-calendar"), ("노란우산공제", "social-safety-net-three"), ("환산보증금", "commercial-lease-checklist")],
+    "tax-calendar": [("간이과세자", "simplified-vs-general-vat"), ("적격증빙", "vat-income-tax-receipts"), ("부가세", "vat-2nd-period-credit")],
+    "vat-2nd-period-credit": [("매입세액", "vat-income-tax-receipts"), ("홈택스", "tax-calendar"), ("12월", "year-end-closing-dec31")],
+    "vat-income-tax-receipts": [("종합소득세", "tax-calendar"), ("현금영수증", "card-cash-receipt"), ("환산보증금", "commercial-lease-checklist")],
+    "year-end-closing-dec31": [("종합소득세", "tax-calendar"), ("노란우산공제", "social-safety-net-three"), ("감가상각", "vat-income-tax-receipts")],
+}
+
+# 글 하단 "함께 읽으면 좋은 글" 3편을 글마다 직접 연결한다.
+# 같은 카테고리 최신 글만 붙던 방식으로는 개설 초기 글이 내부 링크를 거의 받지 못해서,
+# 카테고리 안팎을 섞어 서로 주고받도록 표로 정했다.
+RELATED_POSTS: dict[str, list[str]] = {
+    "break-even-fixed-cost": ["menu-cost-pricing", "delivery-fee-margin", "labor-cost-calc"],
+    "business-registration-30days": ["card-cash-receipt", "commercial-lease-checklist", "tax-calendar"],
+    "card-cash-receipt": ["business-registration-30days", "vat-income-tax-receipts", "local-card-fee-subsidy"],
+    "closure-and-restart": ["commercial-lease-checklist", "social-safety-net-three", "local-subsidy-search"],
+    "commercial-lease-checklist": ["business-registration-30days", "closure-and-restart", "vat-income-tax-receipts"],
+    "coupon-repeat-visit": ["naver-place-review", "daangn-biz-profile-guide", "hygiene-grade"],
+    "daangn-biz-profile-guide": ["naver-place-review", "coupon-repeat-visit", "instagram-reels-store-marketing"],
+    "delivery-fee-margin": ["menu-cost-pricing", "break-even-fixed-cost", "coupon-repeat-visit"],
+    "hiring-subsidy": ["labor-cost-calc", "social-safety-net-three", "minimum-wage-2027-guide"],
+    "hygiene-grade": ["naver-place-review", "business-registration-30days", "coupon-repeat-visit"],
+    "instagram-reels-store-marketing": ["naver-place-review", "daangn-biz-profile-guide", "coupon-repeat-visit"],
+    "labor-cost-calc": ["minimum-wage-2027-guide", "social-safety-net-three", "hiring-subsidy"],
+    "local-card-fee-subsidy": ["local-subsidy-search", "card-cash-receipt", "policy-fund-five-checks"],
+    "local-subsidy-search": ["policy-fund-five-checks", "local-card-fee-subsidy", "sbiz-voucher-250k-guide"],
+    "menu-cost-pricing": ["break-even-fixed-cost", "delivery-fee-margin", "online-shopping-mall-live-commerce"],
+    "minimum-wage-2027-guide": ["labor-cost-calc", "hiring-subsidy", "social-safety-net-three"],
+    "naver-place-review": ["hygiene-grade", "coupon-repeat-visit", "daangn-biz-profile-guide"],
+    "online-shopping-mall-live-commerce": ["product-page-production-6th", "policy-fund-five-checks", "menu-cost-pricing"],
+    "policy-fund-five-checks": ["local-subsidy-search", "sbiz-voucher-250k-guide", "product-page-production-6th"],
+    "product-page-production-6th": ["online-shopping-mall-live-commerce", "menu-cost-pricing", "policy-fund-five-checks"],
+    "sbiz-voucher-250k-guide": ["policy-fund-five-checks", "local-subsidy-search", "year-end-closing-dec31"],
+    "simplified-vs-general-vat": ["business-registration-30days", "tax-calendar", "vat-2nd-period-credit"],
+    "social-safety-net-three": ["labor-cost-calc", "hiring-subsidy", "closure-and-restart"],
+    "tax-calendar": ["vat-income-tax-receipts", "vat-2nd-period-credit", "simplified-vs-general-vat"],
+    "vat-2nd-period-credit": ["tax-calendar", "vat-income-tax-receipts", "year-end-closing-dec31"],
+    "vat-income-tax-receipts": ["tax-calendar", "vat-2nd-period-credit", "simplified-vs-general-vat"],
+    "year-end-closing-dec31": ["vat-2nd-period-credit", "vat-income-tax-receipts", "tax-calendar"],
 }
 
 
@@ -863,12 +904,18 @@ def build_post(post: dict, posts: list[dict]) -> str:
         <ul>{toc_items}</ul>
       </nav>"""
 
-    related = [p for p in posts if p["category"] == post["category"] and p["slug"] != post["slug"]][:2]
-    for p in posts:
-        if len(related) >= 3:
-            break
-        if p["slug"] != post["slug"] and p not in related:
-            related.append(p)
+    by_slug = {p["slug"]: p for p in posts}
+    related = [
+        by_slug[s] for s in RELATED_POSTS.get(post["slug"], [])
+        if s in by_slug and s != post["slug"]
+    ][:3]
+    if not related:
+        related = [p for p in posts if p["category"] == post["category"] and p["slug"] != post["slug"]][:2]
+        for p in posts:
+            if len(related) >= 3:
+                break
+            if p["slug"] != post["slug"] and p not in related:
+                related.append(p)
     related_html = ""
     if related:
         rows = "".join(
