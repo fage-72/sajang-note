@@ -8,6 +8,14 @@
     <lastBuildDate>Thu, 17 Dec 2026 00:00:00 +0900</lastBuildDate>
     <atom:link href="https://sajangtip.com/feed.xml" rel="self" type="application/rss+xml"/>
     <item>
+      <title>연말 단체 예약 노쇼 방지: 예약보증금 상한 20%·40%와 고지 문구</title>
+      <link>https://sajangtip.com/posts/reservation-noshow-deposit.html</link>
+      <guid isPermaLink="true">https://sajangtip.com/posts/reservation-noshow-deposit.html</guid>
+      <pubDate>Thu, 17 Dec 2026 00:00:00 +0900</pubDate>
+      <category>마케팅·배달</category>
+      <description>12월 단체 예약의 노쇼 위약금은 소비자분쟁해결기준 안에서만 받을 수 있습니다. 일반 음식점 20%·예약 기반 40% 상한 계산 예시, 사전 고지 문자 문구, 네이버 예약금 설정 순서, 몰수한 예약금의 부가세 처리를 정리했습니다.</description>
+    </item>
+    <item>
       <title>12월 31일이 지나면 못 돌리는 것: 기말재고·대손·연말 납입 공제</title>
       <link>https://sajangtip.com/posts/year-end-closing-dec31.html</link>
       <guid isPermaLink="true">https://sajangtip.com/posts/year-end-closing-dec31.html</guid>
@@ -158,14 +166,6 @@
       <pubDate>Tue, 08 Dec 2026 00:00:00 +0900</pubDate>
       <category>마케팅·배달</category>
       <description>배민·쿠팡이츠 상생요금제(중개이용료 2.0~7.8%, 배달비 1,900~3,400원), 요기요 9.7~4.7%, 땡겨요 2%의 2026년 12월 공시 구조와 결제수수료를 정리하고, 주문 1건에서 실제로 빠지는 돈과 객단가별 부담률을 계산했습니다.</description>
-    </item>
-    <item>
-      <title>재방문을 만드는 쿠폰 설계: 카카오톡 채널·플레이스 쿠폰 실전</title>
-      <link>https://sajangtip.com/posts/coupon-repeat-visit.html</link>
-      <guid isPermaLink="true">https://sajangtip.com/posts/coupon-repeat-visit.html</guid>
-      <pubDate>Tue, 08 Dec 2026 00:00:00 +0900</pubDate>
-      <category>마케팅·배달</category>
-      <description>할인율보다 조건이 중요한 이유, 재방문 쿠폰의 4가지 설계 원칙(조건·기한·한도·측정), 카카오톡 채널과 네이버 플레이스·배달앱 쿠폰의 차이와 비용, 4주 캠페인 예시와 성과 측정 지표를 정리했습니다.</description>
     </item>
   </channel>
 </rss>
