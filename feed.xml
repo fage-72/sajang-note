@@ -5,8 +5,16 @@
     <link>https://sajangtip.com/</link>
     <description>사장팁은 소상공인과 자영업자가 실제로 쓰는 정부지원사업·세무·매장 운영 정보를 공고문과 1차 자료로 확인해 정리하는 블로그입니다.</description>
     <language>ko</language>
-    <lastBuildDate>Fri, 18 Dec 2026 00:00:00 +0900</lastBuildDate>
+    <lastBuildDate>Sat, 19 Dec 2026 00:00:00 +0900</lastBuildDate>
     <atom:link href="https://sajangtip.com/feed.xml" rel="self" type="application/rss+xml"/>
+    <item>
+      <title>배달앱 매출 부가세 신고: 정산금 말고 판매금액, 홈택스 대조 5단계</title>
+      <link>https://sajangtip.com/posts/delivery-app-vat-reconciliation.html</link>
+      <guid isPermaLink="true">https://sajangtip.com/posts/delivery-app-vat-reconciliation.html</guid>
+      <pubDate>Sat, 19 Dec 2026 00:00:00 +0900</pubDate>
+      <category>세무·절세</category>
+      <description>1월 부가세 확정신고에서 배달의민족·쿠팡이츠 매출을 통장 입금액(정산금)으로 신고하면 매출 누락 가산세와 매입세액 미공제 이중 손해를 봅니다. 판매금액 기준 계산법, 결제수단별 홈택스 대조 5단계, 수수료 매입세금계산서 확인법을 정리했습니다.</description>
+    </item>
     <item>
       <title>소상공인 365 디지털 수준진단 무료 신청법: 12문항 진단과 온누리상품권 이벤트</title>
       <link>https://sajangtip.com/posts/sbiz365-digital-diagnosis.html</link>
@@ -158,14 +166,6 @@
       <pubDate>Tue, 08 Dec 2026 00:00:00 +0900</pubDate>
       <category>마케팅·배달</category>
       <description>음식점 위생등급제의 3단계 등급 기준(매우 우수 90점, 우수 85점, 좋음 80점)과 64개 평가항목, 신청 절차와 60일 처리기간, 출입검사 면제·시설개선 융자 등 혜택, 감점되기 쉬운 항목을 정리했습니다.</description>
-    </item>
-    <item>
-      <title>직원을 뽑으면 받을 수 있는 고용장려금: 종류·요건·신청 창구 정리</title>
-      <link>https://sajangtip.com/posts/hiring-subsidy.html</link>
-      <guid isPermaLink="true">https://sajangtip.com/posts/hiring-subsidy.html</guid>
-      <pubDate>Tue, 08 Dec 2026 00:00:00 +0900</pubDate>
-      <category>지원금·정책자금</category>
-      <description>2026년 고용노동부 고용장려금 지원제도를 기준으로 청년일자리도약장려금, 고용촉진장려금, 고령자 계속고용장려금, 정규직 전환 지원, 출산육아기 고용안정장려금, 워라밸 장려금의 대상과 금액, 그리고 채용 전에 신청해야 하는 함정을 정리했습니다.</description>
     </item>
   </channel>
 </rss>
