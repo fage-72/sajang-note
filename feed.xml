@@ -5,8 +5,16 @@
     <link>https://sajangtip.com/</link>
     <description>사장팁은 소상공인과 자영업자가 실제로 쓰는 정부지원사업·세무·매장 운영 정보를 공고문과 1차 자료로 확인해 정리하는 블로그입니다.</description>
     <language>ko</language>
-    <lastBuildDate>Sat, 19 Dec 2026 00:00:00 +0900</lastBuildDate>
+    <lastBuildDate>Sun, 20 Dec 2026 00:00:00 +0900</lastBuildDate>
     <atom:link href="https://sajangtip.com/feed.xml" rel="self" type="application/rss+xml"/>
+    <item>
+      <title>크리스마스·1월 1일 알바 급여: 공휴일 수당 2.5배와 5인 미만 기준</title>
+      <link>https://sajangtip.com/posts/holiday-part-time-pay-calc.html</link>
+      <guid isPermaLink="true">https://sajangtip.com/posts/holiday-part-time-pay-calc.html</guid>
+      <pubDate>Sun, 20 Dec 2026 00:00:00 +0900</pubDate>
+      <category>창업·매장운영</category>
+      <description>12월 25일과 2027년 1월 1일은 모두 금요일 공휴일입니다. 상시 5인 이상 매장 시급제 알바의 공휴일 급여(유급휴일수당 포함 2.5배) 계산 예시와 5인 미만·주 15시간 미만 적용 차이, 휴일대체와 급여명세서 표기까지 정리했습니다.</description>
+    </item>
     <item>
       <title>배달앱 매출 부가세 신고: 정산금 말고 판매금액, 홈택스 대조 5단계</title>
       <link>https://sajangtip.com/posts/delivery-app-vat-reconciliation.html</link>
@@ -158,14 +166,6 @@
       <pubDate>Tue, 08 Dec 2026 00:00:00 +0900</pubDate>
       <category>창업·매장운영</category>
       <description>2026년 최저임금 10,320원을 기준으로 주휴수당 계산, 4대보험 사업주 부담(국민연금 9.5%, 건강보험 7.19%), 퇴직급여 충당금까지 합쳐 월급 200만원 직원의 실제 인건비를 계산했습니다. 5인 미만 사업장에 적용되는 기준도 함께 정리했습니다.</description>
-    </item>
-    <item>
-      <title>음식점 위생등급제: 신청부터 등급·혜택까지 실무 정리</title>
-      <link>https://sajangtip.com/posts/hygiene-grade.html</link>
-      <guid isPermaLink="true">https://sajangtip.com/posts/hygiene-grade.html</guid>
-      <pubDate>Tue, 08 Dec 2026 00:00:00 +0900</pubDate>
-      <category>마케팅·배달</category>
-      <description>음식점 위생등급제의 3단계 등급 기준(매우 우수 90점, 우수 85점, 좋음 80점)과 64개 평가항목, 신청 절차와 60일 처리기간, 출입검사 면제·시설개선 융자 등 혜택, 감점되기 쉬운 항목을 정리했습니다.</description>
     </item>
   </channel>
 </rss>

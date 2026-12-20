@@ -471,6 +471,7 @@ RELATED_POSTS: dict[str, list[str]] = {
     "daangn-biz-profile-guide": ["naver-place-review", "coupon-repeat-visit", "instagram-reels-store-marketing"],
     "delivery-fee-margin": ["menu-cost-pricing", "break-even-fixed-cost", "coupon-repeat-visit"],
     "hiring-subsidy": ["labor-cost-calc", "social-safety-net-three", "minimum-wage-2027-guide"],
+    "holiday-part-time-pay-calc": ["labor-cost-calc", "minimum-wage-2027-guide", "reservation-noshow-deposit"],
     "hygiene-grade": ["naver-place-review", "business-registration-30days", "coupon-repeat-visit"],
     "instagram-reels-store-marketing": ["naver-place-review", "daangn-biz-profile-guide", "coupon-repeat-visit"],
     "labor-cost-calc": ["minimum-wage-2027-guide", "social-safety-net-three", "hiring-subsidy"],
