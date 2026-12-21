@@ -491,6 +491,7 @@ RELATED_POSTS: dict[str, list[str]] = {
     "vat-2nd-period-credit": ["tax-calendar", "vat-income-tax-receipts", "year-end-closing-dec31"],
     "vat-income-tax-receipts": ["tax-calendar", "vat-2nd-period-credit", "simplified-vs-general-vat"],
     "year-end-closing-dec31": ["vat-2nd-period-credit", "vat-income-tax-receipts", "tax-calendar"],
+    "year-end-settlement-employer-guide": ["labor-cost-calc", "holiday-part-time-pay-calc", "tax-calendar"],
 }
 
 
