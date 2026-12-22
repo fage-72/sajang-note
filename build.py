@@ -456,6 +456,7 @@ INTERNAL_LINKS: dict[str, list[tuple[str, str]]] = {
     "vat-2nd-period-credit": [("매입세액", "vat-income-tax-receipts"), ("홈택스", "tax-calendar"), ("12월", "year-end-closing-dec31")],
     "vat-income-tax-receipts": [("종합소득세", "tax-calendar"), ("현금영수증", "card-cash-receipt"), ("환산보증금", "commercial-lease-checklist")],
     "year-end-closing-dec31": [("종합소득세", "tax-calendar"), ("노란우산공제", "social-safety-net-three"), ("감가상각", "vat-income-tax-receipts")],
+    "year-end-customer-text-ad-rules": [("단골", "coupon-repeat-visit"), ("예약", "reservation-noshow-deposit"), ("리뷰", "naver-place-review")],
 }
 
 # 글 하단 "함께 읽으면 좋은 글" 3편을 글마다 직접 연결한다.
@@ -492,6 +493,7 @@ RELATED_POSTS: dict[str, list[str]] = {
     "vat-income-tax-receipts": ["tax-calendar", "vat-2nd-period-credit", "simplified-vs-general-vat"],
     "year-end-closing-dec31": ["vat-2nd-period-credit", "vat-income-tax-receipts", "tax-calendar"],
     "year-end-settlement-employer-guide": ["labor-cost-calc", "holiday-part-time-pay-calc", "tax-calendar"],
+    "year-end-customer-text-ad-rules": ["coupon-repeat-visit", "reservation-noshow-deposit", "naver-place-review"],
 }
 
 
