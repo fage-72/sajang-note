@@ -5,8 +5,16 @@
     <link>https://sajangtip.com/</link>
     <description>사장팁은 소상공인과 자영업자가 실제로 쓰는 정부지원사업·세무·매장 운영 정보를 공고문과 1차 자료로 확인해 정리하는 블로그입니다.</description>
     <language>ko</language>
-    <lastBuildDate>Tue, 22 Dec 2026 00:00:00 +0900</lastBuildDate>
+    <lastBuildDate>Wed, 23 Dec 2026 00:00:00 +0900</lastBuildDate>
     <atom:link href="https://sajangtip.com/feed.xml" rel="self" type="application/rss+xml"/>
+    <item>
+      <title>2027년 소상공인 지원금: 새로 생기는 것·빠진 것과 1월 공고 준비 5가지</title>
+      <link>https://sajangtip.com/posts/smallbiz-support-2027-guide.html</link>
+      <guid isPermaLink="true">https://sajangtip.com/posts/smallbiz-support-2027-guide.html</guid>
+      <pubDate>Wed, 23 Dec 2026 00:00:00 +0900</pubDate>
+      <category>지원금·정책자금</category>
+      <description>2026년 12월 23일 기준 2027년 소상공인 지원 제도를 정리했습니다. 중기부 예산 18조 2,869억 원, 소상공인 융자 4조 5,500억 원, 신설 건강돌봄비·청년창업안심보험, 2027년 예산 목록에서 빠진 경영안정 바우처 25만 원, 1월 공고 전 준비 5가지까지 담았습니다.</description>
+    </item>
     <item>
       <title>연말 단골 문자·카톡 광고: (광고) 표기·무료 수신거부·6개월 규칙</title>
       <link>https://sajangtip.com/posts/year-end-customer-text-ad-rules.html</link>
@@ -158,14 +166,6 @@
       <pubDate>Tue, 08 Dec 2026 00:00:00 +0900</pubDate>
       <category>창업·매장운영</category>
       <description>식재료 원가율 30%라는 관행이 왜 배달·포장 매출에서 통하지 않는지, 메뉴별 공헌이익과 시간당 공헌이익 계산법, 메뉴 엔지니어링 4분면, 가격 500원 인상 시 손익분기 판매량까지 예시 숫자로 정리했습니다.</description>
-    </item>
-    <item>
-      <title>지자체 지원사업 찾는 법: 기업마당·소상공인24·구청 공고 읽기</title>
-      <link>https://sajangtip.com/posts/local-subsidy-search.html</link>
-      <guid isPermaLink="true">https://sajangtip.com/posts/local-subsidy-search.html</guid>
-      <pubDate>Tue, 08 Dec 2026 00:00:00 +0900</pubDate>
-      <category>지원금·정책자금</category>
-      <description>지원사업을 찾는 채널(기업마당, 소상공인24, 중소벤처24, 구청 공고)을 비교하고, 공고문을 30분 안에 판단하는 읽기 순서와 서류 재사용 폴더, 사업계획서 한 장 구성, 탈락하는 다섯 가지 이유를 정리했습니다.</description>
     </item>
   </channel>
 </rss>
