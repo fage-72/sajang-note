@@ -5,8 +5,16 @@
     <link>https://sajangtip.com/</link>
     <description>사장팁은 소상공인과 자영업자가 실제로 쓰는 정부지원사업·세무·매장 운영 정보를 공고문과 1차 자료로 확인해 정리하는 블로그입니다.</description>
     <language>ko</language>
-    <lastBuildDate>Wed, 23 Dec 2026 00:00:00 +0900</lastBuildDate>
+    <lastBuildDate>Thu, 24 Dec 2026 00:00:00 +0900</lastBuildDate>
     <atom:link href="https://sajangtip.com/feed.xml" rel="self" type="application/rss+xml"/>
+    <item>
+      <title>겨울철 매장 동파·화재 예방: 화재배상책임보험과 K급 소화기 체크리스트</title>
+      <link>https://sajangtip.com/posts/winter-freeze-fire-insurance.html</link>
+      <guid isPermaLink="true">https://sajangtip.com/posts/winter-freeze-fire-insurance.html</guid>
+      <pubDate>Thu, 24 Dec 2026 00:00:00 +0900</pubDate>
+      <category>창업·매장운영</category>
+      <description>12월 말 한파에 대비한 매장 동파·화재 예방법과 화재배상책임보험·재난배상책임보험 대상 기준을 정리했습니다. 계량기함 보온과 해빙 요령, 누전차단기·가스 점검, 음식점 주방 K급 소화기 의무, 100㎡·층별 보험 판정과 보상 한도·과태료까지 담았습니다.</description>
+    </item>
     <item>
       <title>2027년 소상공인 지원금: 새로 생기는 것·빠진 것과 1월 공고 준비 5가지</title>
       <link>https://sajangtip.com/posts/smallbiz-support-2027-guide.html</link>
@@ -158,14 +166,6 @@
       <pubDate>Tue, 08 Dec 2026 00:00:00 +0900</pubDate>
       <category>마케팅·배달</category>
       <description>네이버 플레이스 등록 정보(영업시간·메뉴·사진·편의정보)를 완성하는 순서, 검색 노출에 영향을 주는 요소, 영수증·예약·블로그 리뷰의 차이와 답글 작성 원칙, 대가성 리뷰의 법적 위험까지 매장 실무 기준으로 정리했습니다.</description>
-    </item>
-    <item>
-      <title>메뉴 원가율과 가격 책정: 30% 룰의 함정과 메뉴별 남는 돈 계산</title>
-      <link>https://sajangtip.com/posts/menu-cost-pricing.html</link>
-      <guid isPermaLink="true">https://sajangtip.com/posts/menu-cost-pricing.html</guid>
-      <pubDate>Tue, 08 Dec 2026 00:00:00 +0900</pubDate>
-      <category>창업·매장운영</category>
-      <description>식재료 원가율 30%라는 관행이 왜 배달·포장 매출에서 통하지 않는지, 메뉴별 공헌이익과 시간당 공헌이익 계산법, 메뉴 엔지니어링 4분면, 가격 500원 인상 시 손익분기 판매량까지 예시 숫자로 정리했습니다.</description>
     </item>
   </channel>
 </rss>
