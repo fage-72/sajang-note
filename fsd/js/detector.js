@@ -13,6 +13,21 @@ export class Detector {
     this.ready = false;
     this.loading = null;
     this.lastError = null;
+    this.delegate = null;
+  }
+
+  // WebGL이 소프트웨어 렌더링(SwiftShader 등)이면 GPU delegate가 오히려 매우 느리므로 CPU(WASM)로 시작
+  _prefersCpu() {
+    try {
+      const c = document.createElement('canvas');
+      const gl = c.getContext('webgl2') || c.getContext('webgl');
+      if (!gl) return true;
+      const ext = gl.getExtension('WEBGL_debug_renderer_info');
+      const r = ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)) : '';
+      return /swiftshader|llvmpipe|softpipe|software|basic render/i.test(r);
+    } catch (e) {
+      return false;
+    }
   }
 
   /** @param {(msg:string)=>void} onStatus */
@@ -33,12 +48,29 @@ export class Detector {
         maxResults: 25,
       });
       onStatus('인식 모델 준비 중…');
+      const order = this._prefersCpu() ? ['CPU', 'GPU'] : ['GPU', 'CPU'];
+      let lastErr = null;
+      // TFLite WASM의 "INFO: ..." stderr 로그는 console.error로 찍히므로 잠시 걸러낸다
+      const origErr = console.error;
+      console.error = (...a) => {
+        if (typeof a[0] === 'string' && /^(INFO|WARNING)\b/.test(a[0])) return;
+        origErr.apply(console, a);
+      };
       try {
-        this.detector = await ObjectDetector.createFromOptions(fileset, opts('GPU'));
-      } catch (e) {
-        console.warn('[FSD] GPU delegate 실패 → CPU로 재시도:', e);
-        this.detector = await ObjectDetector.createFromOptions(fileset, opts('CPU'));
+        for (const delegate of order) {
+          try {
+            this.detector = await ObjectDetector.createFromOptions(fileset, opts(delegate));
+            this.delegate = delegate;
+            break;
+          } catch (e) {
+            console.warn(`[FSD] ${delegate} delegate 실패 → 다음 방식으로 재시도:`, e);
+            lastErr = e;
+          }
+        }
+      } finally {
+        console.error = origErr;
       }
+      if (!this.detector) throw lastErr || new Error('ObjectDetector 생성 실패');
       this.ready = true;
       onStatus('AI 준비 완료');
       return this.detector;
