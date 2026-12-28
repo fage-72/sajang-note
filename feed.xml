@@ -5,8 +5,16 @@
     <link>https://sajangtip.com/</link>
     <description>사장팁은 소상공인과 자영업자가 실제로 쓰는 정부지원사업·세무·매장 운영 정보를 공고문과 1차 자료로 확인해 정리하는 블로그입니다.</description>
     <language>ko</language>
-    <lastBuildDate>Sun, 27 Dec 2026 00:00:00 +0900</lastBuildDate>
+    <lastBuildDate>Mon, 28 Dec 2026 00:00:00 +0900</lastBuildDate>
     <atom:link href="https://sajangtip.com/feed.xml" rel="self" type="application/rss+xml"/>
+    <item>
+      <title>2027년 소상공인 통합공고: 정책자금 6개 자금과 이차보전 2%p 계산</title>
+      <link>https://sajangtip.com/posts/smallbiz-2027-unified-notice.html</link>
+      <guid isPermaLink="true">https://sajangtip.com/posts/smallbiz-2027-unified-notice.html</guid>
+      <pubDate>Mon, 28 Dec 2026 00:00:00 +0900</pubDate>
+      <category>지원금·정책자금</category>
+      <description>12월 28일 발표된 2027년 소상공인 지원사업·융자 통합공고를 정리했습니다. 정책자금 4조 5,500억의 6개 자금 개편, 일반경영안정자금 이차보전 2%p 계산, 신용취약자금 1%p 인하와 대환대출 4.5%, 선착순 폐지 뒤 준비법, 30일부터 시작하는 세부 공고까지 담았습니다.</description>
+    </item>
     <item>
       <title>부가세 매입세액 불공제 7가지: 접대비·승용차·면세 매입 거르는 법</title>
       <link>https://sajangtip.com/posts/vat-input-tax-non-deductible.html</link>
@@ -158,14 +166,6 @@
       <pubDate>Wed, 09 Dec 2026 00:00:00 +0900</pubDate>
       <category>지원금·정책자금</category>
       <description>2026년 소상공인 온라인쇼핑몰 판매지원과 라이브커머스 제작·운영지원 추가 모집이 12월 18일 18시 마감입니다. 5개 플랫폼 단독딜 배정, 600만원 지원한도 계산, 38만9천원 자부담, 평가 기준과 제출서류를 공고문 원문으로 정리했습니다.</description>
-    </item>
-    <item>
-      <title>소상공인 세금 달력: 1월·5월·7월, 매달 10일에 무엇을 내나</title>
-      <link>https://sajangtip.com/posts/tax-calendar.html</link>
-      <guid isPermaLink="true">https://sajangtip.com/posts/tax-calendar.html</guid>
-      <pubDate>Tue, 08 Dec 2026 00:00:00 +0900</pubDate>
-      <category>세무·절세</category>
-      <description>사업자가 1년 동안 놓치면 안 되는 신고 일정을 월별로 정리했습니다. 매월 10일 원천세, 1월 25일 부가세, 5월 31일 종합소득세, 11월 30일 중간예납, 3월 지급명세서까지 준비물과 함께 표로 확인하세요.</description>
     </item>
   </channel>
 </rss>
