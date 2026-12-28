@@ -261,6 +261,131 @@ function createPersonModel(jacketHex = 0xfde047) {
   };
 }
 
+// ───────────────────────── 상황별 모드용 사물 모델 (돌봄·매장·신호 등) ─────────────────────────
+// 차량 외 사물(신호등·표지·반려동물·가구·소지품·전자기기)을 클래스 색과 실루엣으로 간단히 구분해 그린다.
+function createPropModel(cls) {
+  const g = new THREE.Group();
+  const c = paintMat(cls.hex);
+  const emit = new THREE.MeshStandardMaterial({ color: cls.hex, emissive: cls.hex, emissiveIntensity: 0.45, roughness: 0.5, metalness: 0.1 });
+  let top = 1;
+  switch (cls.model) {
+    case 'traffic_light': {
+      g.add(mesh(cylinder(0.035, 2.1, 10), MAT.dark, 0, 1.05, 0));
+      g.add(mesh(boxGeo(0.32, 0.85, 0.2), MAT.dark, 0, 2.15, 0));
+      const lamps = [[0.26, 0xff3b30], [0, 0xffb02e], [-0.26, 0x30d158]];
+      for (const [dy, col] of lamps) {
+        g.add(mesh(sphereGeo(0.075), new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 1.6, roughness: 0.4 }), 0, 2.15 + dy, 0.105));
+      }
+      top = 2.65; break;
+    }
+    case 'stop_sign': {
+      g.add(mesh(cylinder(0.035, 1.7, 10), MAT.dark, 0, 0.85, 0));
+      const oct = mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.04, 8), emit, 0, 2.0, 0);
+      oct.rotation.x = Math.PI / 2;
+      g.add(oct);
+      g.add(mesh(boxGeo(0.3, 0.07, 0.02), paintMat(0xffffff), 0, 2.0, 0.033));
+      top = 2.36; break;
+    }
+    case 'dog': {
+      const body = mesh(capsuleGeo(0.14, 0.34), c, 0, 0.34, 0);
+      body.rotation.x = Math.PI / 2;
+      g.add(body);
+      g.add(mesh(sphereGeo(0.115), c, 0, 0.46, 0.28));
+      g.add(mesh(sphereGeo(0.05), MAT.dark, 0, 0.44, 0.375));
+      for (const sx of [-1, 1]) {
+        const ear = mesh(boxGeo(0.05, 0.11, 0.04), MAT.dark, sx * 0.08, 0.56, 0.27);
+        ear.rotation.z = sx * 0.25;
+        g.add(ear);
+      }
+      for (const sx of [-1, 1]) for (const sz of [-0.15, 0.17]) g.add(mesh(cylinder(0.032, 0.26, 8), c, sx * 0.085, 0.13, sz));
+      const tail = mesh(capsuleGeo(0.03, 0.16), c, 0, 0.46, -0.3);
+      tail.rotation.x = -0.7;
+      g.add(tail);
+      top = 0.62; break;
+    }
+    case 'cat': {
+      const body = mesh(capsuleGeo(0.085, 0.2), c, 0, 0.19, 0);
+      body.rotation.x = Math.PI / 2;
+      g.add(body);
+      g.add(mesh(sphereGeo(0.075), c, 0, 0.28, 0.17));
+      for (const sx of [-1, 1]) {
+        const ear = mesh(boxGeo(0.035, 0.07, 0.03), c, sx * 0.05, 0.36, 0.17);
+        ear.rotation.z = sx * 0.25;
+        g.add(ear);
+      }
+      for (const sx of [-1, 1]) for (const sz of [-0.09, 0.1]) g.add(mesh(cylinder(0.02, 0.15, 8), c, sx * 0.05, 0.075, sz));
+      const tail = mesh(capsuleGeo(0.02, 0.16), c, 0, 0.34, -0.2);
+      tail.rotation.x = -0.5;
+      g.add(tail);
+      top = 0.42; break;
+    }
+    case 'bed': {
+      g.add(mesh(boxGeo(1.55, 0.28, 2.0), MAT.dark, 0, 0.16, 0));
+      g.add(mesh(boxGeo(1.5, 0.2, 1.95), c, 0, 0.4, 0));
+      g.add(mesh(boxGeo(0.62, 0.12, 0.34), paintMat(0xf1f5f9), -0.36, 0.56, -0.74));
+      g.add(mesh(boxGeo(0.62, 0.12, 0.34), paintMat(0xf1f5f9), 0.36, 0.56, -0.74));
+      g.add(mesh(boxGeo(1.5, 0.1, 1.15), paintMat(0x60a5fa), 0, 0.55, 0.38));
+      g.add(mesh(boxGeo(1.55, 0.7, 0.12), MAT.dark, 0, 0.42, -1.02));
+      top = 0.85; break;
+    }
+    case 'couch': {
+      g.add(mesh(boxGeo(2.0, 0.36, 0.9), c, 0, 0.24, 0));
+      g.add(mesh(boxGeo(2.0, 0.55, 0.22), c, 0, 0.68, -0.35));
+      g.add(mesh(boxGeo(0.24, 0.52, 0.9), c, -0.88, 0.55, 0));
+      g.add(mesh(boxGeo(0.24, 0.52, 0.9), c, 0.88, 0.55, 0));
+      g.add(mesh(boxGeo(0.72, 0.12, 0.62), paintMat(0xe2e8f0), -0.4, 0.47, 0.05));
+      g.add(mesh(boxGeo(0.72, 0.12, 0.62), paintMat(0xe2e8f0), 0.4, 0.47, 0.05));
+      top = 0.98; break;
+    }
+    case 'chair': {
+      g.add(mesh(boxGeo(0.46, 0.06, 0.46), c, 0, 0.46, 0));
+      g.add(mesh(boxGeo(0.46, 0.5, 0.06), c, 0, 0.75, -0.2));
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) g.add(mesh(boxGeo(0.045, 0.46, 0.045), MAT.dark, sx * 0.19, 0.23, sz * 0.19));
+      top = 1.02; break;
+    }
+    case 'backpack': {
+      g.add(mesh(extrudeRounded(0.36, 0.48, 0.22, 0.08, 0.03), c, 0, 0.3, 0));
+      g.add(mesh(boxGeo(0.24, 0.2, 0.08), paintMat(0x1e293b), 0, 0.24, 0.13));
+      g.add(mesh(new THREE.TorusGeometry(0.07, 0.018, 6, 14), MAT.dark, 0, 0.57, 0));
+      top = 0.64; break;
+    }
+    case 'handbag': {
+      g.add(mesh(extrudeRounded(0.34, 0.26, 0.14, 0.07, 0.03), c, 0, 0.2, 0));
+      g.add(mesh(new THREE.TorusGeometry(0.112, 0.02, 6, 16, Math.PI), MAT.dark, 0, 0.33, 0));
+      top = 0.46; break;
+    }
+    case 'suitcase': {
+      g.add(mesh(extrudeRounded(0.44, 0.64, 0.28, 0.09, 0.03), c, 0, 0.38, 0));
+      for (const sx of [-1, 1]) {
+        const w = mesh(cylinder(0.035, 0.05, 10), MAT.dark, sx * 0.16, 0.035, 0);
+        w.rotation.z = Math.PI / 2;
+        g.add(w);
+      }
+      g.add(mesh(boxGeo(0.04, 0.34, 0.04), MAT.dark, -0.07, 0.84, 0));
+      g.add(mesh(boxGeo(0.04, 0.34, 0.04), MAT.dark, 0.07, 0.84, 0));
+      g.add(mesh(boxGeo(0.2, 0.04, 0.04), MAT.dark, 0, 1.0, 0));
+      top = 1.02; break;
+    }
+    case 'cell_phone': {
+      g.add(mesh(boxGeo(0.085, 0.17, 0.012), MAT.dark, 0, 0.5, 0));
+      g.add(mesh(boxGeo(0.075, 0.155, 0.004), emit, 0, 0.5, 0.008));
+      top = 0.6; break;
+    }
+    case 'laptop': {
+      g.add(mesh(boxGeo(0.36, 0.022, 0.25), c, 0, 0.45, 0.02));
+      const lid = mesh(boxGeo(0.36, 0.24, 0.018), emit, 0, 0.57, -0.12);
+      lid.rotation.x = -0.22;
+      g.add(lid);
+      top = 0.72; break;
+    }
+    default: {
+      g.add(mesh(boxGeo(0.5, 0.5, 0.5), c, 0, 0.25, 0));
+      top = 0.5; break;
+    }
+  }
+  return { group: g, top, kind: cls.model };
+}
+
 // ───────────────────────── 지면 마커 · 거리 라벨 ─────────────────────────
 const markerCache = new Map();
 function markerMaterial(hex) {
@@ -290,6 +415,9 @@ function hexToRgba(hex, a) {
 const FOOTPRINT = {
   car: [2.9, 5.6], truck: [3.4, 8.0], bus: [3.6, 12.2],
   motorcycle: [1.3, 2.5], bicycle: [1.1, 2.1], person: [1.1, 1.1],
+  traffic_light: [0.9, 0.9], stop_sign: [0.9, 0.9],
+  dog: [0.8, 1.1], cat: [0.5, 0.8], bed: [1.9, 2.3], couch: [2.3, 1.3], chair: [0.7, 0.7],
+  backpack: [0.6, 0.5], handbag: [0.5, 0.4], suitcase: [0.7, 0.6], cell_phone: [0.35, 0.3], laptop: [0.6, 0.5],
 };
 const markerPlane = new THREE.PlaneGeometry(1, 1);
 
@@ -309,10 +437,17 @@ function drawLabel(lbl, text) {
   lbl.text = text;
   const c = lbl.ctx;
   c.clearRect(0, 0, 256, 96);
-  c.font = `700 46px ${FONT}`;
   c.textAlign = 'center';
   c.textBaseline = 'middle';
-  const tw = Math.min(236, c.measureText(text).width + 40);
+  let fs = 46;
+  c.font = `700 ${fs}px ${FONT}`;
+  let tw0 = c.measureText(text).width;
+  if (tw0 > 188) { // 클래스 이름이 길면 폰트를 줄여 라벨 안에 맞춘다
+    fs = Math.max(22, Math.floor((46 * 188) / tw0));
+    c.font = `700 ${fs}px ${FONT}`;
+    tw0 = c.measureText(text).width;
+  }
+  const tw = Math.min(240, tw0 + 40);
   const x = (256 - tw) / 2, y = 16, w = tw, h = 60, r = 30;
   c.beginPath();
   c.moveTo(x + r, y);
@@ -567,7 +702,8 @@ export class Scene3D {
       case 'motorcycle': model = createMotorcycleModel(cls.hex); break;
       case 'bicycle': model = createBicycleModel(cls.hex); break;
       case 'person': model = createPersonModel(cls.hex); break;
-      default: model = createCarModel(CAR_COLORS[this._carSeq++ % CAR_COLORS.length]);
+      case 'car': model = createCarModel(CAR_COLORS[this._carSeq++ % CAR_COLORS.length]); break;
+      default: model = createPropModel(cls); break; // 상황별 모드용 사물(신호등·반려동물·가구·소지품 등)
     }
     const group = new THREE.Group();
     group.add(model.group);
@@ -588,6 +724,9 @@ export class Scene3D {
       kind: t.label, group, model, label, marker,
       top: model.top || 1.6,
       targetX: 0, targetZ: 0,
+      nameKo: cls.ko || t.label,
+      // 차량·보행자 외 사물은 3D 라벨에 이름을 함께 표시 (“강아지 5m”, “신호등 12m”)
+      showName: !['car', 'truck', 'bus', 'motorcycle', 'bicycle', 'person'].includes(t.label),
     };
   }
 
@@ -607,7 +746,7 @@ export class Scene3D {
       g.position.z += (e.targetZ - g.position.z) * k;
       const dist = Math.max(1.2, -g.position.z);
       const txt = dist >= 100 ? '100m+' : (dist >= 20 ? `${Math.round(dist / 5) * 5}m` : `${Math.round(dist)}m`);
-      drawLabel(e.label, txt);
+      drawLabel(e.label, e.showName ? `${e.nameKo} ${txt}` : txt);
       const sh = Math.max(0.6, dist * 0.036);
       e.label.sprite.scale.set(sh * 2.5, sh, 1);
       e.label.sprite.position.set(0, e.top + 0.3 + sh / 2, 0);

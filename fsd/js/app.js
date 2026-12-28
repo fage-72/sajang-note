@@ -6,7 +6,9 @@ import { Tracker } from './tracker.js';
 import { Overlay } from './overlay.js';
 import { Detector } from './detector.js';
 import { DemoDrive } from './demo.js';
-import { CLASSES } from './config.js';
+import { CLASSES, DIST_OFFSET, getDistanceOffset, setDistanceOffset, MODES, DEFAULT_MODE, getMode, setMode, getModeInfo, isLabelInMode } from './config.js';
+import { UniqueCounter, COUNT_RULES } from './count.js';
+import { Recorder, supportsRecorder, supportsFolder, formatClock, formatStamp } from './recorder.js';
 import { ProximityAlarm, ALARM_LIMITS } from './audio.js';
 import {
   ReceiverLink, SenderLink, isValidCode, parseSendCodeFromUrl, senderUrlForCode, hasPeerJS, normalizeCode,
@@ -34,6 +36,22 @@ const el = {
   btnAlarm: $('btnAlarm'), btnAlarmIcon: $('btnAlarmIcon'), btnAlarmLabel: $('btnAlarmLabel'),
   distChips: [...document.querySelectorAll('.dist-chip[data-dist]')],
   chips: [...document.querySelectorAll('.chip[data-source]')],
+  recBar: $('recBar'), btnRec: $('btnRec'), btnRecIcon: $('btnRecIcon'), btnRecLabel: $('btnRecLabel'),
+  recTargetChips: [...document.querySelectorAll('.rec-chip[data-rectarget]')], recPart: $('recPart'),
+  btnFolder: $('btnFolder'), btnFolderLabel: $('btnFolderLabel'),
+  recHud: $('recHud'), recHudTime: $('recHudTime'), recHudCounts: $('recHudCounts'),
+  recHudPart: $('recHudPart'), recHudStore: $('recHudStore'),
+  recModal: $('recModal'), recResDuration: $('recResDuration'), recResTarget: $('recResTarget'), recResMode: $('recResMode'),
+  recResFiles: $('recResFiles'), recResSave: $('recResSave'), recResCounts: $('recResCounts'),
+  recResBreak: $('recResBreak'), recSaveJson: $('recSaveJson'), recSaveTxt: $('recSaveTxt'),
+  recOk: $('recOk'), recModalClose: $('recModalClose'),
+  calibVal: $('calibVal'), calibMinus: $('calibMinus'), calibPlus: $('calibPlus'),
+  sendVideoToggle: $('sendVideoToggle'),
+  modeChips: [...document.querySelectorAll('.mode-chip[data-mode], .start-mode-chip[data-mode]')],
+  modeBar: $('modeBar'),
+  sendRemember: $('sendRemember'), sendRememberCode: $('sendRememberCode'),
+  statSpeedBox: $('statSpeedBox'), statSpeedTxt: $('statSpeedTxt'), statSpeedIco: $('statSpeedIco'),
+  sendSpeedPill: $('sendSpeedPill'), sendSpeedText: $('sendSpeedText'),
 };
 
 const state = {
@@ -42,6 +60,7 @@ const state = {
   screen: 'start',    // start | receive | send | none (덮어쓰는 화면)
   wakeWanted: false,
   fps: 0,
+  remoteCoords: false, // 무선 연결 중 좌표만 수신(영상 미전송, 3D 전용) 상태
   lastStats: { fps: '', v: '', p: '', n: '' },
 };
 
@@ -52,6 +71,26 @@ const VIEWS = [
 ];
 const SOURCE_TAG = { camera: '후방 카메라', file: '영상 파일', demo: '가상 데모', remote: '폰 무선 카메라' };
 const MIME_RE = /\.(mp4|webm|mov|m4v|mkv|ogv)$/i;
+
+// ───────────────────────── 무선 연결 코드 기억 (localStorage) ─────────────────────────
+// PC: 처음 만든 4자리 코드를 저장해 다음에도 같은 코드로 대기 → 폰에서 한 번만 연결하면 다음부터 바로 연결.
+// 폰: 마지막으로 연결에 성공한 PC 코드를 저장해 송신 화면에 자동 입력.
+const HOST_CODE_KEY = 'fsd.remote.hostCode.v1';
+const LAST_TARGET_KEY = 'fsd.remote.lastTarget.v1';
+function loadSavedHostCode() {
+  try { const v = localStorage.getItem(HOST_CODE_KEY) || ''; return isValidCode(v) ? normalizeCode(v) : ''; } catch (e) { return ''; }
+}
+function saveHostCode(code) {
+  if (!isValidCode(code)) return;
+  try { localStorage.setItem(HOST_CODE_KEY, normalizeCode(code)); } catch (e) { /* noop */ }
+}
+function loadLastTarget() {
+  try { const v = localStorage.getItem(LAST_TARGET_KEY) || ''; return isValidCode(v) ? normalizeCode(v) : ''; } catch (e) { return ''; }
+}
+function saveLastTarget(code) {
+  if (!isValidCode(code)) return;
+  try { localStorage.setItem(LAST_TARGET_KEY, normalizeCode(code)); } catch (e) { /* noop */ }
+}
 
 const scene3d = new Scene3D(el.scene);
 const tracker = new Tracker();
@@ -83,6 +122,184 @@ const alarm = new ProximityAlarm({
   enabled: alarmPrefs.enabled,
   onChange: () => { saveAlarmPrefs(); syncAlarmUI(); },
 });
+
+// ───────────────────────── 거리 보정 설정 (localStorage 저장, 기본 -1.5m) ─────────────────────────
+// 실측 결과 계산 거리가 실제보다 약 1.5m 멀게 나와 기본 -1.5m 로 보정한다.
+// 보정은 인식 측 거리 계산(estimateFromBox) 한 곳에서만 적용되므로 표시·경고음·3D Z좌표가 모두 일관되고,
+// 무선 수신(좌표 전송)에서도 이중 보정되지 않는다.
+const DIST_KEY = 'fsd.distOffset.v1';
+function loadDistOffset() {
+  try {
+    const raw = localStorage.getItem(DIST_KEY);
+    if (raw != null && raw !== '') {
+      const v = Number(raw);
+      if (Number.isFinite(v)) return setDistanceOffset(v);
+    }
+  } catch (e) { /* 저장소를 못 쓰는 환경 */ }
+  return setDistanceOffset(DIST_OFFSET.default);
+}
+function saveDistOffset() {
+  try { localStorage.setItem(DIST_KEY, String(getDistanceOffset())); } catch (e) { /* noop */ }
+}
+function syncCalibUI() {
+  const v = getDistanceOffset();
+  if (el.calibVal) {
+    el.calibVal.textContent = (v > 0 ? '+' : '') + v.toFixed(1) + 'm';
+    el.calibVal.classList.toggle('changed', Math.abs(v - DIST_OFFSET.default) > 0.01);
+  }
+  if (el.calibMinus) el.calibMinus.disabled = v <= DIST_OFFSET.min + 0.001;
+  if (el.calibPlus) el.calibPlus.disabled = v >= DIST_OFFSET.max - 0.001;
+}
+function stepDistOffset(dir) {
+  const next = setDistanceOffset(getDistanceOffset() + dir * DIST_OFFSET.step);
+  saveDistOffset();
+  syncCalibUI();
+  toast(`📏 거리 보정 ${next > 0 ? '+' : ''}${next.toFixed(1)}m — 표시·경고음·3D 위치에 바로 적용`, 1800);
+}
+function resetDistOffset() {
+  setDistanceOffset(DIST_OFFSET.default);
+  saveDistOffset();
+  syncCalibUI();
+  toast(`📏 거리 보정을 기본값(${DIST_OFFSET.default.toFixed(1)}m)으로 되돌렸어요`, 1800);
+}
+loadDistOffset();
+
+// ───────────────────────── 상황별 인식 모드 (🚗 주행 / 🐾 돌봄·반려견 / 🏪 매장·출입) ─────────────────────────
+// 선택한 모드의 라벨만 AI 감지·트래킹·3D/박스 표시·경고음·카운트 대상이 된다. (localStorage 저장)
+const MODE_KEY = 'fsd.mode.v1';
+function loadMode() {
+  let id = DEFAULT_MODE;
+  try {
+    const raw = localStorage.getItem(MODE_KEY);
+    if (raw && MODES.some((m) => m.id === raw)) id = raw;
+  } catch (e) { /* 저장소를 못 쓰는 환경 */ }
+  return setMode(id);
+}
+function syncModeUI() {
+  const id = getMode();
+  const info = getModeInfo(id);
+  el.modeChips.forEach((c) => {
+    const on = c.dataset.mode === id;
+    c.classList.toggle('active', on);
+    c.setAttribute('aria-pressed', on ? 'true' : 'false');
+    const mi = MODES.find((m) => m.id === c.dataset.mode);
+    c.title = `${mi ? mi.title : ''} — ${mi ? mi.desc : ''}`;
+  });
+  if (el.modeBar) el.modeBar.dataset.mode = id;
+  el.app.dataset.mode = id;
+  return info;
+}
+function applyMode(id, { silent = false } = {}) {
+  const prev = getMode();
+  const mode = setMode(id);
+  try { localStorage.setItem(MODE_KEY, mode); } catch (e) { /* noop */ }
+  syncModeUI();
+  if (mode === prev && silent) return mode;
+  // 모드에 맞지 않는 현재 트랙·경고·검출 캐시를 깔끔하게 초기화
+  tracker.reset();
+  scene3d.clear();
+  overlay.clear();
+  lastTracks = [];
+  if (el.video) el.video._lastDets = null;
+  remoteTracks = [];
+  remoteTracksAt = 0;
+  alarm.reset();
+  updateProxHud(null);
+  updateStats([]);
+  if (counter.active) counter.start(performance.now()); // 녹화 중 모드 전환이면 새 모드 기준으로 다시 집계
+  if (!silent) {
+    const info = getModeInfo(mode);
+    toast(`${info.icon} ${info.title} — ${info.desc} 만 표시·경고·집계합니다`, 2400);
+  }
+  return mode;
+}
+function cycleMode() {
+  const i = MODES.findIndex((m) => m.id === getMode());
+  applyMode(MODES[(i + 1) % MODES.length].id);
+}
+
+// ───────────────────────── GPS 실측 속도 → 3D 차선 흐름 ─────────────────────────
+// 후방 카메라·무선(폰 송신→PC 수신) 모드에서는 폰의 GPS 속도(coords.speed)를 쓴다.
+// 1 km/h 미만이거나 속도·권한이 없으면 정차(차선 스크롤 0)로 표시한다.
+// 가상 데모·영상 파일 모드는 기존 고정 주행 속도를 유지한다.
+const SPEED_MIN_KMH = 1;
+let geoWatchId = null;
+let localSpeedKmh = 0;      // 이 기기의 GPS 속도(후방 카메라 모드·폰 송신 모드)
+let localSpeedKnown = false;
+let geoDenied = false;
+let remoteSpeedKmh = 0;     // 무선 수신: 폰이 보낸 GPS 속도
+let lastDriveSpeedMps = 0;  // 3D 차선에 실제 반영된 속도(m/s)
+
+function speedKmhToMps(kmh) {
+  const k = Number(kmh);
+  if (!Number.isFinite(k) || k < SPEED_MIN_KMH) return 0;
+  return k / 3.6;
+}
+
+function kmhFromCoords(c) {
+  const s = c && typeof c.speed === 'number' && Number.isFinite(c.speed) ? c.speed : null;
+  if (s == null || s < 0) return 0;
+  return s * 3.6;
+}
+
+function startSpeedTracking() {
+  if (geoWatchId != null) return;
+  if (!('geolocation' in navigator)) return;
+  try {
+    geoWatchId = navigator.geolocation.watchPosition(
+      (pos) => {
+        localSpeedKnown = true;
+        geoDenied = false;
+        localSpeedKmh = kmhFromCoords(pos.coords);
+        updateSpeedUI();
+        if (sender) { try { sender.sendSpeed(localSpeedKmh); } catch (e) { /* noop */ } }
+      },
+      (err) => {
+        localSpeedKmh = 0;
+        localSpeedKnown = true;
+        geoDenied = !!(err && err.code === 1);
+        updateSpeedUI();
+      },
+      { enableHighAccuracy: true, maximumAge: 1000, timeout: 12000 }
+    );
+  } catch (e) {
+    geoWatchId = null;
+  }
+}
+
+function stopSpeedTracking() {
+  if (geoWatchId != null && 'geolocation' in navigator) {
+    try { navigator.geolocation.clearWatch(geoWatchId); } catch (e) { /* noop */ }
+  }
+  geoWatchId = null;
+  localSpeedKmh = 0;
+  localSpeedKnown = false;
+  geoDenied = false;
+  updateSpeedUI();
+}
+
+function updateSpeedUI() {
+  const show = state.source === 'camera' || state.source === 'remote';
+  const kmh = state.source === 'remote' ? remoteSpeedKmh : localSpeedKmh;
+  const moving = Number.isFinite(kmh) && kmh >= SPEED_MIN_KMH;
+  if (el.statSpeedBox) {
+    el.statSpeedBox.hidden = !show;
+    el.statSpeedBox.classList.toggle('moving', moving);
+    el.statSpeedBox.title = state.source === 'remote'
+      ? '폰 GPS 실측 속도 (무선 수신) — 3D 차선 흐름에 반영'
+      : (geoDenied ? 'GPS 권한이 없어 정차(0 km/h)로 표시합니다' : '이 기기 GPS 실측 속도 — 3D 차선 흐름에 반영');
+  }
+  if (el.statSpeedTxt) el.statSpeedTxt.textContent = moving ? `주행 ${Math.round(kmh)}` : '정차 0';
+  if (el.statSpeedIco) el.statSpeedIco.textContent = moving ? '🚗' : '🛑';
+
+  // 폰 송신 화면 속도 표시
+  if (el.sendSpeedPill) {
+    const lmov = localSpeedKmh >= SPEED_MIN_KMH;
+    el.sendSpeedPill.hidden = !(sender || sendStream);
+    el.sendSpeedPill.classList.toggle('moving', lmov);
+    if (el.sendSpeedText) el.sendSpeedText.textContent = lmov ? `주행 ${Math.round(localSpeedKmh)} km/h` : '정차 0 km/h';
+  }
+}
 let proxHudKey = '';
 const demoCanvasCtx = el.demoCanvas.getContext('2d');
 let demo = null;
@@ -114,6 +331,8 @@ function setSourceUI() {
   el.btnHangup.hidden = !isRemote;
   if (!isRemote) { el.linkBadge.hidden = true; }
   updatePlayBtn();
+  syncRecUI();
+  updateSpeedUI();
 }
 // 덮어쓰는 화면(시작 / PC 수신 대기 / 폰 송신) 전환
 function showScreen(name) {
@@ -126,6 +345,7 @@ function showScreen(name) {
   }
 }
 function applyView(v) {
+  if (state.remoteCoords && v !== 'scene') v = 'scene'; // 좌표만 수신 중에는 3D 화면만
   state.view = v;
   el.app.classList.remove('view-scene', 'view-video', 'view-split');
   el.app.classList.add('view-' + v);
@@ -137,6 +357,7 @@ function applyView(v) {
   requestAnimationFrame(() => { overlay.clear(); sizeDemoCanvas(); });
 }
 function cycleView() {
+  if (state.remoteCoords) { toast('좌표만 수신 중에는 3D 화면만 볼 수 있어요.', 2000); return; }
   const i = VIEWS.findIndex((x) => x.id === state.view);
   applyView(VIEWS[(i + 1) % VIEWS.length].id);
 }
@@ -216,6 +437,8 @@ async function startCamera() {
     toast('이 브라우저에서는 카메라를 열 수 없어요. HTTPS 주소인지 확인해 주세요.');
     return;
   }
+  if (recorder.recording) stopRecording();
+  stopSpeedTracking();
   leaveLinkScreens();
   stopFile();
   stopCamera();
@@ -255,9 +478,13 @@ async function startCamera() {
   try { await el.video.play(); videoReady = true; } catch (e) { videoReady = true; }
   requestWake(true, true);
   ensureDetector();
+  startSpeedTracking(); // 후방 카메라: GPS 실측 속도로 차선 흐름 연동
 }
 
 function startDemo() {
+  if (recorder.recording) stopRecording();
+  stopSpeedTracking();
+  remoteSpeedKmh = 0;
   leaveLinkScreens();
   stopCamera(); stopFile();
   resetPipeline();
@@ -274,6 +501,9 @@ function startFile(file) {
   if (!file) return;
   const isVideo = (file.type && file.type.startsWith('video/')) || MIME_RE.test(file.name || '');
   if (!isVideo) { toast('영상 파일(MP4·WebM·MOV)만 열 수 있어요.'); return; }
+  if (recorder.recording) stopRecording();
+  stopSpeedTracking();
+  remoteSpeedKmh = 0;
   leaveLinkScreens();
   stopCamera(); stopFile();
   resetPipeline();
@@ -400,6 +630,311 @@ document.addEventListener('visibilitychange', () => {
   }
 });
 
+// ───────────────────────── PC 실시간 녹화 · 중복 제외 카운트 ─────────────────────────
+const counter = new UniqueCounter();
+const recorder = new Recorder({
+  onPart: () => { if (recorder.recording) updateRecHud(); },
+  onDone: (summary) => onRecordingDone(summary),
+});
+let recTarget = 'scene';
+let recHudTimer = 0;
+let lastResult = null;
+
+function recordTargetAvailable(target) {
+  if (state.source === 'none') return false;
+  if (target === 'video') {
+    // 무선 좌표만 수신(영상 없음) 상태에서는 실제 영상 녹화 불가 → 3D 캔버스만
+    if (state.source === 'remote' && state.remoteCoords) return false;
+    return true;
+  }
+  return true;
+}
+
+// 데모 '실제 영상' 녹화 중에는 3D 화면 뷰여도 데모 캔버스를 계속 그려 캡처가 비지 않게 한다
+function recNeedsVideoFrames() {
+  return recorder.recording && recorder.target === 'video' && state.source === 'demo';
+}
+
+function buildRecordStream(target) {
+  const stopTracks = (s) => s.getTracks().forEach((t) => { try { t.stop(); } catch (e) { /* noop */ } });
+  if (target === 'scene') {
+    if (typeof el.scene.captureStream !== 'function') return null;
+    const s = el.scene.captureStream(30);
+    return { stream: s, cleanup: () => stopTracks(s) };
+  }
+  if (state.source === 'demo') {
+    if (typeof el.demoCanvas.captureStream !== 'function') return null;
+    const s = el.demoCanvas.captureStream(30);
+    return { stream: s, cleanup: () => stopTracks(s) };
+  }
+  const v = el.video;
+  const src = v.srcObject;
+  if (src && typeof src.getVideoTracks === 'function') {
+    // 카메라·무선 수신 스트림: 트랙을 복제해 녹화 종료가 화면 재생에 영향을 주지 않게 한다
+    const clones = [];
+    for (const t of src.getVideoTracks()) {
+      try { clones.push(t.clone()); } catch (e) { /* noop */ }
+      break;
+    }
+    if (clones.length) {
+      return { stream: new MediaStream(clones), cleanup: () => clones.forEach((t) => { try { t.stop(); } catch (e) { /* noop */ } }) };
+    }
+  }
+  if (typeof v.captureStream === 'function') {
+    const s = v.captureStream(30);
+    return { stream: s, cleanup: () => stopTracks(s) };
+  }
+  return null;
+}
+
+function setRecTarget(target) {
+  if (recorder.recording) return;
+  recTarget = (target === 'video' && recordTargetAvailable('video')) ? 'video' : 'scene';
+  el.recTargetChips.forEach((c) => {
+    const on = c.dataset.rectarget === recTarget;
+    c.classList.toggle('active', on);
+    c.setAttribute('aria-pressed', on ? 'true' : 'false');
+    c.disabled = !recordTargetAvailable(c.dataset.rectarget);
+  });
+}
+
+function syncRecUI() {
+  const rec = recorder.recording;
+  el.btnRec.classList.toggle('recording', rec);
+  el.btnRec.classList.toggle('off', !rec);
+  el.btnRecIcon.textContent = rec ? '⏹' : '⏺';
+  el.btnRecLabel.textContent = rec ? '녹화 중지' : '녹화 시작';
+  el.btnRec.title = rec ? '녹화 중지 (R)' : '녹화 시작 (R)';
+  el.btnRec.setAttribute('aria-pressed', rec ? 'true' : 'false');
+  el.btnRec.disabled = !rec && (state.source === 'none' || !supportsRecorder());
+  el.recTargetChips.forEach((c) => {
+    c.disabled = rec || !recordTargetAvailable(c.dataset.rectarget);
+  });
+  if (el.recPart) el.recPart.disabled = rec;
+  if (el.btnFolder) {
+    el.btnFolder.hidden = !supportsFolder();
+    el.btnFolder.disabled = rec;
+    el.btnFolder.classList.toggle('set', !!recorder.folderName);
+    el.btnFolderLabel.textContent = recorder.folderName || '저장 폴더';
+    el.btnFolder.title = recorder.folderName
+      ? `저장 폴더: ${recorder.folderName} (클릭해서 변경)`
+      : '저장 폴더 지정 — 녹화 파일을 이 PC 폴더에 자동 분할 저장';
+  }
+}
+
+function updateRecHud() {
+  if (!recorder.recording) return;
+  el.recHudTime.textContent = formatClock(performance.now() - recorder._startedAt);
+  if (el.recHudCounts) {
+    const bs = counter.buckets();
+    el.recHudCounts.innerHTML = bs.map((b) => `<span class="rec-item">${b.icon} ${b.ko} <b>${b.count}</b>${b.unit}</span>`).join('<span class="rec-sep">·</span>');
+  }
+  if (el.recHudPart) {
+    el.recHudPart.hidden = recorder._partNo <= 1;
+    el.recHudPart.textContent = recorder._partNo > 1 ? `part ${recorder._partNo}` : '';
+  }
+  if (el.recHudStore) el.recHudStore.textContent = recorder.folderName ? `📁 ${recorder.folderName}` : '⬇ 다운로드';
+}
+
+function startRecording() {
+  if (recorder.recording) return;
+  if (state.source === 'none' || state.screen) { toast('먼저 카메라·영상·데모 중 하나를 시작해 주세요.', 2400); return; }
+  if (!supportsRecorder()) { toast('이 브라우저에서는 화면 녹화를 지원하지 않아요.', 2800); return; }
+  if (!recordTargetAvailable(recTarget)) setRecTarget('scene');
+  const built = buildRecordStream(recTarget);
+  if (!built) { toast('녹화할 스트림을 만들지 못했어요.', 2600); return; }
+  el.recModal.hidden = true;
+  el.app.classList.remove('modal-open');
+  counter.start(performance.now()); // 녹화 시작 시점에 중복 제외 카운트 Set 초기화
+  const ok = recorder.start(built.stream, {
+    target: recTarget,
+    cleanup: built.cleanup,
+    onDone: (summary) => onRecordingDone(summary),
+  });
+  if (!ok) { toast('녹화를 시작하지 못했어요.', 2600); return; }
+  el.app.classList.add('rec-on');
+  el.recHud.hidden = false;
+  syncRecUI();
+  updateRecHud();
+  clearInterval(recHudTimer);
+  recHudTimer = setInterval(updateRecHud, 200);
+  toast((recTarget === 'scene' ? '⏺ 3D 화면 녹화 시작' : '⏺ 실제 영상 녹화 시작') + ' — 보행자·차량을 중복 없이 셉니다', 2000);
+}
+
+function stopRecording() {
+  if (!recorder.recording) return;
+  counter.stop();
+  clearInterval(recHudTimer);
+  recHudTimer = 0;
+  el.recHudTime.textContent = '저장 중…';
+  recorder.stop();
+  syncRecUI();
+}
+
+function onRecordingDone(summary) {
+  clearInterval(recHudTimer);
+  recHudTimer = 0;
+  el.app.classList.remove('rec-on');
+  el.recHud.hidden = true;
+  const counts = counter.summary();
+  lastResult = {
+    summary, counts,
+    source: state.source === 'none' ? '' : (SOURCE_TAG[state.source] || state.source),
+    offset: getDistanceOffset(),
+    at: new Date(),
+  };
+  renderRecResult(lastResult);
+  syncRecUI();
+  el.recModal.hidden = false;
+  el.app.classList.add('modal-open');
+  try { el.recOk.focus({ preventScroll: true }); } catch (e) { /* noop */ }
+  toast('⏺ 녹화 완료 — 결과를 확인해 주세요', 2200);
+}
+
+function formatBytes(n) {
+  if (!Number.isFinite(n)) return '';
+  if (n < 1024) return `${n} B`;
+  if (n < 1024 * 1024) return `${Math.round(n / 1024)} KB`;
+  return `${(n / 1024 / 1024).toFixed(1)} MB`;
+}
+
+function renderRecResult(res) {
+  const { summary, counts } = res;
+  el.recResDuration.textContent = formatClock(summary.durationMs);
+  el.recResTarget.textContent = (summary.target === 'scene' ? '3D 화면' : '실제 영상') + (res.source ? ` · ${res.source}` : '');
+  if (el.recResMode) el.recResMode.textContent = `${counts.modeIcon || ''} ${counts.modeTitle || counts.modeName || ''}`.trim();
+
+  // 모드별 묶음 카드 (주행: 보행자·차량·신호표지 / 돌봄: 사람·반려동물·가구 / 매장: 방문자·가방·전자기기)
+  if (el.recResCounts) {
+    el.recResCounts.innerHTML = '';
+    const bs = counts.buckets || [];
+    el.recResCounts.style.gridTemplateColumns = `repeat(${Math.max(1, bs.length)}, minmax(0, 1fr))`;
+    for (const b of bs) {
+      const card = document.createElement('div');
+      card.className = `rec-count ${b.key}`;
+      const sm = document.createElement('small');
+      sm.innerHTML = `${b.icon} ${b.ko} <em>중복 제외</em>`;
+      const num = document.createElement('b');
+      num.textContent = String(b.count);
+      const unit = document.createElement('span');
+      unit.textContent = b.unit;
+      card.append(sm, num, unit);
+      el.recResCounts.appendChild(card);
+    }
+  }
+
+  // 세부 클래스 내역 (현재 모드 라벨별)
+  el.recResBreak.innerHTML = '';
+  const head = document.createElement('span');
+  head.className = 'rec-break-label';
+  head.textContent = '세부 내역';
+  el.recResBreak.appendChild(head);
+  const labels = getModeInfo(counts.mode).labels;
+  for (const l of labels) {
+    const chip = document.createElement('span');
+    chip.className = 'rec-break-chip' + (counts.byLabel[l] ? '' : ' zero');
+    chip.textContent = `${CLASSES[l].ko} ${counts.byLabel[l] || 0}`;
+    el.recResBreak.appendChild(chip);
+  }
+
+  el.recResFiles.innerHTML = '';
+  for (const p of summary.parts) {
+    const li = document.createElement('li');
+    const nm = document.createElement('b');
+    nm.textContent = p.name;
+    const st = document.createElement('span');
+    st.className = 'rec-file-state ' + p.status;
+    if (p.status === 'folder') st.textContent = `📁 ${summary.folderName || '선택 폴더'}에 저장 · ${formatBytes(p.size)}`;
+    else if (p.status === 'download') st.textContent = `⬇ 다운로드됨 · ${formatBytes(p.size)}`;
+    else st.textContent = `⚠ 저장 실패${p.error ? ' — ' + p.error : ''}`;
+    li.appendChild(nm);
+    li.appendChild(st);
+    el.recResFiles.appendChild(li);
+  }
+  if (!summary.parts.length) {
+    const li = document.createElement('li');
+    li.textContent = '저장된 파일이 없습니다.';
+    el.recResFiles.appendChild(li);
+  }
+  el.recResSave.textContent = summary.folderName
+    ? `📁 ${summary.folderName} 폴더에 ${summary.parts.length}개 파일 자동 저장`
+    : `⬇ 브라우저 다운로드로 ${summary.parts.length}개 파일 자동 저장`;
+}
+
+function closeRecModal() {
+  el.recModal.hidden = true;
+  el.app.classList.remove('modal-open');
+}
+
+function recReportName(ext) {
+  const base = (lastResult && lastResult.summary && lastResult.summary.baseName) || ('fsd-' + formatStamp(new Date()));
+  return `${base}-report.${ext}`;
+}
+
+function downloadText(text, name, type) {
+  try {
+    const blob = new Blob([text], { type });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = name;
+    a.style.display = 'none';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { try { a.remove(); URL.revokeObjectURL(url); } catch (e) { /* noop */ } }, 5000);
+  } catch (e) {
+    toast('리포트를 저장하지 못했어요.', 2400);
+  }
+}
+
+function recReportJson(res) {
+  const { summary, counts, source, offset, at } = res;
+  const epoch = (performance.timeOrigin || Date.now()) + summary.startedAt;
+  return JSON.stringify({
+    app: 'FSD View',
+    generatedAt: at.toISOString(),
+    recordedAt: new Date(epoch).toISOString(),
+    source: source || '',
+    target: summary.target === 'scene' ? '3D 화면' : '실제 영상',
+    mode: counts.mode,
+    modeName: counts.modeTitle || counts.modeName,
+    durationMs: summary.durationMs,
+    duration: formatClock(summary.durationMs),
+    distanceOffsetM: offset,
+    files: summary.parts.map((p) => ({
+      name: p.name, bytes: p.size,
+      savedTo: p.status === 'folder' ? `folder:${summary.folderName}` : p.status,
+    })),
+    counts: {
+      buckets: counts.buckets.map((b) => ({ key: b.key, ko: b.ko, count: b.count, unit: b.unit })),
+      byLabel: counts.byLabel,
+      total: counts.total,
+      countedIds: counts.countedIds,
+    },
+    dedupRule: { by: 'track.id', minObs: COUNT_RULES.minObs, minAgeMs: COUNT_RULES.minAgeMs, minObsForAge: COUNT_RULES.minObsForAge },
+  }, null, 2);
+}
+
+function recReportText(res) {
+  const { summary, counts, source, offset, at } = res;
+  const labels = getModeInfo(counts.mode).labels;
+  return [
+    'FSD View 녹화 결과 리포트',
+    `생성 시각: ${at.toLocaleString('ko-KR')}`,
+    `녹화 대상: ${summary.target === 'scene' ? '3D 화면' : '실제 영상'}${source ? ` (${source})` : ''}`,
+    `인식 모드: ${counts.modeIcon || ''} ${counts.modeTitle || counts.modeName || ''}`.trim(),
+    `녹화 시간: ${formatClock(summary.durationMs)}`,
+    '',
+    ...counts.buckets.map((b) => `총 ${b.ko}(중복 제외): ${b.count}${b.unit}`),
+    `세부 내역: ${labels.map((l) => `${CLASSES[l].ko} ${counts.byLabel[l] || 0}`).join(' · ')}`,
+    `집계 기준: track.id 당 1회, 최소 ${COUNT_RULES.minObs}회 관측 또는 ${COUNT_RULES.minAgeMs / 1000}초 이상 추적`,
+    `거리 보정: ${offset > 0 ? '+' : ''}${offset.toFixed(1)}m`,
+    '',
+    '저장 파일:',
+    ...summary.parts.map((p) => `- ${p.name} (${formatBytes(p.size)}) — ${p.status === 'folder' ? `${summary.folderName || '폴더'}에 저장` : p.status === 'download' ? '다운로드' : '저장 실패'}`),
+  ].join('\n');
+}
+
 // ───────────────────────── 메인 루프 ─────────────────────────
 let lastT = performance.now();
 let fpsT = lastT, fpsFrames = 0;
@@ -437,18 +972,22 @@ function tick(now, dt) {
   let dets = [];
   let aspect = 16 / 9, frameW = 1280, frameH = 720;
   let tracks = [];
+  let fresh = false; // 이번 프레임이 새 검출 결과인지(관측 횟수 obs 증가용)
 
   if (state.source === 'demo') {
     if (!demo) demo = new DemoDrive();
     demo.update(dt);
-    dets = demo.getDetections();
+    dets = demo.getDetections().filter((d) => isLabelInMode(d.label)); // 현재 모드 대상만
     aspect = demo.W / demo.H; frameW = demo.W; frameH = demo.H;
-    tracks = tracker.update(dets, aspect, now);
+    tracks = tracker.update(dets, aspect, now, true);
     const fit = fitModeFor(aspect);
-    if (state.view !== 'scene') {
+    if (state.view !== 'scene' || recNeedsVideoFrames()) {
       drawDemoFrame(fit);
-      overlay.draw(tracks, frameW, frameH, fit);
+      if (state.view !== 'scene') overlay.draw(tracks, frameW, frameH, fit);
     }
+  } else if (state.source === 'remote' && state.remoteCoords) {
+    // 무선(좌표만 수신) 모드: 폰이 보낸 트랙(보정된 거리·track.id·obs·age 포함)을 수신측 모드로 걸러 그대로 사용
+    tracks = (now - remoteTracksAt) < REMOTE_TRACK_TTL_MS ? remoteTracks.filter((t) => isLabelInMode(t.label)) : [];
   } else if (state.source === 'camera' || state.source === 'file' || state.source === 'remote') {
     const v = el.video;
     if (videoReady && v.readyState >= 2 && v.videoWidth) {
@@ -465,30 +1004,42 @@ function tick(now, dt) {
           const d = detector.detect(v, ts);
           const cost = performance.now() - t0;
           v._detInterval = Math.max(70, Math.min(450, cost * 1.15));
-          if (d) v._lastDets = d;
+          if (d) { v._lastDets = d.filter((x) => isLabelInMode(x.label)); fresh = true; } // 현재 모드 대상만 트래킹
           dets = v._lastDets || [];
         } else {
           // 간격 대기·일시정지·같은 프레임: 마지막 검출 결과 유지
           dets = v._lastDets || [];
         }
       }
-      tracks = tracker.update(dets, aspect, now);
+      tracks = tracker.update(dets, aspect, now, fresh);
       const fit = fitModeFor(aspect);
       if (state.view !== 'scene') {
         overlay.draw(tracks, frameW, frameH, fit);
       }
     } else {
-      tracks = tracker.update([], aspect, now);
+      tracks = tracker.update([], aspect, now, false);
     }
   } else {
     // 시작 전
     tracks = [];
   }
 
+  // 녹화 중 누적 카운트(중복 제외) — 모든 소스·무선 수신 공통
+  lastTracks = tracks;
+  if (counter.active) counter.observe(tracks, now);
+
   // 3D 씬 (입력 소스가 없을 때는 그리지 않음 — 시작·수신대기·송신 화면에서 CPU/배터리 절약)
+  // 녹화 대상이 3D 캔버스면 실제 영상 뷰에서도 씬을 계속 그려 캡처가 멈추지 않게 한다.
   scene3d.setTracks(tracks);
-  if (state.view !== 'video' && state.source !== 'none') {
-    const speed = state.source === 'demo' ? 13 : (state.source === 'file' ? 9 : (state.source === 'remote' ? 8 : 5));
+  const needScene = state.view !== 'video' || (recorder.recording && recorder.target === 'scene');
+  if (needScene && state.source !== 'none') {
+    // 데모·영상 파일: 기존 주행 속도 / 후방 카메라·무선: GPS 실측 속도(정차 시 0 → 차선 정지)
+    let speed;
+    if (state.source === 'demo') speed = 13;
+    else if (state.source === 'file') speed = 9;
+    else if (state.source === 'remote') speed = speedKmhToMps(remoteSpeedKmh);
+    else speed = speedKmhToMps(localSpeedKmh);
+    lastDriveSpeedMps = speed;
     scene3d.frame(dt, now / 1000, speed);
   }
 
@@ -527,16 +1078,90 @@ function updateLinkBadge() {
   if (state.source !== 'remote') { el.linkBadge.hidden = true; return; }
   el.linkBadge.hidden = false;
   if (remotePaused) { el.linkBadgeText.textContent = '⏸ 폰에서 일시정지됨'; return; }
-  el.linkBadgeText.textContent = '📱 무선 연결됨' + (remoteLatency != null ? ` · 지연 ${remoteLatency}ms` : '');
+  el.linkBadgeText.textContent = '📱 무선 연결됨' + (state.remoteCoords ? ' · 좌표만' : '') + (remoteLatency != null ? ` · 지연 ${remoteLatency}ms` : '');
 }
 
 const receiver = new ReceiverLink({
-  onCode: (code) => renderReceiveCode(code),
+  onCode: (code) => { renderReceiveCode(code); saveHostCode(code); },
   onState: (st, detail, message) => onReceiverState(st, detail, message),
   onStream: (stream) => { if (stream) startRemote(stream); else stopRemote(); },
   onLatency: (ms) => { remoteLatency = ms; updateLinkBadge(); },
   onPause: (paused) => { remotePaused = !!paused; updateLinkBadge(); },
+  onTracks: (list) => receiveRemoteTracks(list),
+  onCoords: (on) => { if (on) startRemoteCoords(); else stopRemoteCoords(); },
+  onSpeed: (kmh) => {
+    const v = Number(kmh);
+    remoteSpeedKmh = Number.isFinite(v) && v > 0 ? v : 0;
+    updateSpeedUI();
+  },
 });
+
+// ───────────────────────── 무선 연결: 좌표만 수신(3D 전용) 모드 ─────────────────────────
+// 폰이 '📷 영상도 함께 전송'을 끄면 영상 대신 트랙 좌표(보정된 거리·track.id·obs·age·missed)만 보낸다.
+// PC는 그 좌표를 그대로 3D 씬과 중복 제외 카운터에 넣는다(거리 보정은 송신측에서 한 번만 적용됨).
+const REMOTE_TRACK_TTL_MS = 1500;
+let remoteTracks = [];
+let remoteTracksAt = 0;
+
+function receiveRemoteTracks(list) {
+  if (!Array.isArray(list)) return;
+  const out = [];
+  for (const t of list) {
+    if (!t || t.id == null || !CLASSES[t.label] || !t.box) continue;
+    out.push({
+      id: t.id, label: t.label, score: Number(t.score) || 0,
+      box: { x: Number(t.box.x) || 0, y: Number(t.box.y) || 0, w: Number(t.box.w) || 0, h: Number(t.box.h) || 0 },
+      cx: Number(t.cx) || 0, cy: Number(t.cy) || 0,
+      dist: Number(t.dist) || 0, lat: Number(t.lat) || 0,
+      fade: t.fade == null ? 1 : Number(t.fade),
+      hits: Number(t.hits) || 0, obs: Number(t.obs ?? t.hits) || 0, missed: Number(t.missed) || 0, age: Number(t.age) || 0,
+    });
+  }
+  out.sort((a, b) => a.dist - b.dist);
+  remoteTracks = out;
+  remoteTracksAt = performance.now();
+}
+
+function startRemoteCoords() {
+  if (recorder.recording) stopRecording();
+  stopSpeedTracking();
+  remoteSpeedKmh = 0;
+  stopCamera(); stopFile();
+  resetPipeline();
+  state.source = 'remote';
+  state.remoteCoords = true;
+  remoteTracks = []; remoteTracksAt = 0;
+  showScreen(null);
+  setSourceUI();
+  applyView('scene');
+  // 로컬 파일·카메라 영상이 남아 있지 않도록 정리
+  el.video.onloadedmetadata = null;
+  el.video.onerror = null;
+  el.video.removeAttribute('src');
+  try { el.video.pause(); } catch (e) { /* noop */ }
+  el.video.srcObject = null;
+  videoReady = false;
+  remotePaused = false; remoteLatency = null;
+  updateLinkBadge();
+  setBadge('ready', '무선 좌표 수신');
+  requestWake(true, true);
+  syncRecUI();
+  toast('📱 폰과 연결됨 — 좌표만 수신(영상 미전송, 3D 전용). 3D 화면 녹화가 가능해요.', 2800);
+}
+
+function stopRemoteCoords() {
+  if (!(state.source === 'remote' && state.remoteCoords)) return;
+  state.source = 'none';
+  state.remoteCoords = false;
+  remoteSpeedKmh = 0;
+  remoteTracks = []; remoteTracksAt = 0;
+  resetPipeline();
+  setSourceUI();
+  setBadge('', 'AI 대기');
+  remotePaused = false; remoteLatency = null;
+  el.linkBadge.hidden = true;
+  syncRecUI();
+}
 
 function renderReceiveCode(code) {
   const digits = String(code || '----').split('');
@@ -643,13 +1268,19 @@ function openReceive() {
   el.qrLoading.hidden = false;
   el.qrLoading.textContent = 'QR 준비 중…';
   el.linkBadge.hidden = true;
-  receiver.start({ newCode: true });
+  // 저장해 둔 고정 코드로 대기 (없으면 새로 발급 → onCode 에서 저장)
+  receiver.start({ newCode: false, code: loadSavedHostCode() });
 }
 
 function startRemote(stream) {
+  if (recorder.recording) stopRecording();
+  stopSpeedTracking();
+  remoteSpeedKmh = 0;
   stopCamera(); stopFile();
   resetPipeline();
   state.source = 'remote';
+  state.remoteCoords = false;
+  remoteTracks = []; remoteTracksAt = 0;
   showScreen(null);
   setSourceUI();
   applyView('scene');
@@ -680,6 +1311,9 @@ function startRemote(stream) {
 function stopRemote() {
   if (state.source !== 'remote') return;
   state.source = 'none';
+  state.remoteCoords = false;
+  remoteSpeedKmh = 0;
+  remoteTracks = []; remoteTracksAt = 0;
   videoReady = false;
   el.video.onloadedmetadata = null;
   try { el.video.pause(); } catch (e) { /* noop */ }
@@ -696,7 +1330,7 @@ function stopRemote() {
 // ───────────────────────── 무선 연결: 폰 송신 ─────────────────────────
 let sender = null;
 let sendStream = null;
-const sendState = { status: 'idle', latency: null, paused: false };
+const sendState = { status: 'idle', latency: null, paused: false, code: '' };
 
 function showSendMsg(text, kind = 'info') {
   el.sendMsg.textContent = text || '';
@@ -737,7 +1371,17 @@ function updateSendPill() {
 function openSend(prefill = '') {
   showSendStep('entry');
   showSendMsg('', 'info');
-  if (prefill && isValidCode(prefill)) el.sendCode.value = normalizeCode(prefill);
+  let code = isValidCode(prefill) ? normalizeCode(prefill) : '';
+  let remembered = false;
+  if (!code) {
+    const last = loadLastTarget();
+    if (last) { code = last; remembered = true; }
+  }
+  if (code) el.sendCode.value = code;
+  if (el.sendRemember) {
+    el.sendRemember.hidden = !remembered;
+    if (remembered && el.sendRememberCode) el.sendRememberCode.textContent = code;
+  }
   updateSendConnect();
   showScreen('send');
 }
@@ -754,13 +1398,64 @@ function stopSendStream() {
   if (sendStream) { sendStream.getTracks().forEach((t) => { try { t.stop(); } catch (e) { /* noop */ } }); sendStream = null; }
   try { el.sendVideo.pause(); } catch (e) { /* noop */ }
   el.sendVideo.srcObject = null;
+  if (state.source !== 'camera') stopSpeedTracking();
+  updateSpeedUI();
 }
 
 function teardownSender(sendBye = false) {
   const s = sender;
   sender = null;
+  stopCoordSender();
   if (!s) return;
   try { if (sendBye) s.hangup('phone-hangup'); else s.stop(); } catch (e) { /* noop */ }
+}
+
+// ───────────────────────── 무선 송신: 좌표만 전송(3D 전용) 모드 ─────────────────────────
+// '📷 영상도 함께 전송'을 끄면 카메라 영상은 PC로 보내지 않고,
+// 폰에서 직접 인식한 트랙 좌표(보정된 거리·track.id·obs·age)만 제어 채널로 보낸다.
+let coordTimer = 0;
+let coordDetector = null;
+let coordTracker = null;
+const r4 = (n) => Math.round((Number(n) || 0) * 10000) / 10000;
+
+function stopCoordSender() {
+  clearInterval(coordTimer);
+  coordTimer = 0;
+}
+
+function startCoordSender() {
+  stopCoordSender();
+  if (!coordDetector) coordDetector = new Detector();
+  if (!coordTracker) coordTracker = new Tracker();
+  coordTracker.reset();
+  el.sendHint.textContent = 'AI 준비 중… (좌표만 전송 · 영상 미전송)';
+  coordDetector.load((msg) => { if (sender) el.sendHint.textContent = msg + ' (좌표만 전송)'; })
+    .then(() => { if (sender) el.sendHint.textContent = '좌표만 전송 중 — PC에서 3D 화면으로 표시됩니다'; })
+    .catch(() => { if (sender) el.sendHint.textContent = 'AI 모델을 불러오지 못해 좌표를 보낼 수 없어요'; });
+  let tsCounter = 0;
+  let busy = false;
+  coordTimer = setInterval(() => {
+    if (!sender || busy || !coordDetector.ready) return;
+    const v = el.sendVideo;
+    if (!v || !v.videoWidth || v.readyState < 2 || v.paused) return;
+    busy = true;
+    try {
+      const now = performance.now();
+      const ts = Math.max(now, tsCounter + 1);
+      tsCounter = ts;
+      const dets = coordDetector.detect(v, ts) || [];
+      const tracks = coordTracker.update(dets, v.videoWidth / v.videoHeight, now, true);
+      sender.sendTracks(tracks.map((t) => ({
+        id: t.id, label: t.label, score: Math.round((t.score || 0) * 100) / 100,
+        box: { x: r4(t.box.x), y: r4(t.box.y), w: r4(t.box.w), h: r4(t.box.h) },
+        cx: r4(t.cx), cy: r4(t.cy),
+        dist: Math.round((t.dist || 0) * 100) / 100, lat: Math.round((t.lat || 0) * 100) / 100,
+        fade: Math.round((t.fade ?? 1) * 100) / 100,
+        hits: t.hits, obs: t.obs ?? t.hits, missed: t.missed, age: Math.round(t.age || 0),
+      })));
+    } catch (e) { /* noop */ }
+    busy = false;
+  }, 300);
 }
 
 function resetSendUiState() {
@@ -792,7 +1487,10 @@ function onSenderState(st, detail, message) {
     sendState.status = 'connected';
     sendState.latency = null;
     updateSendPill();
-    el.sendHint.textContent = 'PC 모니터에 연결됨 — PC에서 3D 화면을 확인하세요';
+    el.sendHint.textContent = (sender && sender.sendVideo === false)
+      ? '좌표만 전송 중 — PC에서 3D 화면으로 표시됩니다'
+      : 'PC 모니터에 연결됨 — PC에서 3D 화면을 확인하세요';
+    saveLastTarget(sendState.code || normalizeCode(el.sendCode.value)); // 다음 접속 때 자동 입력
   } else if (st === 'ended') {
     let msg = '📴 PC 모니터와의 연결이 끊어졌어요. 다시 연결하려면 「연결하기」를 누르세요.';
     if (detail === 'pc-hangup' || detail === 'bye') msg = '📴 PC 모니터에서 연결을 끊었어요. 다시 연결하려면 「연결하기」를 누르세요.';
@@ -805,6 +1503,7 @@ function onSenderState(st, detail, message) {
 async function connectSend() {
   const code = normalizeCode(el.sendCode.value);
   if (!isValidCode(code)) { showSendMsg('4자리 숫자 코드를 입력해 주세요.', 'warn'); el.sendCode.focus(); return; }
+  sendState.code = code;
   if (!hasPeerJS()) { showSendMsg('무선 연결 라이브러리(PeerJS)를 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요.', 'error'); return; }
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
     showSendMsg('이 브라우저에서는 카메라를 열 수 없어요. HTTPS 주소인지 확인해 주세요.', 'error');
@@ -849,6 +1548,8 @@ async function connectSend() {
   sendState.status = 'connecting';
   updateSendPill();
   requestWake(true, true);
+  startSpeedTracking(); // 폰 GPS 실측 속도 → PC 3D 차선 흐름에 반영
+  updateSpeedUI();
 
   sender = new SenderLink({
     onState: onSenderState,
@@ -857,7 +1558,14 @@ async function connectSend() {
       if (sendState.status === 'connected') updateSendPill();
     },
   });
-  sender.start(code, sendStream);
+  // '📷 영상도 함께 전송' 토글: 켜면 카메라 영상(WebRTC peer.call), 끄면 좌표만(3D 전용)
+  const withVideo = !el.sendVideoToggle || el.sendVideoToggle.checked;
+  if (withVideo) {
+    sender.start(code, sendStream);
+  } else {
+    sender.start(code, sendStream, { video: false });
+    startCoordSender();
+  }
 }
 
 function hangupSend(msg) {
@@ -884,7 +1592,17 @@ function leaveLinkScreens() {
 }
 
 // 검증·디버깅용 참조 (앱 동작과 무관)
-window.__fsd = { receiver, state, alarm, getSender: () => sender, getSendState: () => sendState };
+window.__fsd = {
+  receiver, state, alarm, counter, recorder,
+  getSender: () => sender, getSendState: () => sendState,
+  getDistOffset: () => getDistanceOffset(), setDistOffset: (v) => { const n = setDistanceOffset(v); saveDistOffset(); syncCalibUI(); return n; },
+  getRemoteTracks: () => remoteTracks,
+  getTracks: () => lastTracks,
+  getSpeed: () => ({ localKmh: localSpeedKmh, remoteKmh: remoteSpeedKmh, laneMps: lastDriveSpeedMps }),
+  getMode: () => getMode(), setMode: (id, opts) => applyMode(id, opts), MODES,
+  startRecording, stopRecording,
+};
+let lastTracks = [];
 
 // ───────────────────────── 이벤트 연결 ─────────────────────────
 el.startReceive.addEventListener('click', openReceive);
@@ -939,7 +1657,7 @@ el.distChips.forEach((c) => c.addEventListener('click', () => {
 }));
 window.addEventListener('pointerdown', (e) => {
   const t = e.target;
-  if (t && t.closest && t.closest('#alarmBar')) return; // 버튼 자체 클릭은 toggleByUser가 처리
+  if (t && t.closest && t.closest('#btnAlarm, .dist-chip')) return; // 버튼 자체 클릭은 toggleByUser·칩 핸들러가 처리
   unlockAlarmFromGesture();
 }, { capture: true, passive: true });
 window.addEventListener('keydown', (e) => {
@@ -950,6 +1668,51 @@ document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible' && alarm.enabled && alarm.ctx && alarm.ctx.state !== 'running') {
     alarm.unlock({ confirm: false });
   }
+});
+
+// 상황별 인식 모드 칩 (🚗 주행 / 🐾 돌봄 / 🏪 매장)
+el.modeChips.forEach((c) => c.addEventListener('click', () => applyMode(c.dataset.mode)));
+
+// 거리 보정 스텝퍼(기본 -1.5m, 0.5m 단위, -3.0m ~ +3.0m)
+if (el.calibMinus) el.calibMinus.addEventListener('click', () => stepDistOffset(-1));
+if (el.calibPlus) el.calibPlus.addEventListener('click', () => stepDistOffset(1));
+if (el.calibVal) el.calibVal.addEventListener('click', resetDistOffset);
+
+// 녹화 컨트롤
+el.btnRec.addEventListener('click', () => { if (recorder.recording) stopRecording(); else startRecording(); });
+el.recTargetChips.forEach((c) => c.addEventListener('click', () => { setRecTarget(c.dataset.rectarget); syncRecUI(); }));
+if (el.recPart) {
+  el.recPart.addEventListener('change', () => {
+    recorder.setPartMinutes(Number(el.recPart.value) || 5);
+    toast(`분할 저장 간격: ${el.recPart.value}분마다 새 파일`, 1800);
+  });
+}
+if (el.btnFolder) {
+  el.btnFolder.addEventListener('click', async () => {
+    if (!supportsFolder()) { toast('이 브라우저는 폴더 지정을 지원하지 않아요 — 녹화 파일은 다운로드로 저장됩니다.', 2800); return; }
+    try {
+      const name = await recorder.chooseFolder();
+      syncRecUI();
+      toast(`📁 저장 폴더: ${name} — 녹화 파일이 이 폴더에 자동 저장됩니다`, 2600);
+    } catch (e) {
+      if (e && e.name === 'AbortError') return; // 사용자가 취소
+      if (e && e.message === 'denied') toast('폴더 쓰기 권한이 필요해요. 다시 시도해 주세요.', 2600);
+      else toast('저장 폴더를 지정하지 못했어요 — 다운로드로 저장됩니다.', 2600);
+    }
+  });
+}
+el.recOk.addEventListener('click', closeRecModal);
+el.recModalClose.addEventListener('click', closeRecModal);
+el.recModal.addEventListener('click', (e) => { if (e.target === el.recModal) closeRecModal(); });
+el.recSaveJson.addEventListener('click', () => {
+  if (!lastResult) return;
+  downloadText(recReportJson(lastResult), recReportName('json'), 'application/json');
+  toast('📄 JSON 리포트를 저장했어요', 1800);
+});
+el.recSaveTxt.addEventListener('click', () => {
+  if (!lastResult) return;
+  downloadText(recReportText(lastResult), recReportName('txt'), 'text/plain;charset=utf-8');
+  toast('📝 텍스트 리포트를 저장했어요', 1800);
 });
 
 el.btnView.addEventListener('click', cycleView);
@@ -1016,8 +1779,9 @@ window.addEventListener('drop', (e) => {
 
 // 키보드
 window.addEventListener('keydown', (e) => {
-  if (e.target && ['INPUT', 'TEXTAREA'].includes(e.target.tagName)) return;
+  if (e.target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
   if (e.key === 'Escape') {
+    if (!el.recModal.hidden) { closeRecModal(); return; }
     if (state.screen === 'receive') el.receiveBack.click();
     else if (state.screen === 'send' && sendState.status === 'idle' && !sendStream) el.sendBack.click();
     return;
@@ -1028,6 +1792,8 @@ window.addEventListener('keydown', (e) => {
   else if (e.key === '3') applyView('split');
   else if (e.key === 'v' || e.key === 'V') cycleView();
   else if (e.key === 'a' || e.key === 'A') alarm.toggleByUser();
+  else if (e.key === 'm' || e.key === 'M') cycleMode();
+  else if (e.key === 'r' || e.key === 'R') { if (recorder.recording) stopRecording(); else startRecording(); }
   else if (e.key === 'f' || e.key === 'F') toggleFullscreen();
   else if (e.key === ' ') {
     if (state.source === 'file') { e.preventDefault(); el.btnPlay.click(); }
@@ -1041,12 +1807,18 @@ if (window.ResizeObserver) {
 }
 
 // 시작
+loadDistOffset();
+syncCalibUI();
+loadMode();
+syncModeUI();
 syncAlarmUI();
 setSourceUI();
 applyView('scene');
 handleResize();
 setBadge('', 'AI 대기');
 showScreen('start');
+recorder.setPartMinutes(Number(el.recPart && el.recPart.value) || 5);
+syncRecUI();
 requestAnimationFrame((t) => { lastT = t; fpsT = t; requestAnimationFrame(loop); });
 
 // QR 스캔으로 열린 경우: ?send=3842 → 폰 송신 화면에 코드가 채워진 채로 바로 열기

@@ -74,12 +74,15 @@ function isServerErrorType(type) {
 //        waiting·disconnected·timeout 에서는 같은 코드로 다시 연결을 받을 수 있다.
 // ─────────────────────────────────────────────────────────────
 export class ReceiverLink {
-  constructor({ onState = () => {}, onCode = () => {}, onStream = () => {}, onLatency = () => {}, onPause = () => {} } = {}) {
+  constructor({ onState = () => {}, onCode = () => {}, onStream = () => {}, onLatency = () => {}, onPause = () => {}, onTracks = () => {}, onCoords = () => {}, onSpeed = () => {} } = {}) {
     this.onState = onState;
     this.onCode = onCode;
     this.onStream = onStream;
     this.onLatency = onLatency;
     this.onPause = onPause;
+    this.onTracks = onTracks;
+    this.onCoords = onCoords;
+    this.onSpeed = onSpeed;
 
     this.peer = null;
     this.code = '';
@@ -88,6 +91,7 @@ export class ReceiverLink {
     this.remoteStream = null;
     this._pendingStream = null;
     this.state = 'idle';
+    this._coordsMode = false;
 
     this._connectTimer = 0;
     this._iceTimer = 0;
@@ -101,11 +105,17 @@ export class ReceiverLink {
     this.onState(state, detail, message);
   }
 
-  /** @param {{newCode?: boolean}} opts */
-  start({ newCode = true } = {}) {
+  /**
+   * @param {{newCode?: boolean, code?: string}} opts newCode=false 면 code(저장해 둔 고정 코드) 또는 기존 this.code 로 대기
+   */
+  start({ newCode = true, code = '' } = {}) {
     this.stop();
+    this._coordsMode = false;
     if (!hasPeerJS()) { this._setState('error', 'peerjs', UNSUPPORTED_MSG); return; }
-    if (newCode || !isValidCode(this.code)) { this.code = generateCode(); this._retries = 0; }
+    if (newCode || !isValidCode(this.code)) {
+      this.code = isValidCode(code) ? normalizeCode(code) : generateCode();
+      this._retries = 0;
+    }
     this.onCode(this.code);
     this._openPeer();
   }
@@ -264,6 +274,7 @@ export class ReceiverLink {
     this._closeCtl();
     this._dropPending();
     this._dropStream();
+    if (this._coordsMode) { this._coordsMode = false; this.onCoords(false); }
     this._setState('disconnected', reason);
   }
 
@@ -305,9 +316,25 @@ export class ReceiverLink {
   _onCtlData(d) {
     if (!d || typeof d !== 'object') return;
     if (d.type === 'hello') {
-      if (this.remoteStream) this._sendCtl({ type: 'ready' });
+      if (d.mode === 'coords') {
+        // 영상 없이 좌표(트랙)만 받는 3D 전용 모드
+        this._coordsMode = true;
+        clearTimeout(this._connectTimer);
+        clearTimeout(this._iceTimer);
+        if (this.state !== 'connected') this._setState('connected');
+        this.onCoords(true);
+        this._sendCtl({ type: 'ready' });
+      } else if (this.remoteStream) {
+        this._sendCtl({ type: 'ready' });
+      }
+    } else if (d.type === 'tracks') {
+      if (typeof d.speedKmh === 'number') this.onSpeed(d.speedKmh);
+      if (Array.isArray(d.tracks)) this.onTracks(d.tracks);
+    } else if (d.type === 'speed') {
+      if (typeof d.speedKmh === 'number') this.onSpeed(d.speedKmh);
     } else if (d.type === 'ping') {
       this._sendCtl({ type: 'pong', t: d.t });
+      if (typeof d.speedKmh === 'number') this.onSpeed(d.speedKmh);
     } else if (d.type === 'pong') {
       if (typeof d.t === 'number') this.onLatency(Math.max(0, Math.round(performance.now() - d.t)));
     } else if (d.type === 'pause') {
@@ -352,6 +379,7 @@ export class ReceiverLink {
     this._closeCtl();
     this._dropPending();
     this._dropStream();
+    if (this._coordsMode) { this._coordsMode = false; this.onCoords(false); }
     this._retries = 0;
     this._setState('waiting', 'hangup');
   }
@@ -374,6 +402,7 @@ export class ReceiverLink {
     if (c) { try { c.close(); } catch (e) { /* noop */ } }
     this._dropPending();
     this._dropStream();
+    if (this._coordsMode) { this._coordsMode = false; this.onCoords(false); }
     this._destroyPeer();
     this._retries = 0;
     if (this.state !== 'idle') {
@@ -400,6 +429,8 @@ export class SenderLink {
     this.code = '';
     this.state = 'idle';
     this.paused = false;
+    this.sendVideo = true;
+    this.speedKmh = 0;
     this._pausedSenders = null;
 
     this._timeoutTimer = 0;
@@ -415,12 +446,14 @@ export class SenderLink {
   /**
    * @param {string} code 4자리 코드
    * @param {MediaStream} stream 후방 카메라 스트림
+   * @param {{video?: boolean}} opts video=false 이면 영상 전화를 걸지 않고 좌표(트랙)만 전송하는 3D 전용 모드
    */
-  start(code, stream) {
+  start(code, stream, { video = true } = {}) {
     this.stop();
     if (!hasPeerJS()) { this._setState('error', 'peerjs', UNSUPPORTED_MSG); return; }
     this.code = normalizeCode(code);
     this.localStream = stream;
+    this.sendVideo = video !== false;
     this.paused = false;
 
     const pcId = peerIdForCode(this.code);
@@ -443,7 +476,7 @@ export class SenderLink {
       this.ctl = ctl;
       ctl.on('open', () => {
         if (this.ctl !== ctl) return;
-        this._sendCtl({ type: 'hello' });
+        this._sendCtl({ type: 'hello', mode: this.sendVideo ? 'video' : 'coords' });
         this._startCtlPing();
       });
       ctl.on('data', (d) => { if (this.ctl === ctl) this._onCtlData(d); });
@@ -455,22 +488,24 @@ export class SenderLink {
       });
       ctl.on('error', () => { /* noop */ });
 
-      // 2) 카메라 영상 전화 걸기 (후방 카메라 스트림 전송)
-      let call;
-      try {
-        call = peer.call(pcId, stream, { metadata: { app: 'fsd-view', role: 'camera' } });
-      } catch (e) {
-        this._finish();
-        this._setState('error', 'call-failed', '영상 연결을 시작하지 못했어요. 다시 시도해 주세요.');
-        return;
+      // 2) 카메라 영상 전화 걸기 (후방 카메라 스트림 전송) — '영상도 함께 전송' OFF 면 좌표만 보내는 3D 전용 모드
+      if (this.sendVideo) {
+        let call;
+        try {
+          call = peer.call(pcId, stream, { metadata: { app: 'fsd-view', role: 'camera' } });
+        } catch (e) {
+          this._finish();
+          this._setState('error', 'call-failed', '영상 연결을 시작하지 못했어요. 다시 시도해 주세요.');
+          return;
+        }
+        this.call = call;
+        call.on('close', () => { if (this.call === call) this._ended('closed'); });
+        call.on('error', () => { if (this.call === call) this._ended('call-error'); });
+        call.on('iceStateChanged', (st) => {
+          if (this.call !== call) return;
+          if (st === 'failed' || st === 'closed') this._ended('ice-lost');
+        });
       }
-      this.call = call;
-      call.on('close', () => { if (this.call === call) this._ended('closed'); });
-      call.on('error', () => { if (this.call === call) this._ended('call-error'); });
-      call.on('iceStateChanged', (st) => {
-        if (this.call !== call) return;
-        if (st === 'failed' || st === 'closed') this._ended('ice-lost');
-      });
 
       clearTimeout(this._timeoutTimer);
       this._timeoutTimer = setTimeout(() => {
@@ -504,6 +539,19 @@ export class SenderLink {
     });
   }
 
+  /** 좌표만 전송(3D 전용) 모드에서 현재 트랙 목록을 제어 채널로 보낸다 */
+  sendTracks(tracks) {
+    if (!Array.isArray(tracks)) return;
+    this._sendCtl({ type: 'tracks', ts: Math.round(performance.now()), speedKmh: this.speedKmh || 0, tracks });
+  }
+
+  /** 폰 GPS 실측 속도(km/h)를 PC로 보낸다 — PC 3D 차선 흐름(정지/주행)에 반영 */
+  sendSpeed(kmh) {
+    const v = Number(kmh);
+    this.speedKmh = Number.isFinite(v) && v > 0 ? Math.round(v * 10) / 10 : 0;
+    this._sendCtl({ type: 'speed', speedKmh: this.speedKmh });
+  }
+
   _onCtlData(d) {
     if (!d || typeof d !== 'object') return;
     if (d.type === 'ready') {
@@ -525,7 +573,7 @@ export class SenderLink {
 
   _startCtlPing() {
     this._stopCtlPing();
-    const ping = () => { if (this.ctl && this.ctl.open) this._sendCtl({ type: 'ping', t: performance.now() }); };
+    const ping = () => { if (this.ctl && this.ctl.open) this._sendCtl({ type: 'ping', t: performance.now(), speedKmh: this.speedKmh || 0 }); };
     this._pingTimer = setInterval(ping, PING_INTERVAL_MS);
     this._pingKick = setTimeout(ping, 400);
   }

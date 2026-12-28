@@ -31,8 +31,10 @@ export class Tracker {
    * @param {Array<{label:string, score:number, box:{x:number,y:number,w:number,h:number}}>} dets 정규화 박스
    * @param {number} aspect 프레임 가로/세로
    * @param {number} now performance.now()
+   * @param {boolean} fresh 이번 호출이 새 검출 프레임인지(캐시된 dets 재사용이면 false) — obs 증가에만 사용
    */
-  update(dets, aspect, now) {
+  update(dets, aspect, now, fresh = true) {
+    fresh = fresh !== false;
     aspect = aspect || 16 / 9;
     const items = [];
     for (const d of dets || []) {
@@ -64,7 +66,7 @@ export class Tracker {
     for (const p of pairs) {
       if (usedT.has(p.t.id) || usedI.has(p.i)) continue;
       usedT.add(p.t.id); usedI.add(p.i);
-      this._applyMatch(p.t, items[p.i], aspect, now);
+      this._applyMatch(p.t, items[p.i], aspect, now, fresh);
     }
 
     // 2) 매칭 안 된 트랙: 유실 처리 / TTL 지나면 제거
@@ -83,7 +85,7 @@ export class Tracker {
         id: this.nextId++, label: it.label, score: it.score,
         box: { ...it.box }, cx: it.cx, cy: it.cy,
         dist: est.dist, lat: est.lat,
-        hits: 1, missed: 0, lastSeen: now, born: now, age: 0,
+        hits: 1, obs: fresh ? 1 : 0, missed: 0, lastSeen: now, born: now, age: 0,
       };
       this.tracks.set(t.id, t);
     }
@@ -100,15 +102,16 @@ export class Tracker {
         id: t.id, label: t.label, score: t.score,
         box: { ...t.box }, cx: t.cx, cy: t.cy,
         dist: t.dist, lat: t.lat,
-        fade, hits: t.hits, missed: t.missed,
+        fade, hits: t.hits, obs: t.obs, missed: t.missed, age: Math.round(t.age),
       });
     }
     out.sort((a, b) => a.dist - b.dist);
     return out;
   }
 
-  _applyMatch(t, it, aspect, now) {
+  _applyMatch(t, it, aspect, now, fresh = true) {
     t.hits++;
+    if (fresh) t.obs = (t.obs || 0) + 1; // 실제 검출 프레임에서 관측된 횟수(오탐 필터용)
     t.missed = 0;
     t.lastSeen = now;
     if (t.label !== it.label) {

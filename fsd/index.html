@@ -37,6 +37,7 @@
     <div class="stat" title="인식된 차량 수"><span class="ico">🚗</span><b id="statVehicles">0</b><small>차량</small></div>
     <div class="stat" title="인식된 보행자 수"><span class="ico">🚶</span><b id="statPersons">0</b><small>보행자</small></div>
     <div class="stat" title="가장 가까운 물체까지 추정 거리"><b id="statNearest">—</b><small>최근접</small></div>
+    <div class="stat speed" id="statSpeedBox" title="GPS 실측 속도 — 3D 차선 흐름에 반영" hidden><span class="ico" id="statSpeedIco">🛑</span><b id="statSpeedTxt">정차 0</b><small>km/h</small></div>
     <div id="aiBadge" class="badge"><span class="dot"></span><span id="aiBadgeText">AI 대기</span></div>
     <div id="linkBadge" class="badge ready link-badge" hidden><span class="dot"></span><span id="linkBadgeText">📱 무선 연결됨</span></div>
     <div class="grow"></div>
@@ -54,6 +55,23 @@
     <small id="proxHudSub"></small>
   </div>
 
+  <!-- 상황별 인식 모드 전환 (🚗 주행 / 🐾 돌봄·반려견 / 🏪 매장·출입) -->
+  <div id="modeBar" role="group" aria-label="상황별 인식 모드" title="상황별 인식 모드">
+    <button class="mode-chip active" type="button" data-mode="drive" aria-pressed="true">🚗 주행</button>
+    <button class="mode-chip" type="button" data-mode="care" aria-pressed="false">🐾 돌봄</button>
+    <button class="mode-chip" type="button" data-mode="store" aria-pressed="false">🏪 매장</button>
+  </div>
+
+  <!-- 녹화 중 실시간 누적 카운트 HUD (중복 제외) -->
+  <div id="recHud" role="status" aria-live="polite" hidden>
+    <span class="rec-dot"></span>
+    <b id="recHudTime" class="rec-time">00:00</b>
+    <span class="rec-sep">·</span>
+    <span id="recHudCounts" class="rec-hud-counts"></span>
+    <span id="recHudPart" class="rec-part" hidden></span>
+    <span id="recHudStore" class="rec-store"></span>
+  </div>
+
   <!-- 거리 경고음 컨트롤: ON/OFF 토글 + 경고 거리 기준(2·3·5·8·10m, 기본 5m) -->
   <div id="alarmBar" role="group" aria-label="거리 경고음 설정">
     <button id="btnAlarm" class="alarm-toggle locked" type="button" aria-pressed="true" title="거리 경고음 켜기/끄기 (A)">
@@ -67,6 +85,29 @@
       <button class="dist-chip" type="button" data-dist="8" aria-pressed="false">8m</button>
       <button class="dist-chip" type="button" data-dist="10" aria-pressed="false">10m</button>
     </div>
+    <div class="calib" role="group" aria-label="거리 보정" title="실측 거리 보정 — 기본 -1.5m, 0.5m 단위 (−3.0m ~ +3.0m)">
+      <span class="alarm-dist-label">📏 보정</span>
+      <button id="calibMinus" class="calib-btn" type="button" aria-label="거리 보정 0.5m 줄이기">−</button>
+      <button id="calibVal" class="calib-val" type="button" title="클릭하면 기본값(-1.5m)으로 되돌림">-1.5m</button>
+      <button id="calibPlus" class="calib-btn" type="button" aria-label="거리 보정 0.5m 늘리기">+</button>
+    </div>
+  </div>
+
+  <!-- 녹화 컨트롤: 녹화 대상(3D/실제 영상) · 분할 간격 · 저장 폴더 · 시작/중지 -->
+  <div id="recBar" role="group" aria-label="화면 녹화">
+    <button id="btnRec" class="rec-toggle" type="button" aria-pressed="false" title="녹화 시작 (R)">
+      <span id="btnRecIcon">⏺</span> <span id="btnRecLabel">녹화 시작</span>
+    </button>
+    <div class="rec-target" role="group" aria-label="녹화 대상">
+      <span class="rec-label">대상</span>
+      <button class="rec-chip active" type="button" data-rectarget="scene" aria-pressed="true">3D 화면</button>
+      <button class="rec-chip" type="button" data-rectarget="video" aria-pressed="false">실제 영상</button>
+    </div>
+    <select id="recPart" class="rec-select" aria-label="분할 저장 간격" title="분할 저장 간격">
+      <option value="1">1분마다</option>
+      <option value="5" selected>5분마다</option>
+    </select>
+    <button id="btnFolder" class="rec-folder" type="button" title="저장 폴더 지정">📁 <span id="btnFolderLabel">저장 폴더</span></button>
   </div>
 
   <!-- 하단 컨트롤 -->
@@ -105,7 +146,15 @@
         <li><i>2</i>인식한 물체를 테슬라 FSD 스타일 전방 3D로 배치</li>
         <li><i>3</i><b>3D 화면 ↔ 실제 영상 ↔ 분할(PIP)</b> 원터치 전환</li>
         <li><i>4</i>설정 거리 안에 사물이 들어오면 <b>경고음 · ⚠️ 근접 배지</b> <em>(후방 센서식, 카메라·영상·데모·무선 공통)</em></li>
+        <li><i>5</i><b>PC 실시간 녹화</b>(3D·실제 영상, 폴더 자동 분할 저장) + <b>보행자·차량 중복 제외 카운트</b> <em>(녹화 결과 리포트)</em></li>
+        <li><i>6</i><b>상황별 인식 모드</b> 🚗 주행 · 🐾 돌봄·반려견 · 🏪 매장·출입 <em>(모드에 맞는 사물만 인식·표시·경고·집계)</em></li>
       </ul>
+      <div class="start-modes" role="group" aria-label="상황별 인식 모드">
+        <span class="start-modes-label">인식 모드</span>
+        <button class="start-mode-chip active" type="button" data-mode="drive" aria-pressed="true">🚗 주행</button>
+        <button class="start-mode-chip" type="button" data-mode="care" aria-pressed="false">🐾 돌봄·반려견</button>
+        <button class="start-mode-chip" type="button" data-mode="store" aria-pressed="false">🏪 매장·출입</button>
+      </div>
       <div class="start-link">
         <button id="startReceive" class="start-btn link" type="button">
           <span class="big">🖥️ PC 모니터로 받기</span>
@@ -165,7 +214,7 @@
       </div>
       <div class="receive-actions">
         <button id="receiveNew" class="chip ghost" type="button">🔄 새 코드</button>
-        <span class="receive-note">같은 Wi‑Fi가 가장 빠르고 안정적이에요 · 인터넷만 되면 다른 망도 대개 연결됩니다</span>
+        <span class="receive-note">같은 Wi‑Fi가 가장 빠르고 안정적이에요 · 인터넷만 되면 다른 망도 대개 연결됩니다<br><b class="receive-persist">📌 이 PC 코드는 기억됩니다 — 다음에도 같은 코드로 대기하고, 폰에는 지난번 코드가 자동 입력돼요</b></span>
       </div>
     </div>
   </section>
@@ -180,6 +229,12 @@
       <div id="sendEntry" class="send-entry">
         <p class="receive-lead">PC 모니터의 <b>FSD View</b>에서<br>「🖥️ PC 모니터로 받기」를 누르고 표시된<br><b>4자리 코드</b>를 입력하세요.</p>
         <input id="sendCode" class="code-input" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="one-time-code" placeholder="••••" aria-label="4자리 연결 코드">
+        <p id="sendRemember" class="send-remember" hidden>📌 지난번 연결한 PC 코드(<b id="sendRememberCode">----</b>)를 자동으로 채웠어요 — 「연결하기」만 누르면 바로 연결됩니다.</p>
+        <label class="send-opt" for="sendVideoToggle" title="켜면 카메라 영상을 함께 보내고, 끄면 좌표만 보내는 3D 전용 모드">
+          <input id="sendVideoToggle" type="checkbox" checked>
+          <span class="send-opt-box" aria-hidden="true"></span>
+          <span class="send-opt-text"><b>📷 영상도 함께 전송</b><small>끄면 좌표만 전송(3D 전용 · 영상 미전송, PC에서 3D 화면 녹화)</small></span>
+        </label>
         <button id="sendConnect" class="start-btn primary send-go" type="button" disabled>
           <span class="big">📡 연결하기</span>
           <small>후방 카메라를 켜고 PC 모니터로 실시간 전송합니다</small>
@@ -190,6 +245,7 @@
         <video id="sendVideo" playsinline muted autoplay></video>
         <div class="send-top">
           <div id="sendStatus" class="send-pill connecting"><span class="dot"></span><span id="sendStatusText">PC 모니터 연결 중…</span></div>
+          <div id="sendSpeedPill" class="send-pill speed" hidden><span class="dot"></span><span id="sendSpeedText">정차 0 km/h</span></div>
           <div class="send-code-mini">코드 <b id="sendCodeMini">----</b></div>
         </div>
         <div class="send-bottom">
@@ -205,6 +261,34 @@
 
   <!-- 드래그 앤 드롭 오버레이 -->
   <div id="dropVeil"><div class="drop-box"><span>🎞️</span><b>영상 파일을 여기에 놓으세요</b><small>MP4 · WebM · MOV — 바로 객체 인식 + 3D 변환</small></div></div>
+
+  <!-- 녹화 완료 결과 패널 (모달) -->
+  <div id="recModal" class="rec-modal" role="dialog" aria-modal="true" aria-labelledby="recModalTitle" hidden>
+    <div class="rec-card">
+      <header class="rec-head">
+        <h2 id="recModalTitle">⏺ 녹화 완료</h2>
+        <button id="recModalClose" class="rec-x" type="button" aria-label="닫기">✕</button>
+      </header>
+      <div class="rec-meta">
+        <div><small>녹화 시간</small><b id="recResDuration">00:00</b></div>
+        <div><small>녹화 대상</small><b id="recResTarget">3D 화면</b></div>
+        <div><small>인식 모드</small><b id="recResMode">🚗 주행 모드</b></div>
+      </div>
+      <div id="recResCounts" class="rec-counts"></div>
+      <div id="recResBreak" class="rec-break"></div>
+      <div class="rec-files">
+        <div class="rec-files-head">저장 파일</div>
+        <ul id="recResFiles"></ul>
+        <div id="recResSave" class="rec-save-state"></div>
+      </div>
+      <p class="rec-note">같은 물체(track.id)는 한 번만 셉니다 · 최소 3회 관측 또는 0.4초 이상 안정적으로 추적된 트랙만 집계</p>
+      <div class="rec-actions">
+        <button id="recSaveJson" class="mini-btn" type="button">📄 JSON 리포트</button>
+        <button id="recSaveTxt" class="mini-btn" type="button">📝 텍스트 리포트</button>
+        <button id="recOk" class="rec-ok" type="button">확인</button>
+      </div>
+    </div>
+  </div>
 
   <div id="toast" role="status"></div>
   <input id="fileInput" type="file" accept="video/*,.mp4,.webm,.mov,.m4v" hidden>
