@@ -518,7 +518,7 @@ export class SenderLink {
       this._timeoutTimer = setTimeout(() => {
         if (this.peer !== peer || this.state === 'connected') return;
         this._finish();
-        this._setState('error', 'timeout', 'PC와 연결하지 못했어요. 코드를 확인하고, PC에서 「🖥️ PC 모니터로 받기」가 켜져 있는지 확인해 주세요.');
+        this._setState('error', 'timeout', '받는 기기와 연결하지 못했어요. 코드를 확인하고, 받는 기기에서 「🖥️ 다른 기기로 받기 (PC·폰)」가 켜져 있는지 확인해 주세요.');
       }, CONNECT_TIMEOUT_MS);
     });
 
@@ -527,7 +527,7 @@ export class SenderLink {
       const type = err && err.type;
       if (type === 'peer-unavailable') {
         this._finish();
-        const msg = `코드 ${this.code}로 대기 중인 PC가 없어요. PC 화면의 4자리 코드를 다시 확인해 주세요.`;
+        const msg = `코드 ${this.code}로 대기 중인 기기가 없어요. 받는 기기 화면의 4자리 코드를 다시 확인해 주세요.`;
         this._setState('error', 'notfound', msg);
       } else if (isServerErrorType(type)) {
         this._finish();

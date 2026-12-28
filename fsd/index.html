@@ -121,7 +121,7 @@
   <footer id="bottombar">
     <div class="group source-group" role="group" aria-label="입력 소스">
       <button class="chip" data-source="camera" type="button" title="폰 후방 카메라">📷 <span>후방 카메라</span></button>
-      <button class="chip" data-source="file" type="button" title="PC의 주행·블랙박스 영상 파일">🎞️ <span>영상 파일</span></button>
+      <button class="chip" data-source="file" type="button" title="주행·블랙박스 영상 파일">🎞️ <span>영상 파일</span></button>
       <button class="chip" data-source="demo" type="button" title="가상 도로 데모">🛣️ <span>가상 데모</span></button>
     </div>
 
@@ -156,7 +156,7 @@
       </div>
       <div class="start-link">
         <button id="startReceive" class="start-btn link" type="button">
-          <span class="big">🖥️ PC 모니터로 받기</span>
+          <span class="big">🖥️ 다른 기기로 받기 (PC·폰)</span>
         </button>
         <button id="startSend" class="start-btn link" type="button">
           <span class="big">📱 폰 카메라로 쏘기</span>
@@ -177,12 +177,12 @@
     </div>
   </section>
 
-  <!-- PC 수신 대기 화면 (폰 카메라 무선 연결) -->
-  <section id="receiveScreen" class="link-screen hidden" aria-hidden="true" aria-label="PC 모니터로 받기">
+  <!-- 다른 기기 수신 대기 화면 (폰 카메라 무선 연결) -->
+  <section id="receiveScreen" class="link-screen hidden" aria-hidden="true" aria-label="다른 기기(PC·폰)로 받기">
     <div class="receive-card">
       <header class="link-head">
         <button id="receiveBack" class="link-back" type="button">← <span>시작 화면</span></button>
-        <h2>🖥️ PC 모니터로 받기</h2>
+        <h2>🖥️ 다른 기기(PC·폰)로 받기</h2>
       </header>
       <div class="receive-main">
         <div class="qr-wrap">
@@ -206,12 +206,12 @@
       </div>
       <div class="receive-actions">
         <button id="receiveNew" class="chip ghost" type="button">🔄 새 코드</button>
-        <span class="receive-note">같은 Wi‑Fi가 가장 빠르고 안정적이에요 · 인터넷만 되면 다른 망도 대개 연결됩니다<br><b class="receive-persist">📌 이 PC 코드는 기억됩니다 — 다음에도 같은 코드로 대기하고, 폰에는 지난번 코드가 자동 입력돼요</b></span>
+        <span class="receive-note">같은 Wi‑Fi가 가장 빠르고 안정적이에요 · 인터넷만 되면 다른 망도 대개 연결됩니다<br><b class="receive-persist">📌 이 기기 코드는 기억됩니다 — 다음에도 같은 코드로 대기하고, 폰에는 지난번 코드가 자동 입력돼요</b></span>
       </div>
     </div>
   </section>
 
-  <!-- 폰 송신 화면 (카메라 → PC 모니터) -->
+  <!-- 폰 송신 화면 (카메라 → 받는 기기) -->
   <section id="sendScreen" class="link-screen hidden" aria-hidden="true" aria-label="폰 카메라로 쏘기">
     <div class="send-card">
       <header class="link-head">
@@ -219,29 +219,29 @@
         <h2>📱 폰 카메라로 쏘기</h2>
       </header>
       <div id="sendEntry" class="send-entry">
-        <p class="receive-lead">PC 모니터의 <b>FSD View</b>에서<br>「🖥️ PC 모니터로 받기」를 누르고 표시된<br><b>4자리 코드</b>를 입력하세요.</p>
+        <p class="receive-lead">받는 기기(PC·폰)의 <b>FSD View</b>에서<br>「🖥️ 다른 기기로 받기 (PC·폰)」를 누르고<br>표시된 <b>4자리 코드</b>를 입력하세요.</p>
         <input id="sendCode" class="code-input" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="one-time-code" placeholder="••••" aria-label="4자리 연결 코드">
-        <p id="sendRemember" class="send-remember" hidden>📌 지난번 연결한 PC 코드(<b id="sendRememberCode">----</b>)를 자동으로 채웠어요 — 「연결하기」만 누르면 바로 연결됩니다.</p>
+        <p id="sendRemember" class="send-remember" hidden>📌 지난번 연결한 기기 코드(<b id="sendRememberCode">----</b>)를 자동으로 채웠어요 — 「연결하기」만 누르면 바로 연결됩니다.</p>
         <label class="send-opt" for="sendVideoToggle" title="켜면 카메라 영상을 함께 보내고, 끄면 좌표만 보내는 3D 전용 모드">
           <input id="sendVideoToggle" type="checkbox" checked>
           <span class="send-opt-box" aria-hidden="true"></span>
-          <span class="send-opt-text"><b>📷 영상도 함께 전송</b><small>끄면 좌표만 전송(3D 전용 · 영상 미전송, PC에서 3D 화면 녹화)</small></span>
+          <span class="send-opt-text"><b>📷 영상도 함께 전송</b><small>끄면 좌표만 전송(3D 전용 · 영상 미전송, 받는 기기에서 3D 화면 녹화)</small></span>
         </label>
         <button id="sendConnect" class="start-btn primary send-go" type="button" disabled>
           <span class="big">📡 연결하기</span>
-          <small>후방 카메라를 켜고 PC 모니터로 실시간 전송합니다</small>
+          <small>후방 카메라를 켜고 다른 기기(PC·폰)로 실시간 전송합니다</small>
         </button>
         <p id="sendMsg" class="send-msg" role="status"></p>
       </div>
       <div id="sendLive" class="send-live" hidden>
         <video id="sendVideo" playsinline muted autoplay></video>
         <div class="send-top">
-          <div id="sendStatus" class="send-pill connecting"><span class="dot"></span><span id="sendStatusText">PC 모니터 연결 중…</span></div>
+          <div id="sendStatus" class="send-pill connecting"><span class="dot"></span><span id="sendStatusText">다른 기기 연결 중…</span></div>
           <div id="sendSpeedPill" class="send-pill speed" hidden><span class="dot"></span><span id="sendSpeedText">정차 0 km/h</span></div>
           <div class="send-code-mini">코드 <b id="sendCodeMini">----</b></div>
         </div>
         <div class="send-bottom">
-          <p id="sendHint" class="send-hint">PC에서 3D 화면을 확인하세요</p>
+          <p id="sendHint" class="send-hint">받는 기기에서 3D 화면을 확인하세요</p>
           <div class="send-controls">
             <button id="sendPause" class="send-ctl" type="button">⏸ <span>일시정지</span></button>
             <button id="sendStop" class="send-ctl danger" type="button">🔌 <span>연결 끊기</span></button>

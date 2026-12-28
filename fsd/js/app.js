@@ -733,7 +733,7 @@ function syncRecUI() {
     el.btnFolderLabel.textContent = recorder.folderName || '저장 폴더';
     el.btnFolder.title = recorder.folderName
       ? `저장 폴더: ${recorder.folderName} (클릭해서 변경)`
-      : '저장 폴더 지정 — 녹화 파일을 이 PC 폴더에 자동 분할 저장';
+      : '저장 폴더 지정 — 녹화 파일을 이 기기 폴더에 자동 분할 저장';
   }
 }
 
@@ -1390,11 +1390,11 @@ function updateSendPill() {
       el.sendStatusText.textContent = '일시정지됨 — 전송 멈춤' + (sendState.latency != null ? ` · 지연 ${sendState.latency}ms` : '');
     } else {
       pill.classList.add('connected');
-      el.sendStatusText.textContent = 'PC 모니터에 연결됨' + (sendState.latency != null ? ` · 지연 ${sendState.latency}ms` : '');
+      el.sendStatusText.textContent = '다른 기기에 연결됨' + (sendState.latency != null ? ` · 지연 ${sendState.latency}ms` : '');
     }
   } else if (sendState.status === 'connecting') {
     pill.classList.add('connecting');
-    el.sendStatusText.textContent = 'PC 모니터 연결 중…';
+    el.sendStatusText.textContent = '다른 기기 연결 중…';
   } else {
     pill.classList.add('connecting');
     el.sendStatusText.textContent = '연결 준비 중…';
@@ -1464,7 +1464,7 @@ function startCoordSender() {
   if (el.sendVideo) el.sendVideo._lastRemoteDets = null;
   el.sendHint.textContent = 'AI 준비 중… (좌표만 전송 · 영상 미전송)';
   coordDetector.load((msg) => { if (sender) el.sendHint.textContent = msg + ' (좌표만 전송)'; })
-    .then(() => { if (sender) el.sendHint.textContent = '좌표만 전송 중 — PC에서 3D 화면으로 표시됩니다'; })
+    .then(() => { if (sender) el.sendHint.textContent = '좌표만 전송 중 — 받는 기기에서 3D 화면으로 표시됩니다'; })
     .catch(() => { if (sender) el.sendHint.textContent = 'AI 모델을 불러오지 못해 좌표를 보낼 수 없어요'; });
   let tsCounter = 0;
   let busy = false;
@@ -1502,7 +1502,7 @@ function resetSendUiState() {
   el.sendPause.classList.remove('paused');
   el.sendPause.innerHTML = '⏸ <span>일시정지</span>';
   el.sendHint.hidden = false;
-  el.sendHint.textContent = 'PC에서 3D 화면을 확인하세요';
+  el.sendHint.textContent = '받는 기기에서 3D 화면을 확인하세요';
   updateSendPill();
 }
 
@@ -1525,12 +1525,12 @@ function onSenderState(st, detail, message) {
     sendState.latency = null;
     updateSendPill();
     el.sendHint.textContent = (sender && sender.sendVideo === false)
-      ? '좌표만 전송 중 — PC에서 3D 화면으로 표시됩니다'
-      : 'PC 모니터에 연결됨 — PC에서 3D 화면을 확인하세요';
+      ? '좌표만 전송 중 — 받는 기기에서 3D 화면으로 표시됩니다'
+      : '다른 기기에 연결됨 — 받는 기기에서 3D 화면을 확인하세요';
     saveLastTarget(sendState.code || normalizeCode(el.sendCode.value)); // 다음 접속 때 자동 입력
   } else if (st === 'ended') {
-    let msg = '📴 PC 모니터와의 연결이 끊어졌어요. 다시 연결하려면 「연결하기」를 누르세요.';
-    if (detail === 'pc-hangup' || detail === 'bye') msg = '📴 PC 모니터에서 연결을 끊었어요. 다시 연결하려면 「연결하기」를 누르세요.';
+    let msg = '📴 다른 기기와의 연결이 끊어졌어요. 다시 연결하려면 「연결하기」를 누르세요.';
+    if (detail === 'pc-hangup' || detail === 'bye') msg = '📴 받는 기기에서 연결을 끊었어요. 다시 연결하려면 「연결하기」를 누르세요.';
     endSendSession(msg, 'warn');
   } else if (st === 'error') {
     endSendSession(message || '연결하지 못했어요. 코드를 확인하고 다시 시도해 주세요.', 'error');
@@ -1676,7 +1676,7 @@ el.sendPause.addEventListener('click', () => {
   sender.setPaused(sendState.paused);
   el.sendPause.classList.toggle('paused', sendState.paused);
   el.sendPause.innerHTML = sendState.paused ? '▶ <span>다시 보내기</span>' : '⏸ <span>일시정지</span>';
-  el.sendHint.textContent = sendState.paused ? '일시정지 중 — PC 화면이 멈춰 보여요' : 'PC 모니터에 연결됨 — PC에서 3D 화면을 확인하세요';
+  el.sendHint.textContent = sendState.paused ? '일시정지 중 — 받는 기기 화면이 멈춰 보여요' : '다른 기기에 연결됨 — 받는 기기에서 3D 화면을 확인하세요';
   updateSendPill();
 });
 el.sendStop.addEventListener('click', () => {
