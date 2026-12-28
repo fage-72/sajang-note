@@ -38,6 +38,7 @@
     <div class="stat" title="인식된 보행자 수"><span class="ico">🚶</span><b id="statPersons">0</b><small>보행자</small></div>
     <div class="stat" title="가장 가까운 물체까지 추정 거리"><b id="statNearest">—</b><small>최근접</small></div>
     <div id="aiBadge" class="badge"><span class="dot"></span><span id="aiBadgeText">AI 대기</span></div>
+    <div id="linkBadge" class="badge ready link-badge" hidden><span class="dot"></span><span id="linkBadgeText">📱 무선 연결됨</span></div>
     <div class="grow"></div>
     <button id="btnWake" class="icon-btn" type="button" title="화면 꺼짐 방지 (Wake Lock)" aria-label="화면 꺼짐 방지">
       <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10 5.5h4"/><circle cx="12" cy="12" r="2.6"/><path d="M12 17.5h.01"/></svg>
@@ -62,6 +63,7 @@
     </button>
 
     <div class="group right-group">
+      <button id="btnHangup" class="chip ghost" type="button" title="폰 무선 연결 끊기" hidden>🔌 <span>연결 끊기</span></button>
       <button id="btnPlay" class="chip ghost" type="button" title="재생/일시정지 (Space)" hidden>⏸ <span>일시정지</span></button>
       <button id="btnPick" class="chip ghost" type="button" title="다른 영상 파일 선택" hidden>📂 <span>파일 변경</span></button>
     </div>
@@ -82,6 +84,17 @@
         <li><i>2</i>인식한 물체를 테슬라 FSD 스타일 전방 3D로 배치</li>
         <li><i>3</i><b>3D 화면 ↔ 실제 영상 ↔ 분할(PIP)</b> 원터치 전환</li>
       </ul>
+      <div class="start-link">
+        <button id="startReceive" class="start-btn link" type="button">
+          <span class="big">🖥️ PC 모니터로 받기</span>
+          <small>폰 카메라 영상을 무선으로 받아 이 PC의 GPU로 3D 시각화 · 4자리 코드 + QR</small>
+        </button>
+        <button id="startSend" class="start-btn link" type="button">
+          <span class="big">📱 폰 카메라로 쏘기</span>
+          <small>이 폰의 후방 카메라를 PC 모니터로 실시간 전송 (4자리 코드 입력)</small>
+        </button>
+      </div>
+      <div class="or-line"><span>또는 이 기기에서 바로</span></div>
       <div class="start-actions">
         <button id="startFile" class="start-btn primary" type="button">
           <span class="big">🎞️ 영상 파일로 테스트</span>
@@ -93,11 +106,78 @@
         </button>
         <button id="startCamera" class="start-btn" type="button">
           <span class="big">📷 후방 카메라 시작</span>
-          <small>폰·노트북 카메라로 실제 도로를 비춰 인식 (HTTPS 필요)</small>
+          <small>이 기기의 카메라로 직접 도로를 비춰 인식 (HTTPS 필요)</small>
         </button>
       </div>
       <p class="sample-line">영상 파일이 없다면? <a href="./sample/sample-drive.mp4" download="sample-drive.mp4">🎬 샘플 주행 영상 내려받기 (2MB)</a> → <b>🎞️ 영상 파일로 테스트</b>에서 열어 보세요.<br><span class="credit">샘플 영상 사진 출처: Wikimedia Commons “Jerusalem street traffic.jpg” (CC BY-SA 4.0)</span></p>
       <p class="hint">영상 파일은 이 화면 어디에든 <b>끌어다 놓아도</b> 시작돼요 · 키보드 <kbd>1</kbd> 3D <kbd>2</kbd> 영상 <kbd>3</kbd> 분할 <kbd>F</kbd> 전체화면</p>
+    </div>
+  </section>
+
+  <!-- PC 수신 대기 화면 (폰 카메라 무선 연결) -->
+  <section id="receiveScreen" class="link-screen hidden" aria-hidden="true" aria-label="PC 모니터로 받기">
+    <div class="receive-card">
+      <header class="link-head">
+        <button id="receiveBack" class="link-back" type="button">← <span>시작 화면</span></button>
+        <h2>🖥️ PC 모니터로 받기</h2>
+      </header>
+      <div class="receive-main">
+        <div class="qr-wrap">
+          <canvas id="qrCanvas" width="480" height="480" aria-label="폰으로 찍을 QR 코드"></canvas>
+          <div id="qrLoading" class="qr-loading">QR 준비 중…</div>
+        </div>
+        <div class="receive-info">
+          <p class="receive-lead">폰 카메라로 <b>QR을 찍거나</b><br>폰에서 「📱 폰 카메라로 쏘기」를 열어 <b>아래 4자리 코드</b>를 입력하세요.</p>
+          <div id="receiveCode" class="code-boxes" aria-label="연결 코드"><span>–</span><span>–</span><span>–</span><span>–</span></div>
+          <div class="receive-url-row">
+            <code id="receiveUrl">sajangtip.com/fsd/?send=----</code>
+            <button id="receiveCopy" class="mini-btn" type="button">주소 복사</button>
+          </div>
+          <div id="receiveStatus" class="receive-status waiting" role="status"><span class="spinner"></span><span id="receiveStatusText">연결 중계 서버에 접속하는 중…</span></div>
+          <ol class="receive-steps">
+            <li>폰 카메라로 왼쪽 <b>QR</b>을 찍으면 코드가 자동 입력돼요</li>
+            <li>폰에서 <b>「연결하기」</b>를 누르면 후방 카메라가 켜지고 전송을 시작해요</li>
+            <li>연결되면 이 화면이 자동으로 <b>3D 주행 화면</b>으로 바뀝니다 (<b>V</b> 또는 하단 버튼으로 3D ↔ 실제 영상 ↔ 분할)</li>
+          </ol>
+        </div>
+      </div>
+      <div class="receive-actions">
+        <button id="receiveNew" class="chip ghost" type="button">🔄 새 코드</button>
+        <span class="receive-note">같은 Wi‑Fi가 가장 빠르고 안정적이에요 · 인터넷만 되면 다른 망도 대개 연결됩니다</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 폰 송신 화면 (카메라 → PC 모니터) -->
+  <section id="sendScreen" class="link-screen hidden" aria-hidden="true" aria-label="폰 카메라로 쏘기">
+    <div class="send-card">
+      <header class="link-head">
+        <button id="sendBack" class="link-back" type="button">← <span>시작 화면</span></button>
+        <h2>📱 폰 카메라로 쏘기</h2>
+      </header>
+      <div id="sendEntry" class="send-entry">
+        <p class="receive-lead">PC 모니터의 <b>FSD View</b>에서<br>「🖥️ PC 모니터로 받기」를 누르고 표시된<br><b>4자리 코드</b>를 입력하세요.</p>
+        <input id="sendCode" class="code-input" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="one-time-code" placeholder="••••" aria-label="4자리 연결 코드">
+        <button id="sendConnect" class="start-btn primary send-go" type="button" disabled>
+          <span class="big">📡 연결하기</span>
+          <small>후방 카메라를 켜고 PC 모니터로 실시간 전송합니다</small>
+        </button>
+        <p id="sendMsg" class="send-msg" role="status"></p>
+      </div>
+      <div id="sendLive" class="send-live" hidden>
+        <video id="sendVideo" playsinline muted autoplay></video>
+        <div class="send-top">
+          <div id="sendStatus" class="send-pill connecting"><span class="dot"></span><span id="sendStatusText">PC 모니터 연결 중…</span></div>
+          <div class="send-code-mini">코드 <b id="sendCodeMini">----</b></div>
+        </div>
+        <div class="send-bottom">
+          <p id="sendHint" class="send-hint">PC에서 3D 화면을 확인하세요</p>
+          <div class="send-controls">
+            <button id="sendPause" class="send-ctl" type="button">⏸ <span>일시정지</span></button>
+            <button id="sendStop" class="send-ctl danger" type="button">🔌 <span>연결 끊기</span></button>
+          </div>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -107,6 +187,9 @@
   <div id="toast" role="status"></div>
   <input id="fileInput" type="file" accept="video/*,.mp4,.webm,.mov,.m4v" hidden>
 </div>
+<script src="./js/vendor/qrcode.min.js" defer></script>
+<!-- PeerJS (WebRTC 시그널링) — unpkg 실패 시 jsDelivr로 폴백 -->
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" defer onerror="this.onerror=null;this.src='https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js'"></script>
 <script type="module" src="./js/app.js"></script>
 </body>
 </html>

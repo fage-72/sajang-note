@@ -1,7 +1,7 @@
-// FSD View 서비스 워커 — 앱 셸 오프라인 캐시 + CDN(Three.js·MediaPipe) 런타임 캐시
+// FSD View 서비스 워커 — 앱 셸 오프라인 캐시 + CDN(Three.js·MediaPipe·PeerJS) 런타임 캐시
 // 사이트 내 다른 앱과 섞이지 않도록 캐시 이름을 fsd-view 전용으로 둔다.
-const SHELL_CACHE = 'fsd-view-shell-v4';
-const CDN_CACHE = 'fsd-view-cdn-v1';
+const SHELL_CACHE = 'fsd-view-shell-v5';
+const CDN_CACHE = 'fsd-view-cdn-v2';
 
 const SHELL = [
   './',
@@ -16,6 +16,8 @@ const SHELL = [
   './js/overlay.js',
   './js/detector.js',
   './js/demo.js',
+  './js/link.js',
+  './js/vendor/qrcode.min.js',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/icon-maskable-512.png',
@@ -24,7 +26,9 @@ const SHELL = [
 
 self.addEventListener('install', (e) => {
   e.waitUntil(
-    caches.open(SHELL_CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())
+    caches.open(SHELL_CACHE)
+      .then((c) => c.addAll(SHELL.map((u) => new Request(u, { cache: 'reload' }))))
+      .then(() => self.skipWaiting())
   );
 });
 

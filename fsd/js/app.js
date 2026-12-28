@@ -7,23 +7,35 @@ import { Overlay } from './overlay.js';
 import { Detector } from './detector.js';
 import { DemoDrive } from './demo.js';
 import { CLASSES } from './config.js';
+import {
+  ReceiverLink, SenderLink, isValidCode, parseSendCodeFromUrl, senderUrlForCode, hasPeerJS, normalizeCode,
+} from './link.js';
 
 const $ = (id) => document.getElementById(id);
 const el = {
   app: $('app'), scene: $('scene'), stage: $('cameraStage'), video: $('video'),
   demoCanvas: $('demoCanvas'), overlay: $('overlay'), pipTagText: $('pipTagText'),
   statFps: $('statFps'), statVehicles: $('statVehicles'), statPersons: $('statPersons'), statNearest: $('statNearest'),
-  aiBadge: $('aiBadge'), aiBadgeText: $('aiBadgeText'),
+  aiBadge: $('aiBadge'), aiBadgeText: $('aiBadgeText'), linkBadge: $('linkBadge'), linkBadgeText: $('linkBadgeText'),
   btnWake: $('btnWake'), btnFull: $('btnFull'), btnView: $('btnView'), btnViewIcon: $('btnViewIcon'), btnViewLabel: $('btnViewLabel'), btnViewNext: $('btnViewNext'),
-  btnPlay: $('btnPlay'), btnPick: $('btnPick'),
+  btnHangup: $('btnHangup'), btnPlay: $('btnPlay'), btnPick: $('btnPick'),
   startScreen: $('startScreen'), startCamera: $('startCamera'), startDemo: $('startDemo'), startFile: $('startFile'),
+  startReceive: $('startReceive'), startSend: $('startSend'),
+  receiveScreen: $('receiveScreen'), receiveBack: $('receiveBack'), qrCanvas: $('qrCanvas'), qrLoading: $('qrLoading'),
+  receiveCode: $('receiveCode'), receiveUrl: $('receiveUrl'), receiveCopy: $('receiveCopy'),
+  receiveStatus: $('receiveStatus'), receiveStatusText: $('receiveStatusText'), receiveNew: $('receiveNew'),
+  sendScreen: $('sendScreen'), sendBack: $('sendBack'), sendEntry: $('sendEntry'), sendCode: $('sendCode'),
+  sendConnect: $('sendConnect'), sendMsg: $('sendMsg'), sendLive: $('sendLive'), sendVideo: $('sendVideo'),
+  sendStatus: $('sendStatus'), sendStatusText: $('sendStatusText'), sendCodeMini: $('sendCodeMini'),
+  sendHint: $('sendHint'), sendPause: $('sendPause'), sendStop: $('sendStop'),
   fileInput: $('fileInput'), toast: $('toast'),
   chips: [...document.querySelectorAll('.chip[data-source]')],
 };
 
 const state = {
-  source: 'none',     // none | camera | file | demo
+  source: 'none',     // none | camera | file | demo | remote(무선 폰 카메라)
   view: 'scene',      // scene | video | split
+  screen: 'start',    // start | receive | send | none (덮어쓰는 화면)
   wakeWanted: false,
   fps: 0,
   lastStats: { fps: '', v: '', p: '', n: '' },
@@ -34,7 +46,7 @@ const VIEWS = [
   { id: 'video', icon: '▣', label: '실제 영상', next: '분할(PIP)' },
   { id: 'split', icon: '◫', label: '분할(PIP)', next: '3D 화면' },
 ];
-const SOURCE_TAG = { camera: '후방 카메라', file: '영상 파일', demo: '가상 데모' };
+const SOURCE_TAG = { camera: '후방 카메라', file: '영상 파일', demo: '가상 데모', remote: '폰 무선 카메라' };
 const MIME_RE = /\.(mp4|webm|mov|m4v|mkv|ogv)$/i;
 
 const scene3d = new Scene3D(el.scene);
@@ -60,16 +72,27 @@ function setBadge(kind, text) {
   el.aiBadgeText.textContent = text;
 }
 function setSourceUI() {
-  el.app.classList.remove('src-none', 'src-camera', 'src-file', 'src-demo');
+  el.app.classList.remove('src-none', 'src-camera', 'src-file', 'src-demo', 'src-remote');
   el.app.classList.add('src-' + state.source);
   el.chips.forEach((c) => c.classList.toggle('active', c.dataset.source === state.source));
   el.pipTagText.textContent = SOURCE_TAG[state.source] || '실제 영상';
   const isFile = state.source === 'file';
+  const isRemote = state.source === 'remote';
   el.btnPlay.hidden = !isFile;
   el.btnPick.hidden = !isFile;
-  if (state.source !== 'none') el.startScreen.classList.add('hidden');
-  else el.startScreen.classList.remove('hidden');
+  el.btnHangup.hidden = !isRemote;
+  if (!isRemote) { el.linkBadge.hidden = true; }
   updatePlayBtn();
+}
+// 덮어쓰는 화면(시작 / PC 수신 대기 / 폰 송신) 전환
+function showScreen(name) {
+  state.screen = name;
+  const map = { start: el.startScreen, receive: el.receiveScreen, send: el.sendScreen };
+  for (const [k, node] of Object.entries(map)) {
+    const on = k === name;
+    node.classList.toggle('hidden', !on);
+    node.setAttribute('aria-hidden', on ? 'false' : 'true');
+  }
 }
 function applyView(v) {
   state.view = v;
@@ -113,6 +136,7 @@ async function startCamera() {
     toast('이 브라우저에서는 카메라를 열 수 없어요. HTTPS 주소인지 확인해 주세요.');
     return;
   }
+  leaveLinkScreens();
   stopFile();
   stopCamera();
   resetPipeline();
@@ -140,6 +164,7 @@ async function startCamera() {
     toast(msg + ' — 영상 파일이나 가상 데모로 테스트해 보세요.', 4200);
     state.source = 'none';
     setSourceUI();
+    showScreen('start');
     setBadge('', 'AI 대기');
     return;
   }
@@ -153,6 +178,7 @@ async function startCamera() {
 }
 
 function startDemo() {
+  leaveLinkScreens();
   stopCamera(); stopFile();
   resetPipeline();
   state.source = 'demo';
@@ -168,6 +194,7 @@ function startFile(file) {
   if (!file) return;
   const isVideo = (file.type && file.type.startsWith('video/')) || MIME_RE.test(file.name || '');
   if (!isVideo) { toast('영상 파일(MP4·WebM·MOV)만 열 수 있어요.'); return; }
+  leaveLinkScreens();
   stopCamera(); stopFile();
   resetPipeline();
   state.source = 'file';
@@ -202,7 +229,7 @@ function ensureDetector() {
   setBadge('loading', 'AI 로딩 중…');
   detector.load((msg) => setBadge('loading', msg))
     .then(() => {
-      if (state.source === 'camera' || state.source === 'file') {
+      if (state.source === 'camera' || state.source === 'file' || state.source === 'remote') {
         setBadge('ready', 'AI 준비됨');
         toast('차량·보행자 인식 AI 준비 완료', 2000);
       }
@@ -342,7 +369,7 @@ function tick(now, dt) {
       drawDemoFrame(fit);
       overlay.draw(tracks, frameW, frameH, fit);
     }
-  } else if (state.source === 'camera' || state.source === 'file') {
+  } else if (state.source === 'camera' || state.source === 'file' || state.source === 'remote') {
     const v = el.video;
     if (videoReady && v.readyState >= 2 && v.videoWidth) {
       aspect = v.videoWidth / v.videoHeight;
@@ -378,10 +405,10 @@ function tick(now, dt) {
     tracks = [];
   }
 
-  // 3D 씬
+  // 3D 씬 (입력 소스가 없을 때는 그리지 않음 — 시작·수신대기·송신 화면에서 CPU/배터리 절약)
   scene3d.setTracks(tracks);
-  if (state.view !== 'video') {
-    const speed = state.source === 'demo' ? 13 : (state.source === 'file' ? 9 : 5);
+  if (state.view !== 'video' && state.source !== 'none') {
+    const speed = state.source === 'demo' ? 13 : (state.source === 'file' ? 9 : (state.source === 'remote' ? 8 : 5));
     scene3d.frame(dt, now / 1000, speed);
   }
 
@@ -404,7 +431,417 @@ function updateStats(tracks) {
   if (l.n !== nearestTxt) { el.statNearest.textContent = nearestTxt; l.n = nearestTxt; }
 }
 
+// ───────────────────────── 무선 연결: PC 수신 ─────────────────────────
+let remoteLatency = null;
+let remotePaused = false;
+
+function updateLinkBadge() {
+  if (state.source !== 'remote') { el.linkBadge.hidden = true; return; }
+  el.linkBadge.hidden = false;
+  if (remotePaused) { el.linkBadgeText.textContent = '⏸ 폰에서 일시정지됨'; return; }
+  el.linkBadgeText.textContent = '📱 무선 연결됨' + (remoteLatency != null ? ` · 지연 ${remoteLatency}ms` : '');
+}
+
+const receiver = new ReceiverLink({
+  onCode: (code) => renderReceiveCode(code),
+  onState: (st, detail, message) => onReceiverState(st, detail, message),
+  onStream: (stream) => { if (stream) startRemote(stream); else stopRemote(); },
+  onLatency: (ms) => { remoteLatency = ms; updateLinkBadge(); },
+  onPause: (paused) => { remotePaused = !!paused; updateLinkBadge(); },
+});
+
+function renderReceiveCode(code) {
+  const digits = String(code || '----').split('');
+  el.receiveCode.innerHTML = '';
+  for (const d of digits) {
+    const s = document.createElement('span');
+    s.textContent = d;
+    el.receiveCode.appendChild(s);
+  }
+  const url = senderUrlForCode(code);
+  el.receiveUrl.textContent = url.replace(/^https?:\/\//, '');
+  drawQR(url);
+}
+
+function drawQR(text) {
+  const cv = el.qrCanvas;
+  const ctx = cv.getContext('2d');
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, cv.width, cv.height);
+  if (typeof window.qrcode !== 'function') {
+    el.qrLoading.hidden = false;
+    el.qrLoading.textContent = 'QR 생성기를 불러오지 못했어요 — 코드를 직접 입력하세요';
+    return;
+  }
+  try {
+    const qr = window.qrcode(0, 'M');
+    qr.addData(text);
+    qr.make();
+    const n = qr.getModuleCount();
+    const quiet = 4;
+    const total = n + quiet * 2;
+    const scale = Math.max(1, Math.floor(cv.width / total));
+    const offset = Math.floor((cv.width - scale * total) / 2);
+    ctx.fillStyle = '#0a1018';
+    for (let r = 0; r < n; r++) {
+      for (let c = 0; c < n; c++) {
+        if (qr.isDark(r, c)) ctx.fillRect(offset + (c + quiet) * scale, offset + (r + quiet) * scale, scale, scale);
+      }
+    }
+    el.qrLoading.hidden = true;
+  } catch (e) {
+    console.warn('[FSD] QR 생성 실패', e);
+    el.qrLoading.hidden = false;
+    el.qrLoading.textContent = 'QR를 만들지 못했어요 — 코드를 직접 입력하세요';
+  }
+}
+
+function setReceiveStatus(kind, text) {
+  el.receiveStatus.className = 'receive-status ' + kind;
+  el.receiveStatusText.textContent = text;
+}
+
+function onReceiverState(st, detail, message) {
+  switch (st) {
+    case 'opening':
+      setReceiveStatus('waiting', '연결 중계 서버에 접속하는 중…');
+      break;
+    case 'reconnecting':
+      setReceiveStatus('waiting', '중계 서버에 다시 연결하는 중…');
+      break;
+    case 'waiting':
+      if (detail === 'hangup') {
+        showScreen('receive');
+        setReceiveStatus('waiting', '📱 폰 연결을 다시 기다리는 중… (같은 코드로 다시 연결할 수 있어요)');
+      } else {
+        setReceiveStatus('waiting', '📱 폰 연결을 기다리는 중…');
+      }
+      break;
+    case 'connecting':
+      setReceiveStatus('connecting', '📱 폰과 연결 중…');
+      break;
+    case 'connected':
+      setReceiveStatus('connecting', '연결됨 — 3D 화면 준비 중…');
+      break;
+    case 'disconnected':
+      showScreen('receive');
+      if (detail === 'phone-hangup' || detail === 'bye') {
+        setReceiveStatus('warn', '📴 폰에서 연결을 끊었어요 — 같은 코드로 다시 연결할 수 있어요');
+      } else if (detail === 'ice-failed' || detail === 'answer-failed') {
+        setReceiveStatus('warn', '⚠️ 영상 연결에 실패했어요 — 네트워크(NAT·방화벽) 때문에 폰과 직접 연결되지 않았어요. 같은 Wi‑Fi에서 다시 시도해 주세요.');
+      } else if (detail === 'ice-lost' || detail === 'ctl-closed' || detail === 'closed' || detail === 'call-error' || detail === 'ended') {
+        setReceiveStatus('warn', '📴 폰과의 연결이 끊어졌어요 — Wi‑Fi 상태를 확인하고 같은 코드로 다시 연결하세요');
+      } else {
+        setReceiveStatus('warn', '📴 폰과의 연결이 끊어졌어요 — 같은 코드로 다시 연결할 수 있어요');
+      }
+      break;
+    case 'timeout':
+      showScreen('receive');
+      setReceiveStatus('warn', message || '⚠️ 연결 시간이 초과됐어요. 폰 화면에서 코드를 확인한 뒤 다시 연결해 주세요.');
+      break;
+    case 'error':
+      showScreen('receive');
+      setReceiveStatus('error', message || '연결 중 문제가 생겼어요.');
+      break;
+    default:
+      break;
+  }
+}
+
+function openReceive() {
+  showScreen('receive');
+  setReceiveStatus('waiting', '연결 중계 서버에 접속하는 중…');
+  el.qrLoading.hidden = false;
+  el.qrLoading.textContent = 'QR 준비 중…';
+  el.linkBadge.hidden = true;
+  receiver.start({ newCode: true });
+}
+
+function startRemote(stream) {
+  stopCamera(); stopFile();
+  resetPipeline();
+  state.source = 'remote';
+  showScreen(null);
+  setSourceUI();
+  applyView('scene');
+  // 로컬 파일/카메라 스트림이 남아 있지 않도록 정리하고 무선 스트림을 붙인다
+  el.video.onloadedmetadata = null;
+  el.video.onerror = null;
+  el.video.removeAttribute('src');
+  el.video.loop = false;
+  el.video.muted = true;
+  el.video.playsInline = true;
+  el.video.srcObject = stream;
+  el.video._lastDets = null;
+  el.video._lastCT = -1;
+  el.video._lastDetT = 0;
+  videoReady = false;
+  const markReady = () => { videoReady = true; };
+  el.video.onloadedmetadata = markReady;
+  if (el.video.readyState >= 2 && el.video.videoWidth) videoReady = true;
+  el.video.play().then(markReady).catch(() => markReady());
+  remotePaused = false; remoteLatency = null;
+  updateLinkBadge();
+  setBadge('loading', 'AI 로딩 중…');
+  ensureDetector();
+  requestWake(true, true);
+  toast('📱 폰 카메라 연결됨 — 실시간 3D 시각화 시작', 2600);
+}
+
+function stopRemote() {
+  if (state.source !== 'remote') return;
+  state.source = 'none';
+  videoReady = false;
+  el.video.onloadedmetadata = null;
+  try { el.video.pause(); } catch (e) { /* noop */ }
+  el.video.srcObject = null;
+  el.video.removeAttribute('src');
+  el.video._lastDets = null;
+  resetPipeline();
+  setSourceUI();
+  setBadge('', 'AI 대기');
+  remotePaused = false; remoteLatency = null;
+  el.linkBadge.hidden = true;
+}
+
+// ───────────────────────── 무선 연결: 폰 송신 ─────────────────────────
+let sender = null;
+let sendStream = null;
+const sendState = { status: 'idle', latency: null, paused: false };
+
+function showSendMsg(text, kind = 'info') {
+  el.sendMsg.textContent = text || '';
+  el.sendMsg.className = 'send-msg' + (kind && text ? ' ' + kind : '');
+}
+
+function showSendStep(step) {
+  const live = step === 'live';
+  el.sendEntry.hidden = live;
+  el.sendLive.hidden = !live;
+  el.sendScreen.classList.toggle('live', live);
+}
+
+function updateSendConnect() {
+  el.sendConnect.disabled = !isValidCode(el.sendCode.value);
+}
+
+function updateSendPill() {
+  const pill = el.sendStatus;
+  pill.classList.remove('connecting', 'connected', 'paused');
+  if (sendState.status === 'connected') {
+    if (sendState.paused) {
+      pill.classList.add('paused');
+      el.sendStatusText.textContent = '일시정지됨 — 전송 멈춤' + (sendState.latency != null ? ` · 지연 ${sendState.latency}ms` : '');
+    } else {
+      pill.classList.add('connected');
+      el.sendStatusText.textContent = 'PC 모니터에 연결됨' + (sendState.latency != null ? ` · 지연 ${sendState.latency}ms` : '');
+    }
+  } else if (sendState.status === 'connecting') {
+    pill.classList.add('connecting');
+    el.sendStatusText.textContent = 'PC 모니터 연결 중…';
+  } else {
+    pill.classList.add('connecting');
+    el.sendStatusText.textContent = '연결 준비 중…';
+  }
+}
+
+function openSend(prefill = '') {
+  showSendStep('entry');
+  showSendMsg('', 'info');
+  if (prefill && isValidCode(prefill)) el.sendCode.value = normalizeCode(prefill);
+  updateSendConnect();
+  showScreen('send');
+}
+
+function cameraErrorText(err) {
+  const name = err && err.name;
+  if (name === 'NotAllowedError' || name === 'SecurityError') return '카메라 권한이 거부됐어요. 브라우저 주소창의 카메라 권한을 허용해 주세요.';
+  if (name === 'NotFoundError' || name === 'OverconstrainedError') return '사용할 수 있는 카메라를 찾지 못했어요.';
+  if (name === 'NotReadableError') return '카메라가 다른 앱에서 사용 중이에요. 다른 앱을 닫고 다시 시도해 주세요.';
+  return name ? `카메라 오류: ${name}` : '카메라를 열지 못했어요.';
+}
+
+function stopSendStream() {
+  if (sendStream) { sendStream.getTracks().forEach((t) => { try { t.stop(); } catch (e) { /* noop */ } }); sendStream = null; }
+  try { el.sendVideo.pause(); } catch (e) { /* noop */ }
+  el.sendVideo.srcObject = null;
+}
+
+function teardownSender(sendBye = false) {
+  const s = sender;
+  sender = null;
+  if (!s) return;
+  try { if (sendBye) s.hangup('phone-hangup'); else s.stop(); } catch (e) { /* noop */ }
+}
+
+function resetSendUiState() {
+  sendState.status = 'idle';
+  sendState.latency = null;
+  sendState.paused = false;
+  el.sendPause.classList.remove('paused');
+  el.sendPause.innerHTML = '⏸ <span>일시정지</span>';
+  el.sendHint.hidden = false;
+  el.sendHint.textContent = 'PC에서 3D 화면을 확인하세요';
+  updateSendPill();
+}
+
+function endSendSession(msg, kind = 'info') {
+  teardownSender(false);
+  stopSendStream();
+  requestWake(false);
+  resetSendUiState();
+  showSendStep('entry');
+  showSendMsg(msg, kind);
+  updateSendConnect();
+}
+
+function onSenderState(st, detail, message) {
+  if (st === 'opening' || st === 'connecting') {
+    sendState.status = 'connecting';
+    updateSendPill();
+  } else if (st === 'connected') {
+    sendState.status = 'connected';
+    sendState.latency = null;
+    updateSendPill();
+    el.sendHint.textContent = 'PC 모니터에 연결됨 — PC에서 3D 화면을 확인하세요';
+  } else if (st === 'ended') {
+    let msg = '📴 PC 모니터와의 연결이 끊어졌어요. 다시 연결하려면 「연결하기」를 누르세요.';
+    if (detail === 'pc-hangup' || detail === 'bye') msg = '📴 PC 모니터에서 연결을 끊었어요. 다시 연결하려면 「연결하기」를 누르세요.';
+    endSendSession(msg, 'warn');
+  } else if (st === 'error') {
+    endSendSession(message || '연결하지 못했어요. 코드를 확인하고 다시 시도해 주세요.', 'error');
+  }
+}
+
+async function connectSend() {
+  const code = normalizeCode(el.sendCode.value);
+  if (!isValidCode(code)) { showSendMsg('4자리 숫자 코드를 입력해 주세요.', 'warn'); el.sendCode.focus(); return; }
+  if (!hasPeerJS()) { showSendMsg('무선 연결 라이브러리(PeerJS)를 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요.', 'error'); return; }
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    showSendMsg('이 브라우저에서는 카메라를 열 수 없어요. HTTPS 주소인지 확인해 주세요.', 'error');
+    return;
+  }
+  el.sendConnect.disabled = true;
+  showSendMsg('📷 카메라를 준비하는 중…', 'info');
+  teardownSender(false);
+  stopSendStream();
+
+  const tries = [
+    { audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } } },
+    { audio: false, video: { facingMode: 'environment' } },
+    { audio: false, video: true },
+  ];
+  let err = null;
+  for (const c of tries) {
+    try { sendStream = await navigator.mediaDevices.getUserMedia(c); err = null; break; } catch (e) { err = e; }
+  }
+  if (!sendStream) {
+    showSendMsg(cameraErrorText(err), 'error');
+    updateSendConnect();
+    return;
+  }
+  const vt = sendStream.getVideoTracks()[0];
+  if (vt) {
+    try { vt.contentHint = 'motion'; } catch (e) { /* noop */ }
+    vt.addEventListener('ended', () => {
+      if (sender) endSendSession('카메라가 종료됐어요. 다시 연결하려면 「연결하기」를 누르세요.', 'warn');
+    });
+  }
+
+  // 송신 중 화면 (카메라 프리뷰 + 상태/제어)
+  showSendMsg('', 'info');
+  showSendStep('live');
+  el.sendVideo.srcObject = sendStream;
+  el.sendVideo.muted = true;
+  el.sendVideo.playsInline = true;
+  try { await el.sendVideo.play(); } catch (e) { /* noop */ }
+  el.sendCodeMini.textContent = code;
+  resetSendUiState();
+  sendState.status = 'connecting';
+  updateSendPill();
+  requestWake(true, true);
+
+  sender = new SenderLink({
+    onState: onSenderState,
+    onLatency: (ms) => {
+      sendState.latency = ms;
+      if (sendState.status === 'connected') updateSendPill();
+    },
+  });
+  sender.start(code, sendStream);
+}
+
+function hangupSend(msg) {
+  teardownSender(true);
+  stopSendStream();
+  requestWake(false);
+  resetSendUiState();
+  showSendStep('entry');
+  showSendMsg(msg, 'info');
+  updateSendConnect();
+}
+
+function leaveLinkScreens() {
+  // 다른 입력 소스(카메라·파일·데모)로 넘어갈 때 무선 연결 화면을 정리
+  if (state.screen === 'send' || sender || sendStream) {
+    teardownSender(true);
+    stopSendStream();
+    resetSendUiState();
+    showSendStep('entry');
+  }
+  if (receiver.state !== 'idle' || state.screen === 'receive') receiver.stop();
+  el.linkBadge.hidden = true;
+  if (state.screen !== null) showScreen(null);
+}
+
+// 검증·디버깅용 참조 (앱 동작과 무관)
+window.__fsd = { receiver, state, getSender: () => sender, getSendState: () => sendState };
+
 // ───────────────────────── 이벤트 연결 ─────────────────────────
+el.startReceive.addEventListener('click', openReceive);
+el.startSend.addEventListener('click', () => openSend());
+el.receiveBack.addEventListener('click', () => { receiver.stop(); showScreen('start'); });
+el.receiveNew.addEventListener('click', () => { el.qrLoading.hidden = false; el.qrLoading.textContent = 'QR 준비 중…'; receiver.start({ newCode: true }); });
+el.receiveCopy.addEventListener('click', async () => {
+  const code = receiver.code || el.receiveCode.textContent.replace(/\D/g, '');
+  if (!isValidCode(code)) return;
+  try { await navigator.clipboard.writeText(senderUrlForCode(code)); toast('폰에서 열 주소를 복사했어요', 2000); }
+  catch (e) { toast('복사할 수 없어요 — 4자리 코드를 폰에 직접 입력해 주세요.', 2600); }
+});
+el.btnHangup.addEventListener('click', () => { if (state.source === 'remote') receiver.disconnect(); });
+
+el.sendBack.addEventListener('click', () => {
+  if (sendState.status !== 'idle' || sendStream) { teardownSender(true); stopSendStream(); requestWake(false); resetSendUiState(); showSendStep('entry'); }
+  showScreen('start');
+});
+el.sendCode.addEventListener('input', () => {
+  const digits = el.sendCode.value.replace(/\D/g, '').slice(0, 4);
+  if (digits !== el.sendCode.value) el.sendCode.value = digits;
+  updateSendConnect();
+});
+el.sendCode.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && !el.sendConnect.disabled) { e.preventDefault(); el.sendConnect.click(); }
+});
+el.sendConnect.addEventListener('click', connectSend);
+el.sendPause.addEventListener('click', () => {
+  if (!sender || !sendStream) return;
+  sendState.paused = !sendState.paused;
+  sender.setPaused(sendState.paused);
+  el.sendPause.classList.toggle('paused', sendState.paused);
+  el.sendPause.innerHTML = sendState.paused ? '▶ <span>다시 보내기</span>' : '⏸ <span>일시정지</span>';
+  el.sendHint.textContent = sendState.paused ? '일시정지 중 — PC 화면이 멈춰 보여요' : 'PC 모니터에 연결됨 — PC에서 3D 화면을 확인하세요';
+  updateSendPill();
+});
+el.sendStop.addEventListener('click', () => {
+  const wasConnected = sendState.status === 'connected';
+  hangupSend(wasConnected ? '연결을 끊었어요. 다시 연결하려면 「연결하기」를 누르세요.' : '연결을 취소했어요.');
+});
+window.addEventListener('pagehide', () => {
+  if (sender) { try { teardownSender(true); } catch (e) { /* noop */ } }
+  if (receiver.state !== 'idle') { try { receiver.stop(); } catch (e) { /* noop */ } }
+});
+
 el.btnView.addEventListener('click', cycleView);
 el.btnFull.addEventListener('click', toggleFullscreen);
 el.btnWake.addEventListener('click', () => requestWake(!state.wakeWanted));
@@ -470,6 +907,12 @@ window.addEventListener('drop', (e) => {
 // 키보드
 window.addEventListener('keydown', (e) => {
   if (e.target && ['INPUT', 'TEXTAREA'].includes(e.target.tagName)) return;
+  if (e.key === 'Escape') {
+    if (state.screen === 'receive') el.receiveBack.click();
+    else if (state.screen === 'send' && sendState.status === 'idle' && !sendStream) el.sendBack.click();
+    return;
+  }
+  if (state.screen === 'send') return;
   if (e.key === '1') applyView('scene');
   else if (e.key === '2') applyView('video');
   else if (e.key === '3') applyView('split');
@@ -491,7 +934,12 @@ setSourceUI();
 applyView('scene');
 handleResize();
 setBadge('', 'AI 대기');
+showScreen('start');
 requestAnimationFrame((t) => { lastT = t; fpsT = t; requestAnimationFrame(loop); });
+
+// QR 스캔으로 열린 경우: ?send=3842 → 폰 송신 화면에 코드가 채워진 채로 바로 열기
+const urlSendCode = parseSendCodeFromUrl();
+if (urlSendCode) openSend(urlSendCode);
 
 // PWA 서비스 워커
 if ('serviceWorker' in navigator) {
