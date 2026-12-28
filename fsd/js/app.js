@@ -227,11 +227,11 @@ function sizeDemoCanvas() {
   const W = Math.round(cw * dpr), H = Math.round(ch * dpr);
   if (el.demoCanvas.width !== W || el.demoCanvas.height !== H) { el.demoCanvas.width = W; el.demoCanvas.height = H; }
 }
-function drawDemoFrame() {
+function drawDemoFrame(fitMode = 'cover') {
   if (!demo) return;
   const c = el.demoCanvas;
   if (!c.clientWidth || !c.clientHeight) return;
-  const s = Math.max(c.width / demo.W, c.height / demo.H);
+  const s = fitMode === 'contain' ? Math.min(c.width / demo.W, c.height / demo.H) : Math.max(c.width / demo.W, c.height / demo.H);
   const ox = (c.width - demo.W * s) / 2, oy = (c.height - demo.H * s) / 2;
   demoCanvasCtx.setTransform(1, 0, 0, 1, 0, 0);
   demoCanvasCtx.clearRect(0, 0, c.width, c.height);
@@ -309,6 +309,16 @@ function loop(now) {
   }
 }
 
+// 스테이지 비율과 영상 비율이 크게 다르면(세로 화면에 16:9 영상 등) 잘라내지 않고 contain(레터박스)으로 배치
+function fitModeFor(aspect) {
+  const cw = el.stage.clientWidth, ch = el.stage.clientHeight;
+  if (!cw || !ch) return 'cover';
+  const ratio = (cw / ch) / aspect;
+  const mode = (ratio < 0.62 || ratio > 1.6) ? 'contain' : 'cover';
+  el.stage.classList.toggle('fit-contain', mode === 'contain');
+  return mode;
+}
+
 function tick(now, dt) {
   // FPS
   fpsFrames++;
@@ -327,9 +337,10 @@ function tick(now, dt) {
     dets = demo.getDetections();
     aspect = demo.W / demo.H; frameW = demo.W; frameH = demo.H;
     tracks = tracker.update(dets, aspect, now);
+    const fit = fitModeFor(aspect);
     if (state.view !== 'scene') {
-      drawDemoFrame();
-      overlay.draw(tracks, frameW, frameH);
+      drawDemoFrame(fit);
+      overlay.draw(tracks, frameW, frameH, fit);
     }
   } else if (state.source === 'camera' || state.source === 'file') {
     const v = el.video;
@@ -355,11 +366,12 @@ function tick(now, dt) {
         }
       }
       tracks = tracker.update(dets, aspect, now);
+      const fit = fitModeFor(aspect);
+      if (state.view !== 'scene') {
+        overlay.draw(tracks, frameW, frameH, fit);
+      }
     } else {
       tracks = tracker.update([], aspect, now);
-    }
-    if (state.view !== 'scene') {
-      overlay.draw(tracks, frameW, frameH);
     }
   } else {
     // 시작 전

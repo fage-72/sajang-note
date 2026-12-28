@@ -39,8 +39,8 @@ export class Overlay {
     ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
   }
 
-  /** @param tracks Tracker 출력 @param frameW 원본 프레임 폭 @param frameH 원본 프레임 높이 */
-  draw(tracks, frameW, frameH) {
+  /** @param tracks Tracker 출력 @param frameW 원본 프레임 폭 @param frameH 원본 프레임 높이 @param fitMode 'cover' | 'contain' */
+  draw(tracks, frameW, frameH, fitMode = 'cover') {
     if (!this.syncSize()) return;
     const ctx = this.ctx, c = this.canvas;
     const dpr = this._dpr;
@@ -51,8 +51,8 @@ export class Overlay {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); // 이제부터 CSS px 좌표
     if (!tracks || !tracks.length) return;
 
-    // object-fit: cover 와 동일한 매핑 (영상 프레임 → 스테이지)
-    const s = Math.max(cw / frameW, ch / frameH);
+    // 영상 배치(object-fit)와 동일한 매핑 (영상 프레임 → 스테이지)
+    const s = fitMode === 'contain' ? Math.min(cw / frameW, ch / frameH) : Math.max(cw / frameW, ch / frameH);
     const ox = (cw - frameW * s) / 2;
     const oy = (ch - frameH * s) / 2;
 
