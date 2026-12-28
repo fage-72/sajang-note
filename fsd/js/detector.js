@@ -119,6 +119,7 @@ export class Detector {
     this._yoloPending = null;
     this._yoloRunId = 0;
     this._yoloErrorAt = 0;
+    this._yoloFallbackPromise = null;
     this._yoloCanvas = null;
     this._yoloCtx = null;
     this._yoloInput = null;
@@ -315,6 +316,35 @@ export class Detector {
     });
   }
 
+  // WebGPU 세션은 만들어졌는데 실제 추론에서 실패하는 기기(드라이버·어댑터 문제)를 위한 런타임 폴백.
+  _fallbackYoloWasm() {
+    if (this._yoloFallbackPromise) return this._yoloFallbackPromise;
+    this._yoloRunId++;
+    this._yoloBusy = true;
+    this._yoloPending = null;
+    const p = (async () => {
+      const ort = await loadOrtWasm();
+      configureOrt(ort);
+      const session = await this._createYoloSession(ort, 'wasm');
+      this.detectors.accurate = { detector: session, delegate: 'WASM', ort };
+      this.lastStatus.accurate = 'AI 준비 완료';
+      if (this.tier === 'accurate') {
+        this._yoloBusy = false;
+        this._yoloPending = null;
+        this._yoloErrorAt = 0;
+      }
+    })().catch((e) => {
+      console.error('[FSD] YOLO WASM 폴백 실패:', e);
+      this.lastError = e;
+      this._yoloBusy = false;
+      this._yoloErrorAt = performance.now() + 2000;
+    }).finally(() => {
+      this._yoloFallbackPromise = null;
+    });
+    this._yoloFallbackPromise = p;
+    return p;
+  }
+
   _prepareYoloInput(video, W, H) {
     const S = YOLO_SIZE;
     if (!this._yoloCanvas) {
@@ -453,9 +483,16 @@ export class Detector {
       const dets = this._decodeYolo(out, prep);
       if (this.tier === 'accurate' && this.detectors.accurate === entry) this._yoloPending = dets;
     }).catch((e) => {
-      console.warn('[FSD] YOLO 추론 실패(2초 후 재시도):', e);
       this._yoloErrorAt = performance.now() + 2000;
-      if (this.tier === 'accurate' && this.detectors.accurate === entry) this._yoloPending = [];
+      if (this.tier === 'accurate' && this.detectors.accurate === entry) {
+        this._yoloPending = [];
+        if (entry.delegate === 'WebGPU') {
+          console.warn('[FSD] YOLO WebGPU 추론 실패 → WASM 폴백:', e);
+          this._fallbackYoloWasm();
+        } else {
+          console.warn('[FSD] YOLO 추론 실패(2초 후 재시도):', e);
+        }
+      }
     }).finally(() => {
       if (runId === this._yoloRunId) this._yoloBusy = false;
     });
