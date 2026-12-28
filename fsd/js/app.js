@@ -192,7 +192,7 @@ function syncModeUI() {
   return info;
 }
 // ───────────────────────── 모드별 AI 모델 자동 전환 ─────────────────────────
-// 🚗 주행(drive) = EfficientDet-Lite0 (fast, 빠른 반응) · 🐾 돌봄·🏪 매장 = EfficientDet-Lite2 (accurate, 정밀)
+// 🚗 주행(drive) = EfficientDet-Lite0 (fast, 빠른 반응) · 🐾 돌봄·🏪 매장 = YOLO11n ONNX (accurate, 정밀)
 // 티어별 모델은 Detector 안에 캐시되므로 모드를 오갈 때 이미 받은 모델은 재다운로드 없이 즉시 전환된다.
 function switchDetectorForMode(mode) {
   const tier = tierForMode(mode);
@@ -206,7 +206,7 @@ function switchDetectorForMode(mode) {
   if (cached) { if (active) setBadge('ready', 'AI 준비됨'); return; }
   const info = getModeInfo(mode);
   const ti = TIER_INFO[tier] || {};
-  if (!wasLoading) toast(`${info.icon} ${ti.ko || '정밀'} 모델(${ti.model || 'Lite2'}) 준비 중…`, 2200);
+  if (!wasLoading) toast(`${info.icon} ${ti.ko || '정밀'} 모델(${ti.model || 'YOLO11n'}) 준비 중…`, 2200);
   p.then(() => {
     if (!active) return;
     setBadge('ready', 'AI 준비됨');
@@ -582,7 +582,7 @@ function ensureDetector() {
   if (detector.ready) { setBadge('ready', 'AI 준비됨'); return; }
   const firstLoad = !detector.loading[tier];
   setBadge('loading', tier === 'accurate' ? '정밀 모델 준비 중…' : 'AI 로딩 중…');
-  if (firstLoad && tier === 'accurate') toast(`${ti.ko || '정밀'} 모델(${ti.model || 'Lite2'}) 준비 중…`, 2000);
+  if (firstLoad && tier === 'accurate') toast(`${ti.ko || '정밀'} 모델(${ti.model || 'YOLO11n'}) 준비 중…`, 2000);
   detector.load((msg) => setBadge('loading', msg))
     .then(() => {
       if (state.source === 'camera' || state.source === 'file' || state.source === 'remote') {
