@@ -1,9 +1,9 @@
 // 온디바이스 객체 인식 — 모드별 모델 자동 전환(티어 캐시)
 //   · fast     : MediaPipe EfficientDet-Lite0 (float16) — 🚗 주행 (빠른 반응 속도, 기존 그대로)
-//   · accurate : YOLO11n COCO 80종 (ONNX Runtime Web) — 🐾 돌봄 · 🏪 매장 (정확도 우선)
+//   · accurate : YOLO11s COCO 80종 (ONNX Runtime Web) — 🐾 돌봄 · 🏪 매장 (정확도 우선)
 // 티어별 인스턴스를 캐시해 두므로, 모드를 오갈 때 이미 받은 모델은
-// 다시 다운로드하지 않고 즉시 전환된다. (처음 정밀 모델로 갈 때만 YOLO11n을 내려받는다)
-// 모델 파일은 같은 출처(./models/yolo11n.onnx)에 두어 CORS/404 위험을 없앴다.
+// 다시 다운로드하지 않고 즉시 전환된다. (처음 정밀 모델로 갈 때만 YOLO11s를 내려받는다)
+// 모델 파일은 같은 출처(./models/yolo11s.onnx, 약 36MB)에 두어 CORS/404 위험을 없앴다.
 // ONNX Runtime Web은 CDN에서 동적 로드하며, WebGPU 가능(하드웨어 GPU)하면 WebGPU→WASM,
 // 그 외(모바일·헤드리스·소프트웨어 렌더링)는 WASM을 사용한다.
 import { COCO_MAP } from './config.js';
@@ -17,7 +17,7 @@ const ORT_DIST_URL = `https://cdn.jsdelivr.net/npm/onnxruntime-web@${ORT_VERSION
 const ORT_WASM_ESM_URL = `${ORT_DIST_URL}ort.wasm.bundle.min.mjs`;
 const ORT_ALL_ESM_URL = `${ORT_DIST_URL}ort.all.bundle.min.mjs`;
 
-const YOLO_MODEL_URL = new URL('../models/yolo11n.onnx', import.meta.url).href;
+const YOLO_MODEL_URL = new URL('../models/yolo11s.onnx', import.meta.url).href;
 const YOLO_SIZE = 640;
 const YOLO_CONF = 0.30;
 const YOLO_IOU = 0.45;
@@ -27,11 +27,11 @@ export const MODEL_URLS = {
   fast: 'https://storage.googleapis.com/mediapipe-models/object_detector/efficientdet_lite0/float16/latest/efficientdet_lite0.tflite',
   accurate: YOLO_MODEL_URL,
 };
-// 모드 → 모델 티어 (주행은 Lite0 고속, 돌봄·매장은 YOLO11n 정밀)
+// 모드 → 모델 티어 (주행은 Lite0 고속, 돌봄·매장은 YOLO11s 정밀)
 export const MODE_TIER = { drive: 'fast', care: 'accurate', store: 'accurate' };
 export const TIER_INFO = {
   fast: { model: 'EfficientDet-Lite0', ko: '고속' },
-  accurate: { model: 'YOLO11n', ko: '정밀' },
+  accurate: { model: 'YOLO11s', ko: '정밀' },
 };
 export function tierForMode(mode) { return MODE_TIER[mode] || 'fast'; }
 
@@ -263,9 +263,9 @@ export class Detector {
     return entry.detector;
   }
 
-  // ── accurate: YOLO11n ONNX (돌봄·매장 모드) ──
+  // ── accurate: YOLO11s ONNX (돌봄·매장 모드) ──
   async _loadYoloTier(tier, setStatus) {
-    setStatus('정밀 모델(YOLO11n) 준비 중…');
+    setStatus('정밀 모델(YOLO11s) 준비 중…');
 
     // 하드웨어 WebGPU가 실제로 어댑터를 주는 환경에서만 WebGPU를 먼저 시도한다.
     // 헤드리스(Chrome headless/SwiftShader), 모바일 WebGPU 미지원 환경은 바로 WASM.
@@ -276,7 +276,7 @@ export class Detector {
       }
     } catch (e) { preferGpu = false; }
 
-    setStatus(preferGpu ? 'YOLO11n WebGPU 준비 중…' : 'YOLO11n WASM 준비 중…');
+    setStatus(preferGpu ? 'YOLO11s WebGPU 준비 중…' : 'YOLO11s WASM 준비 중…');
     let ort = preferGpu ? await loadOrtAll() : await loadOrtWasm();
     configureOrt(ort);
 
@@ -292,7 +292,7 @@ export class Detector {
     }
     if (!session) {
       if (preferGpu) {
-        setStatus('YOLO11n WASM 폴백 준비 중…');
+        setStatus('YOLO11s WASM 폴백 준비 중…');
         ort = await loadOrtWasm();
         configureOrt(ort);
       }
@@ -379,7 +379,7 @@ export class Detector {
   _decodeYolo(output, prep) {
     const data = output.data;
     const dims = output.dims || [];
-    // 공식 YOLO11n export: [1, 84, N] (4 bbox + 80 class). 전치 형태 [1, N, 84]도 방어적으로 지원.
+    // 공식 YOLO11s export: [1, 84, N] (4 bbox + 80 class). 전치 형태 [1, N, 84]도 방어적으로 지원.
     let attrs = 0, n = 0, transposed = false;
     if (dims.length === 3 && dims[1] === 4 + YOLO_CLASSES.length) {
       attrs = dims[1]; n = dims[2];
