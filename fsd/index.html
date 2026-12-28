@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#04070c">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="robots" content="noindex, nofollow">
+<title>FSD View — 주행 시각화</title>
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+<link rel="stylesheet" href="./css/style.css">
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
+</script>
+</head>
+<body>
+<div id="app" class="view-scene src-none">
+
+  <!-- 테슬라 FSD 스타일 전방 3D 화면 -->
+  <canvas id="scene" aria-label="전방 3D 주행 시각화"></canvas>
+
+  <!-- 실제 카메라 영상 / 영상 파일 / 데모 캔버스 + 인식 박스 오버레이 -->
+  <div id="cameraStage" class="stage">
+    <video id="video" playsinline muted autoplay></video>
+    <canvas id="demoCanvas"></canvas>
+    <canvas id="overlay"></canvas>
+    <div id="pipTag"><span class="dot"></span><span id="pipTagText">실제 영상</span></div>
+  </div>
+
+  <!-- 상단 미니 상태바 -->
+  <header id="statusbar">
+    <div class="stat" title="초당 프레임"><b id="statFps">--</b><small>FPS</small></div>
+    <div class="stat" title="인식된 차량 수"><span class="ico">🚗</span><b id="statVehicles">0</b><small>차량</small></div>
+    <div class="stat" title="인식된 보행자 수"><span class="ico">🚶</span><b id="statPersons">0</b><small>보행자</small></div>
+    <div class="stat" title="가장 가까운 물체까지 추정 거리"><b id="statNearest">—</b><small>최근접</small></div>
+    <div id="aiBadge" class="badge"><span class="dot"></span><span id="aiBadgeText">AI 대기</span></div>
+    <div class="grow"></div>
+    <button id="btnWake" class="icon-btn" type="button" title="화면 꺼짐 방지 (Wake Lock)" aria-label="화면 꺼짐 방지">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10 5.5h4"/><circle cx="12" cy="12" r="2.6"/><path d="M12 17.5h.01"/></svg>
+    </button>
+    <button id="btnFull" class="icon-btn" type="button" title="전체화면 (F)" aria-label="전체화면">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+    </button>
+  </header>
+
+  <!-- 하단 컨트롤 -->
+  <footer id="bottombar">
+    <div class="group source-group" role="group" aria-label="입력 소스">
+      <button class="chip" data-source="camera" type="button" title="폰 후방 카메라">📷 <span>후방 카메라</span></button>
+      <button class="chip" data-source="file" type="button" title="PC의 주행·블랙박스 영상 파일">🎞️ <span>영상 파일</span></button>
+      <button class="chip" data-source="demo" type="button" title="가상 도로 데모">🛣️ <span>가상 데모</span></button>
+    </div>
+
+    <button id="btnView" class="view-btn" type="button" title="화면 전환 (V)">
+      <span id="btnViewIcon" class="v-icon">◈</span>
+      <span id="btnViewLabel">3D 화면</span>
+      <span class="v-next" id="btnViewNext">→ 실제 영상</span>
+    </button>
+
+    <div class="group right-group">
+      <button id="btnPlay" class="chip ghost" type="button" title="재생/일시정지 (Space)" hidden>⏸ <span>일시정지</span></button>
+      <button id="btnPick" class="chip ghost" type="button" title="다른 영상 파일 선택" hidden>📂 <span>파일 변경</span></button>
+    </div>
+  </footer>
+
+  <!-- 시작 화면 -->
+  <section id="startScreen">
+    <div class="start-card">
+      <div class="logo-row">
+        <img src="./icons/icon-192.png" alt="" width="56" height="56">
+        <div>
+          <h1>FSD<span>VIEW</span></h1>
+          <p class="sub">후방 카메라 · 영상 파일을 실시간 인식해 전방 3D 주행 화면으로</p>
+        </div>
+      </div>
+      <ul class="feats">
+        <li><i>1</i>차량·보행자 실시간 인식 <em>(온디바이스 AI)</em></li>
+        <li><i>2</i>인식한 물체를 테슬라 FSD 스타일 전방 3D로 배치</li>
+        <li><i>3</i><b>3D 화면 ↔ 실제 영상 ↔ 분할(PIP)</b> 원터치 전환</li>
+      </ul>
+      <div class="start-actions">
+        <button id="startFile" class="start-btn primary" type="button">
+          <span class="big">🎞️ 영상 파일로 테스트</span>
+          <small>PC 모니터에서 주행·블랙박스 영상(MP4·WebM·MOV)을 골라 바로 인식</small>
+        </button>
+        <button id="startDemo" class="start-btn" type="button">
+          <span class="big">🛣️ 가상 데모 주행</span>
+          <small>가상 도로를 달리며 인식·3D 매핑을 바로 체험</small>
+        </button>
+        <button id="startCamera" class="start-btn" type="button">
+          <span class="big">📷 후방 카메라 시작</span>
+          <small>폰·노트북 카메라로 실제 도로를 비춰 인식 (HTTPS 필요)</small>
+        </button>
+      </div>
+      <p class="sample-line">영상 파일이 없다면? <a href="./sample/sample-drive.mp4" download="sample-drive.mp4">🎬 샘플 주행 영상 내려받기 (2MB)</a> → <b>🎞️ 영상 파일로 테스트</b>에서 열어 보세요.<br><span class="credit">샘플 영상 사진 출처: Wikimedia Commons “Jerusalem street traffic.jpg” (CC BY-SA 4.0)</span></p>
+      <p class="hint">영상 파일은 이 화면 어디에든 <b>끌어다 놓아도</b> 시작돼요 · 키보드 <kbd>1</kbd> 3D <kbd>2</kbd> 영상 <kbd>3</kbd> 분할 <kbd>F</kbd> 전체화면</p>
+    </div>
+  </section>
+
+  <!-- 드래그 앤 드롭 오버레이 -->
+  <div id="dropVeil"><div class="drop-box"><span>🎞️</span><b>영상 파일을 여기에 놓으세요</b><small>MP4 · WebM · MOV — 바로 객체 인식 + 3D 변환</small></div></div>
+
+  <div id="toast" role="status"></div>
+  <input id="fileInput" type="file" accept="video/*,.mp4,.webm,.mov,.m4v" hidden>
+</div>
+<script type="module" src="./js/app.js"></script>
+</body>
+</html>

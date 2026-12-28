@@ -1,0 +1,20 @@
+{
+  "name": "FSD View — 주행 시각화",
+  "short_name": "FSD View",
+  "description": "후방 카메라·주행 영상에서 차량과 보행자를 실시간 인식해 테슬라 FSD 스타일 전방 3D 주행 화면으로 보여주는 웹 앱",
+  "lang": "ko",
+  "start_url": "./",
+  "scope": "./",
+  "id": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#04070c",
+  "theme_color": "#04070c",
+  "categories": ["utilities", "navigation"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
