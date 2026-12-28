@@ -1,11 +1,12 @@
 // 온디바이스 객체 인식 — 모드별 모델 자동 전환(티어 캐시)
 //   · fast     : MediaPipe EfficientDet-Lite0 (float16) — 🚗 주행 (빠른 반응 속도, 기존 그대로)
-//   · accurate : YOLO11s COCO 80종 (ONNX Runtime Web) — 🐾 돌봄 · 🏪 매장 (정확도 우선)
+//   · accurate : YOLO11n COCO 80종 (ONNX Runtime Web) — 🐾 돌봄 · 🏪 매장 (정확도 우선)
 // 티어별 인스턴스를 캐시해 두므로, 모드를 오갈 때 이미 받은 모델은
-// 다시 다운로드하지 않고 즉시 전환된다. (처음 정밀 모델로 갈 때만 YOLO11s를 내려받는다)
-// 모델 파일은 같은 출처(./models/yolo11s.onnx, 약 36MB)에 두어 CORS/404 위험을 없앴다.
-// ONNX Runtime Web은 CDN에서 동적 로드하며, WebGPU 가능(하드웨어 GPU)하면 WebGPU→WASM,
-// 그 외(모바일·헤드리스·소프트웨어 렌더링)는 WASM을 사용한다.
+// 다시 다운로드하지 않고 즉시 전환된다. (처음 정밀 모델로 갈 때만 YOLO11n을 내려받는다)
+// 모델 파일은 같은 출처(./models/yolo11n.onnx, 약 10.4MB)에 두어 CORS/404 위험을 없앴다.
+// ONNX Runtime Web은 CDN에서 동적 로드하며, 데스크톱 하드웨어 GPU에서만 WebGPU를 먼저 쓰고
+// (불안정하면 WASM 폴백), 모바일(Android/iPad/iPhone)·헤드리스·소프트웨어 렌더링은 처음부터 WASM을 쓴다.
+// 모바일 WASM 추론은 다음 추론 전에 최소 쿨다운(140ms)을 두어 카메라 렌더링·터치·화면 캡처가 끊기지 않게 한다.
 import { COCO_MAP } from './config.js';
 
 const TASKS_VERSION = '0.10.14';
@@ -17,21 +18,29 @@ const ORT_DIST_URL = `https://cdn.jsdelivr.net/npm/onnxruntime-web@${ORT_VERSION
 const ORT_WASM_ESM_URL = `${ORT_DIST_URL}ort.wasm.bundle.min.mjs`;
 const ORT_ALL_ESM_URL = `${ORT_DIST_URL}ort.all.bundle.min.mjs`;
 
-const YOLO_MODEL_URL = new URL('../models/yolo11s.onnx', import.meta.url).href;
+const YOLO_MODEL_URL = new URL('../models/yolo11n.onnx', import.meta.url).href;
 const YOLO_SIZE = 640;
 const YOLO_CONF = 0.30;
 const YOLO_IOU = 0.45;
 const YOLO_MAX = 25;
 
+// 모바일 여부 (Android·iPhone·iPad — iPadOS는 Macintosh UA + 터치로 판별)
+const IS_MOBILE = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '')
+  || (/Macintosh/i.test(navigator.userAgent || '') && (navigator.maxTouchPoints || 0) > 1);
+// WASM 추론이 끝난 뒤 다음 추론을 시작하기 전 최소 쿨다운(ms).
+// 큰 모델 추론을 연달아 돌리면 UI 스레드가 굳어 렌더링·터치·화면 캡처가 밀리므로
+// 모바일은 140ms, 데스크톱 WASM은 40ms의 틈을 둔다(WebGPU는 0).
+const YOLO_WASM_COOLDOWN_MS = IS_MOBILE ? 140 : 40;
+
 export const MODEL_URLS = {
   fast: 'https://storage.googleapis.com/mediapipe-models/object_detector/efficientdet_lite0/float16/latest/efficientdet_lite0.tflite',
   accurate: YOLO_MODEL_URL,
 };
-// 모드 → 모델 티어 (주행은 Lite0 고속, 돌봄·매장은 YOLO11s 정밀)
+// 모드 → 모델 티어 (주행은 Lite0 고속, 돌봄·매장은 YOLO11n 정밀)
 export const MODE_TIER = { drive: 'fast', care: 'accurate', store: 'accurate' };
 export const TIER_INFO = {
   fast: { model: 'EfficientDet-Lite0', ko: '고속' },
-  accurate: { model: 'YOLO11s', ko: '정밀' },
+  accurate: { model: 'YOLO11n', ko: '정밀' },
 };
 export function tierForMode(mode) { return MODE_TIER[mode] || 'fast'; }
 
@@ -119,6 +128,7 @@ export class Detector {
     this._yoloPending = null;
     this._yoloRunId = 0;
     this._yoloErrorAt = 0;
+    this._yoloNextAt = 0;   // WASM 쿨다운 — 이 시각 전에는 다음 추론을 시작하지 않는다
     this._yoloFallbackPromise = null;
     this._yoloCanvas = null;
     this._yoloCtx = null;
@@ -183,6 +193,7 @@ export class Detector {
       this._yoloRunId++;
       this._yoloBusy = false;
       this._yoloPending = null;
+      this._yoloNextAt = 0;
     }
     if (onStatus) {
       this.statusCb[t] = onStatus;
@@ -263,20 +274,23 @@ export class Detector {
     return entry.detector;
   }
 
-  // ── accurate: YOLO11s ONNX (돌봄·매장 모드) ──
+  // ── accurate: YOLO11n ONNX (돌봄·매장 모드) ──
   async _loadYoloTier(tier, setStatus) {
-    setStatus('정밀 모델(YOLO11s) 준비 중…');
+    setStatus('정밀 모델(YOLO11n) 준비 중…');
 
-    // 하드웨어 WebGPU가 실제로 어댑터를 주는 환경에서만 WebGPU를 먼저 시도한다.
-    // 헤드리스(Chrome headless/SwiftShader), 모바일 WebGPU 미지원 환경은 바로 WASM.
+    // 하드웨어 WebGPU가 실제로 어댑터를 주는 데스크톱에서만 WebGPU를 먼저 시도한다.
+    // 모바일은 WebGPU 드라이버 불안정·메모리 점유를 피해 처음부터 WASM을 쓴다.
+    // 헤드리스(Chrome headless/SwiftShader)도 바로 WASM.
     let preferGpu = false;
-    try {
-      if (!this._prefersCpu() && navigator.gpu && navigator.gpu.requestAdapter) {
-        preferGpu = !!(await navigator.gpu.requestAdapter());
-      }
-    } catch (e) { preferGpu = false; }
+    if (!IS_MOBILE) {
+      try {
+        if (!this._prefersCpu() && navigator.gpu && navigator.gpu.requestAdapter) {
+          preferGpu = !!(await navigator.gpu.requestAdapter());
+        }
+      } catch (e) { preferGpu = false; }
+    }
 
-    setStatus(preferGpu ? 'YOLO11s WebGPU 준비 중…' : 'YOLO11s WASM 준비 중…');
+    setStatus(preferGpu ? 'YOLO11n WebGPU 준비 중…' : 'YOLO11n WASM 준비 중…');
     let ort = preferGpu ? await loadOrtAll() : await loadOrtWasm();
     configureOrt(ort);
 
@@ -292,7 +306,7 @@ export class Detector {
     }
     if (!session) {
       if (preferGpu) {
-        setStatus('YOLO11s WASM 폴백 준비 중…');
+        setStatus('YOLO11n WASM 폴백 준비 중…');
         ort = await loadOrtWasm();
         configureOrt(ort);
       }
@@ -305,6 +319,7 @@ export class Detector {
     this.lastError = null;
     this._yoloBusy = false;
     this._yoloPending = null;
+    this._yoloNextAt = 0;
     setStatus('AI 준비 완료');
     return session;
   }
@@ -332,6 +347,7 @@ export class Detector {
         this._yoloBusy = false;
         this._yoloPending = null;
         this._yoloErrorAt = 0;
+        this._yoloNextAt = 0;
       }
     })().catch((e) => {
       console.error('[FSD] YOLO WASM 폴백 실패:', e);
@@ -379,7 +395,7 @@ export class Detector {
   _decodeYolo(output, prep) {
     const data = output.data;
     const dims = output.dims || [];
-    // 공식 YOLO11s export: [1, 84, N] (4 bbox + 80 class). 전치 형태 [1, N, 84]도 방어적으로 지원.
+    // 공식 YOLO11n export: [1, 84, N] (4 bbox + 80 class). 전치 형태 [1, N, 84]도 방어적으로 지원.
     let attrs = 0, n = 0, transposed = false;
     if (dims.length === 3 && dims[1] === 4 + YOLO_CLASSES.length) {
       attrs = dims[1]; n = dims[2];
@@ -442,7 +458,8 @@ export class Detector {
     if (!W || !H) return null;
 
     const now = performance.now();
-    if (!this._yoloBusy && !this._yoloPending && now >= this._yoloErrorAt) {
+    // 쿨다운 중에는 새 추론을 시작하지 않고 직전 검출 결과를 유지한다(UI 스레드에 렌더·터치·캡처 틈을 준다).
+    if (!this._yoloBusy && !this._yoloPending && now >= this._yoloErrorAt && now >= this._yoloNextAt) {
       this._startYolo(video, entry, W, H);
     }
     if (this._yoloPending !== null) {
@@ -494,6 +511,8 @@ export class Detector {
         }
       }
     }).finally(() => {
+      // WASM 추론 뒤에는 최소 쿨다운을 두어 다음 추론이 곧바로 이어 돌지 않게 한다.
+      if (entry.delegate === 'WASM') this._yoloNextAt = performance.now() + YOLO_WASM_COOLDOWN_MS;
       if (runId === this._yoloRunId) this._yoloBusy = false;
     });
   }

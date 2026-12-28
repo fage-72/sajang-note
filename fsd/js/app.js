@@ -192,7 +192,7 @@ function syncModeUI() {
   return info;
 }
 // ───────────────────────── 모드별 AI 모델 자동 전환 ─────────────────────────
-// 🚗 주행(drive) = EfficientDet-Lite0 (fast, 빠른 반응) · 🐾 돌봄·🏪 매장 = YOLO11s ONNX (accurate, 정밀)
+// 🚗 주행(drive) = EfficientDet-Lite0 (fast, 빠른 반응) · 🐾 돌봄·🏪 매장 = YOLO11n ONNX (accurate, 정밀)
 // 티어별 모델은 Detector 안에 캐시되므로 모드를 오갈 때 이미 받은 모델은 재다운로드 없이 즉시 전환된다.
 function switchDetectorForMode(mode) {
   const tier = tierForMode(mode);
@@ -206,7 +206,7 @@ function switchDetectorForMode(mode) {
   if (cached) { if (active) setBadge('ready', 'AI 준비됨'); return; }
   const info = getModeInfo(mode);
   const ti = TIER_INFO[tier] || {};
-  if (!wasLoading) toast(`${info.icon} ${ti.ko || '정밀'} 모델(${ti.model || 'YOLO11s'}) 준비 중…`, 2200);
+  if (!wasLoading) toast(`${info.icon} ${ti.ko || '정밀'} 모델(${ti.model || 'YOLO11n'}) 준비 중…`, 2200);
   p.then(() => {
     if (!active) return;
     setBadge('ready', 'AI 준비됨');
@@ -229,6 +229,7 @@ function applyMode(id, { silent = false } = {}) {
   overlay.clear();
   lastTracks = [];
   if (el.video) el.video._lastDets = null;
+  if (el.sendVideo) el.sendVideo._lastRemoteDets = null;
   remoteTracks = [];
   remoteTracksAt = 0;
   alarm.reset();
@@ -582,7 +583,7 @@ function ensureDetector() {
   if (detector.ready) { setBadge('ready', 'AI 준비됨'); return; }
   const firstLoad = !detector.loading[tier];
   setBadge('loading', tier === 'accurate' ? '정밀 모델 준비 중…' : 'AI 로딩 중…');
-  if (firstLoad && tier === 'accurate') toast(`${ti.ko || '정밀'} 모델(${ti.model || 'YOLO11s'}) 준비 중…`, 2000);
+  if (firstLoad && tier === 'accurate') toast(`${ti.ko || '정밀'} 모델(${ti.model || 'YOLO11n'}) 준비 중…`, 2000);
   detector.load((msg) => setBadge('loading', msg))
     .then(() => {
       if (state.source === 'camera' || state.source === 'file' || state.source === 'remote') {
@@ -1494,6 +1495,7 @@ function startCoordSender() {
   if (!coordTracker) coordTracker = new Tracker();
   coordDetector.selectTier(tierForMode(getMode())); // 현재 모드의 모델 티어로 좌표 인식
   coordTracker.reset();
+  if (el.sendVideo) el.sendVideo._lastRemoteDets = null;
   el.sendHint.textContent = 'AI 준비 중… (좌표만 전송 · 영상 미전송)';
   coordDetector.load((msg) => { if (sender) el.sendHint.textContent = msg + ' (좌표만 전송)'; })
     .then(() => { if (sender) el.sendHint.textContent = '좌표만 전송 중 — PC에서 3D 화면으로 표시됩니다'; })
@@ -1509,8 +1511,11 @@ function startCoordSender() {
       const now = performance.now();
       const ts = Math.max(now, tsCounter + 1);
       tsCounter = ts;
-      const dets = coordDetector.detect(v, ts) || [];
-      const tracks = coordTracker.update(dets, v.videoWidth / v.videoHeight, now, true);
+      const d = coordDetector.detect(v, ts);
+      // YOLO 비동기 추론 중에는 null이 돌아온다 → 빈 배열로 덮어쓰지 말고 직전 검출을 유지(PC 박스가 깜빡 사라지지 않게)
+      if (d) v._lastRemoteDets = d;
+      const dets = v._lastRemoteDets || [];
+      const tracks = coordTracker.update(dets, v.videoWidth / v.videoHeight, now, !!d);
       sender.sendTracks(tracks.map((t) => ({
         id: t.id, label: t.label, score: Math.round((t.score || 0) * 100) / 100,
         box: { x: r4(t.box.x), y: r4(t.box.y), w: r4(t.box.w), h: r4(t.box.h) },
