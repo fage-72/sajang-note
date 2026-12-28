@@ -146,19 +146,10 @@
         <img src="./icons/icon-192.png" alt="" width="56" height="56">
         <div>
           <h1>FSD<span>VIEW</span></h1>
-          <p class="sub">후방 카메라 · 영상 파일을 실시간 인식해 전방 3D 주행 화면으로</p>
+          <p class="sub">후방 카메라 · 영상 파일 → 3D 주행 화면</p>
         </div>
       </div>
-      <ul class="feats">
-        <li><i>1</i>차량·보행자 실시간 인식 <em>(온디바이스 AI)</em></li>
-        <li><i>2</i>인식한 물체를 테슬라 FSD 스타일 전방 3D로 배치</li>
-        <li><i>3</i><b>3D 화면 ↔ 실제 영상 ↔ 분할(PIP)</b> 원터치 전환</li>
-        <li><i>4</i>설정 거리 안에 사물이 들어오면 <b>경고음 · ⚠️ 근접 배지</b> <em>(후방 센서식, 카메라·영상·데모·무선 공통)</em></li>
-        <li><i>5</i><span><b>PC 실시간 녹화</b>(3D·실제 영상, 폴더 자동 분할 저장) + <b>중복 제외 카운트·이동거리</b> <em>(녹화 결과 리포트)</em></span></li>
-        <li><i>6</i><span><b>상황별 인식 모드</b> 🚗 주행 · 🐾 돌봄·반려견 · 🏪 매장·출입 <em>(모드에 맞는 사물만 인식·표시·경고·집계)</em></span></li>
-      </ul>
       <div class="start-modes" role="group" aria-label="상황별 인식 모드">
-        <span class="start-modes-label">인식 모드</span>
         <button class="start-mode-chip active" type="button" data-mode="drive" aria-pressed="true">🚗 주행</button>
         <button class="start-mode-chip" type="button" data-mode="care" aria-pressed="false">🐾 돌봄·반려견</button>
         <button class="start-mode-chip" type="button" data-mode="store" aria-pressed="false">🏪 매장·출입</button>
@@ -166,30 +157,23 @@
       <div class="start-link">
         <button id="startReceive" class="start-btn link" type="button">
           <span class="big">🖥️ PC 모니터로 받기</span>
-          <small>폰 카메라 영상을 무선으로 받아 이 PC의 GPU로 3D 시각화 · 4자리 코드 + QR</small>
         </button>
         <button id="startSend" class="start-btn link" type="button">
           <span class="big">📱 폰 카메라로 쏘기</span>
-          <small>이 폰의 후방 카메라를 PC 모니터로 실시간 전송 (4자리 코드 입력)</small>
         </button>
       </div>
       <div class="or-line"><span>또는 이 기기에서 바로</span></div>
       <div class="start-actions">
         <button id="startFile" class="start-btn primary" type="button">
           <span class="big">🎞️ 영상 파일로 테스트</span>
-          <small>PC 모니터에서 주행·블랙박스 영상(MP4·WebM·MOV)을 골라 바로 인식</small>
         </button>
         <button id="startDemo" class="start-btn" type="button">
           <span class="big">🛣️ 가상 데모 주행</span>
-          <small>가상 도로를 달리며 인식·3D 매핑을 바로 체험</small>
         </button>
         <button id="startCamera" class="start-btn" type="button">
           <span class="big">📷 후방 카메라 시작</span>
-          <small>이 기기의 카메라로 직접 도로를 비춰 인식 (HTTPS 필요)</small>
         </button>
       </div>
-      <p class="sample-line">영상 파일이 없다면? <a href="./sample/sample-drive.mp4" download="sample-drive.mp4">🎬 샘플 주행 영상 내려받기 (2MB)</a> → <b>🎞️ 영상 파일로 테스트</b>에서 열어 보세요.<br><span class="credit">샘플 영상 사진 출처: Wikimedia Commons “Jerusalem street traffic.jpg” (CC BY-SA 4.0)</span></p>
-      <p class="hint">영상 파일은 이 화면 어디에든 <b>끌어다 놓아도</b> 시작돼요 · 키보드 <kbd>1</kbd> 3D <kbd>2</kbd> 영상 <kbd>3</kbd> 분할 <kbd>F</kbd> 전체화면</p>
     </div>
   </section>
 
