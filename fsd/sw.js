@@ -1,8 +1,7 @@
-// FSD View 서비스 워커 — 앱 셸 오프라인 캐시 + CDN(Three.js·MediaPipe·ONNX Runtime·PeerJS) 런타임 캐시
+// FSD View 서비스 워커 — 앱 셸 오프라인 캐시 + CDN(Three.js·MediaPipe·PeerJS) 런타임 캐시
 // 사이트 내 다른 앱과 섞이지 않도록 캐시 이름을 fsd-view 전용으로 둔다.
-// YOLO 모델(./models/yolo11n.onnx, 약 10.4MB)은 설치 시가 아니라 🐾 돌봄/🏪 매장 모드를 처음 쓸 때
-// 같은 출처 런타임 캐시에 저장된다(주행 모드 사용자는 내려받지 않음).
-const SHELL_CACHE = 'fsd-view-shell-v14';
+// 인식 모델은 모든 모드 공통 EfficientDet-Lite0(CDN 저장소) 하나만 쓴다.
+const SHELL_CACHE = 'fsd-view-shell-v15';
 const CDN_CACHE = 'fsd-view-cdn-v2';
 
 const SHELL = [

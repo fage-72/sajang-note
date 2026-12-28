@@ -19,7 +19,7 @@
 | 중복 제외 카운트 | 녹화 중 `UniqueCounter`(`js/count.js`)가 녹화 시작 시점에 카운트 Set 을 초기화하고, `track.id` 기준으로 한 번만 집계. 최소 유지 조건(3회 관측 또는 0.4초 이상 안정 추적, 1프레임 오탐 차단)을 통과한 트랙만 셈. 상단 HUD `⏺ 00:12 · 🧑 보행자 N명 · 🚗 차량 N대 · 📍 340 m`(모드별 묶음 + GPS 누적 이동거리) 실시간 표시, 중지 시 **녹화 완료 결과 패널**에 녹화 시간·대상·인식 모드·총 이동거리·저장 파일·묶음별 합계·세부 클래스 내역을 표시하고 JSON/텍스트 리포트 저장(`-report.json/.txt`) |
 | 이동거리 (GPS) | 녹화 시작~종료 사이 GPS 위치(`latitude`·`longitude`·`accuracy`)로 **누적 이동거리**를 Haversine(`js/geotrip.js` `TripMeter`)으로 계산해 HUD·결과 패널·리포트에 `340 m` / `1.42 km` 로 표시(실내·GPS 미수신 시 `0 m`). GPS 튐 방지: `accuracy <= 50m` 인 측정만, 직전 채택 지점에서 `5m 이상` 이동했을 때만 누적·갱신. 무선 연결에서는 폰이 GPS 좌표(`pos`·ping·speed·tracks 메시지)를 PC로 보내고 PC가 같은 규칙으로 누적 |
 | 무선 연결 | PC 「🖥️ PC 모니터로 받기」= 4자리 연결 코드(`fsd-view-3842`) + QR 표시 후 폰 스트림 대기. **PC 코드 고정 저장**(`localStorage fsd.remote.hostCode.v1`) — 다음에도 같은 코드로 대기하고, 충돌(`unavailable-id`) 때만 새 코드 발급(또는 `🔄 새 코드` 버튼) · 폰 「📱 폰 카메라로 쏘기」= 연결에 성공한 PC 코드를 기억(`fsd.remote.lastTarget.v1`)해 다음에 자동 입력 → `연결하기` 한 번으로 연결. **`📷 영상도 함께 전송` 토글**(기본 ON) — 켜면 `peer.call(pcId, cameraStream)`으로 실 영상 전송(PC에서 실제 영상 보기·녹화·인식), 끄면 영상 없이 폰이 직접 인식한 트랙 좌표(보정된 거리·track.id·obs·age·속도)만 제어 DataChannel 로 전송하는 **3D 전용(좌표만 수신)** 모드(PC는 3D 캔버스만 녹화 가능, 수신측 모드 필터 적용). 폰에서 일시정지·연결 끊기·지연시간(ms)·GPS 속도 표시 |
-| 객체 인식 | **모드별 모델 자동 전환**: `🚗 주행` = MediaPipe Tasks Vision `ObjectDetector` + EfficientDet-Lite0 float16(fast·빠른 반응, GPU→CPU 폴백), `🐾 돌봄`·`🏪 매장` = **YOLO11n COCO 80종 ONNX** (accurate·정밀, `./models/yolo11n.onnx` 약 10.4MB 로컬 서빙 + ONNX Runtime Web 1.22.0 CDN 동적 로드). **모바일(Android·iPhone·iPad)은 WebGPU 드라이버 불안정·메모리 점유를 피해 처음부터 WASM으로 동작**하고, 데스크톱은 하드웨어 WebGPU 가능 시 WebGPU→WASM 폴백·헤드리스/소프트웨어 렌더링은 WASM. WASM 추론이 끝나면 다음 추론 전 최소 쿨다운(모바일 140ms·데스크톱 WASM 40ms)을 두어 렌더링·터치·화면 캡처가 끊기지 않게 하고, 쿨다운 중에는 직전 검출 결과를 유지한다. 티어별 인스턴스를 `js/detector.js`에 캐시해 모드를 오갈 때는 재다운로드 없이 즉시 전환하며, 처음 정밀 모델로 갈 때만 `정밀 모델(YOLO11n) 준비 중…` 표시. YOLO는 640×640 letterbox → RGB CHW Float32 → `[1,84,N]` 디코딩 + 클래스별 신뢰도 필터 + 클래스별 NMS 후 좌표를 원본 프레임 기준으로 역변환. COCO 라벨 18종 매핑: 주행(차량 5종·사람·신호등·정지 표지), 돌봄(사람·강아지·고양이·침대·소파·의자), 매장(사람·백팩·핸드백·캐리어·휴대폰·노트북) — 현재 모드 대상만 트래킹 |
+| 객체 인식 | **전 모드 공통 단일 모델**: MediaPipe Tasks Vision `ObjectDetector` + **EfficientDet-Lite0 float16**(약 3.3MB, CDN 동적 로드, GPU delegate 우선 → 실패 시 CPU 폴백, 소프트웨어 렌더링 환경은 CPU 우선). `🚗 주행`·`🐾 돌봄`·`🏪 매장` 모두 같은 모델 하나를 쓰므로 모드를 바꿔도 추가 다운로드·모델 전환이 없다(즉시 반영). COCO 라벨 18종 매핑: 주행(차량 5종·사람·신호등·정지 표지), 돌봄(사람·강아지·고양이·침대·소파·의자), 매장(사람·백팩·핸드백·캐리어·휴대폰·노트북) — 현재 모드 대상만 트래킹 |
 | 거리·위치 추정 | 박스 높이(h)와 클래스별 실제 높이로 전방 거리(m), 박스 중심(x)으로 좌우 위치(m) 계산 (핀홀 모델, `js/config.js`의 `CALIB`로 보정 + 기본 -1.5m 거리 보정) |
 | 트래킹 | IoU+중심거리 그리디 매칭, EMA 스무딩, 450ms 유실 유지(`js/tracker.js`). 새 검출 프레임에서만 `obs`(관측 횟수) 증가 · **라벨 안정화(깜빡임 방지)**: dog↔cat(반려동물)·car↔truck↔bus↔motorcycle(차량군)은 위치(IoU·중심거리)가 충분히 가까우면 순간적으로 라벨이 바뀌어도 같은 트랙으로 매칭하고, 트랙마다 최근 10관측 프레임의 라벨별 누적 점수·관측 횟수·평균 신뢰도로 표시 라벨(`label`/`rawLabel`)을 고정한다. 도전 라벨이 (4회 이상 관측 + 누적 점수 1.7배·평균 신뢰도 1.15배 이상, 또는 누적 점수 3배 이상 압도적 다수)이거나 (3회 연속 관측 + 누적 점수·평균 신뢰도 우세)일 때만 라벨이 바뀐다(히스테리시스). 48%↔51%처럼 근소하게 번갈아 떠는 동안에는 바뀌지 않는다. 신뢰도(%)는 표시 라벨의 최근 관측 평균으로 계산 |
 | 3D 화면 | Three.js: 내 차(Ego) + 레이더/시야 콘 + 차선 가이드(`js/lane.js`, 모듈화) + 클래스별 3D 모델(승용차/트럭/버스/오토바이/자전거/보행자) + 거리 라벨 |
@@ -43,7 +43,7 @@ fsd-view/
 │   ├── count.js        # 녹화 중 중복 제외 누적 카운터(track.id, 최소 유지 조건, 모드별 묶음 합계)
 │   ├── recorder.js     # PC 실시간 녹화(MediaRecorder .webm), 폴더 자동 분할 저장(File System Access), 폴백 다운로드
 │   ├── geotrip.js      # 녹화 중 GPS 누적 이동거리(Haversine, accuracy 50m·최소 5m 필터, m/km 표기)
-│   ├── detector.js     # 모드별 감지기: 주행 MediaPipe EfficientDet-Lite0 / 돌봄·매장 YOLO11n ONNX(ORT Web, 모바일 WASM+쿨다운, 데스크톱 WebGPU→WASM)
+│   ├── detector.js     # MediaPipe ObjectDetector 래퍼 (EfficientDet-Lite0 단일 모델, CDN, GPU→CPU 폴백)
 │   ├── tracker.js      # 매칭·EMA 스무딩·유실 유지·라벨 안정화(히스테리시스) 트래커
 │   ├── overlay.js      # 영상 위 인식 박스·라벨·신뢰도·거리 칩 (충돌 회피 포함)
 │   ├── scene3d.js      # Three.js FSD 씬: ego, 레이더 콘, 3D 모델 팩토리, 거리 라벨
@@ -51,7 +51,6 @@ fsd-view/
 │   ├── demo.js         # 가상 데모: 도로 장면 렌더 + 시뮬레이션 검출(핀홀 투영 일관)
 │   ├── link.js         # 폰↔PC 무선 연결: ReceiverLink(PC 수신)·SenderLink(폰 송신), PeerJS+WebRTC, 고정 코드, 영상/좌표만 모드, 속도·트랙 전송
 │   └── vendor/qrcode.min.js  # QR 코드 생성기 (qrcode-generator 1.4.4, MIT, 로컬 벤더링)
-├── models/yolo11n.onnx # 돌봄·매장 모드용 YOLO11n COCO 80종 ONNX (약 10.4MB, 퍼스트로드 시 캐시)
 ├── icons/              # PWA 아이콘
 └── sample/sample-drive.mp4  # 영상 파일 테스트용 샘플 (약 2MB, 10초 반복)
 ```
@@ -60,7 +59,6 @@ fsd-view/
 
 1. `https://sajangtip.com/fsd/` 접속
 2. **PC 모니터 테스트**: `🎞️ 영상 파일로 테스트` → 블랙박스·주행 영상(MP4/WebM/MOV) 선택, 또는 화면에 끌어다 놓기.
-   파일이 없다면 시작 화면의 `샘플 주행 영상 내려받기`로 받아서 열면 됩니다.
 3. **폰 카메라**: `📷 후방 카메라 시작` → 권한 허용. 폰을 거치하면 후방 카메라 영상이 3D로 변환됩니다.
 4. **카메라 없이 확인**: `🛣️ 가상 데모 주행`
 5. 하단 가운데 버튼(또는 `V`)으로 `3D ↔ 실제 영상 ↔ 분할(PIP)` 전환. 우측 상단에서 전체화면·화면 꺼짐 방지.
@@ -95,6 +93,6 @@ fsd-view/
 
 ## 출처
 
-- 3D: three.js r160 (CDN jsDelivr) · 인식: MediaPipe Tasks Vision 0.10.14 + EfficientDet-Lite0(주행) float16 (Google, Apache-2.0) · YOLO11n ONNX(돌봄·매장, Ultralytics 공식 export) + ONNX Runtime Web 1.22.0 (Microsoft, MIT)
+- 3D: three.js r160 (CDN jsDelivr) · 인식: MediaPipe Tasks Vision 0.10.14 + EfficientDet-Lite0 float16 (Google, Apache-2.0)
 - 무선 연결: PeerJS 1.5.4 (CDN unpkg → jsDelivr 폴백, MIT) · QR: qrcode-generator 1.4.4 (로컬 `js/vendor/qrcode.min.js`, MIT)
 - 샘플 영상 사진: Wikimedia Commons “Jerusalem street traffic.jpg” (CC BY-SA 4.0) — 테스트용으로만 사용
