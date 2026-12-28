@@ -168,6 +168,78 @@ html, body {
 .chip.ghost { color: #c8dcef; }
 .chip[hidden] { display: none; }
 
+/* ---------- 거리 경고음 컨트롤 ---------- */
+#alarmBar {
+  position: fixed; left: 50%; bottom: calc(var(--safe-bottom) + 86px); transform: translateX(-50%);
+  z-index: 11; display: flex; align-items: center; gap: 7px;
+  padding: 6px 8px; border-radius: 999px; max-width: calc(100vw - 12px);
+  background: rgba(8, 16, 28, .82); border: 1px solid rgba(110, 170, 230, .24);
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .42);
+}
+.src-none #alarmBar { display: none; }
+.alarm-toggle {
+  display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
+  padding: 8px 13px; border-radius: 999px; cursor: pointer; font-family: inherit;
+  font-size: 13px; font-weight: 800; letter-spacing: .01em; color: #b7cbe0;
+  background: rgba(16, 28, 44, .9); border: 1px solid var(--panel-line);
+  transition: all .18s ease;
+}
+.alarm-toggle:hover { color: #fff; border-color: rgba(120, 210, 255, .5); }
+.alarm-toggle.off { color: #8aa2ba; }
+.alarm-toggle.on {
+  color: #c9f7e0; border-color: rgba(56, 224, 123, .6);
+  background: rgba(12, 58, 44, .85);
+  box-shadow: 0 0 16px rgba(56, 224, 123, .22), inset 0 0 12px rgba(56, 224, 123, .12);
+}
+.alarm-toggle.locked {
+  color: #ffe3a3; border-color: rgba(255, 190, 80, .68);
+  background: rgba(66, 44, 10, .84);
+  animation: alarmPrompt 1.4s ease-in-out infinite;
+}
+@keyframes alarmPrompt {
+  0%, 100% { box-shadow: 0 0 0 rgba(255, 190, 80, 0); }
+  50% { box-shadow: 0 0 18px rgba(255, 190, 80, .5); }
+}
+.alarm-dist { display: flex; align-items: center; gap: 4px; }
+.alarm-dist-label { font-size: 11px; font-weight: 700; color: var(--muted); padding: 0 1px 0 4px; letter-spacing: .02em; white-space: nowrap; }
+.dist-chip {
+  min-width: 38px; padding: 7px 8px; border-radius: 999px; cursor: pointer; font-family: inherit;
+  font-size: 12px; font-weight: 700; color: #b7cbe0; font-variant-numeric: tabular-nums;
+  background: rgba(16, 28, 44, .9); border: 1px solid var(--panel-line); transition: all .18s ease;
+}
+.dist-chip:hover { color: #fff; border-color: rgba(120, 210, 255, .5); }
+.dist-chip.active {
+  color: #eaf7ff; border-color: rgba(76, 201, 255, .75);
+  background: rgba(18, 50, 82, .92);
+  box-shadow: 0 0 12px rgba(76, 201, 255, .25);
+}
+
+/* ---------- 근접 경고 HUD ---------- */
+#proxHud {
+  position: fixed; left: 50%; top: calc(var(--safe-top) + 58px); transform: translateX(-50%);
+  z-index: 12; display: flex; flex-direction: column; align-items: center; gap: 2px;
+  padding: 9px 18px; border-radius: 16px; text-align: center; pointer-events: none;
+  max-width: calc(100vw - 20px);
+  background: rgba(40, 22, 4, .9); border: 1px solid rgba(255, 170, 50, .75);
+  box-shadow: 0 0 26px rgba(255, 150, 30, .35), 0 10px 30px rgba(0, 0, 0, .45);
+  animation: proxPulse .9s ease-in-out infinite;
+}
+#proxHud[hidden] { display: none; }
+#proxHudMain { font-size: 16px; font-weight: 800; color: #ffe2ad; letter-spacing: .01em; white-space: nowrap; }
+#proxHudSub { font-size: 11px; font-weight: 600; color: #ffc978; white-space: nowrap; }
+#proxHud.danger {
+  background: rgba(56, 8, 8, .92); border-color: rgba(255, 80, 80, .85);
+  box-shadow: 0 0 34px rgba(255, 60, 60, .5), 0 10px 30px rgba(0, 0, 0, .5);
+  animation-duration: .45s;
+}
+#proxHud.danger #proxHudMain { color: #ffd0d0; }
+#proxHud.danger #proxHudSub { color: #ff9c9c; }
+@keyframes proxPulse {
+  0%, 100% { transform: translateX(-50%) scale(1); }
+  50% { transform: translateX(-50%) scale(1.035); }
+}
+
 .view-btn {
   justify-self: center;
   display: inline-flex; align-items: center; gap: 9px; white-space: nowrap;
@@ -442,7 +514,7 @@ kbd {
 
 /* ---------- 토스트 ---------- */
 #toast {
-  position: fixed; left: 50%; bottom: calc(96px + var(--safe-bottom)); transform: translateX(-50%) translateY(8px);
+  position: fixed; left: 50%; bottom: calc(152px + var(--safe-bottom)); transform: translateX(-50%) translateY(8px);
   z-index: 50; padding: 10px 17px; border-radius: 13px; max-width: min(86vw, 560px); text-align: center;
   background: rgba(10, 18, 30, .94); border: 1px solid rgba(110, 170, 230, .34); color: #e6f2ff;
   font-size: 13px; line-height: 1.45; box-shadow: 0 12px 36px rgba(0, 0, 0, .5);
@@ -463,6 +535,12 @@ kbd {
   .chip.ghost span { display: inline; font-size: 12.5px; }
   .view-btn { padding: 10px 18px; font-size: 14px; }
   .view-btn .v-next { display: none; }
+  #alarmBar { bottom: calc(var(--safe-bottom) + 78px); gap: 4px; padding: 5px 6px; }
+  .alarm-toggle { padding: 7px 10px; font-size: 12px; gap: 4px; }
+  .alarm-dist-label { display: none; }
+  .dist-chip { min-width: 34px; padding: 6px 5px; font-size: 11.5px; }
+  #proxHudMain { font-size: 14px; }
+  #proxHudSub { font-size: 10.5px; }
 }
 
 @media (max-width: 480px) {
@@ -480,6 +558,10 @@ kbd {
   .chip { font-size: 13.5px; padding: 10px 15px; }
   .view-btn { padding: 12px 26px; font-size: 16px; }
   #bottombar { padding-bottom: calc(var(--safe-bottom) + 20px); }
+  #alarmBar { bottom: calc(var(--safe-bottom) + 98px); }
+  #proxHud { top: calc(var(--safe-top) + 64px); }
+  #proxHudMain { font-size: 18px; }
+  #proxHudSub { font-size: 12px; }
   .view-split #cameraStage { bottom: calc(108px + var(--safe-bottom)); }
   .start-card { width: min(640px, 90vw); padding: 30px 32px 24px; }
 }

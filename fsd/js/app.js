@@ -7,6 +7,7 @@ import { Overlay } from './overlay.js';
 import { Detector } from './detector.js';
 import { DemoDrive } from './demo.js';
 import { CLASSES } from './config.js';
+import { ProximityAlarm, ALARM_LIMITS } from './audio.js';
 import {
   ReceiverLink, SenderLink, isValidCode, parseSendCodeFromUrl, senderUrlForCode, hasPeerJS, normalizeCode,
 } from './link.js';
@@ -29,6 +30,9 @@ const el = {
   sendStatus: $('sendStatus'), sendStatusText: $('sendStatusText'), sendCodeMini: $('sendCodeMini'),
   sendHint: $('sendHint'), sendPause: $('sendPause'), sendStop: $('sendStop'),
   fileInput: $('fileInput'), toast: $('toast'),
+  proxHud: $('proxHud'), proxHudMain: $('proxHudMain'), proxHudSub: $('proxHudSub'),
+  btnAlarm: $('btnAlarm'), btnAlarmIcon: $('btnAlarmIcon'), btnAlarmLabel: $('btnAlarmLabel'),
+  distChips: [...document.querySelectorAll('.dist-chip[data-dist]')],
   chips: [...document.querySelectorAll('.chip[data-source]')],
 };
 
@@ -53,6 +57,33 @@ const scene3d = new Scene3D(el.scene);
 const tracker = new Tracker();
 const overlay = new Overlay(el.overlay);
 const detector = new Detector();
+
+// ───────────────────────── 거리 경고음 설정 (localStorage 저장) ─────────────────────────
+const ALARM_KEY = 'fsd.alarm.v1';
+function loadAlarmPrefs() {
+  const def = { enabled: true, threshold: ALARM_LIMITS.default };
+  try {
+    const raw = JSON.parse(localStorage.getItem(ALARM_KEY) || 'null');
+    if (raw && typeof raw === 'object') {
+      const t = Number(raw.threshold);
+      return {
+        enabled: raw.enabled !== false,
+        threshold: Number.isFinite(t) ? Math.max(ALARM_LIMITS.min, Math.min(ALARM_LIMITS.max, t)) : def.threshold,
+      };
+    }
+  } catch (e) { /* 저장소를 못 쓰는 환경 */ }
+  return def;
+}
+function saveAlarmPrefs() {
+  try { localStorage.setItem(ALARM_KEY, JSON.stringify({ enabled: alarm.enabled, threshold: alarm.threshold })); } catch (e) { /* noop */ }
+}
+const alarmPrefs = loadAlarmPrefs();
+const alarm = new ProximityAlarm({
+  threshold: alarmPrefs.threshold,
+  enabled: alarmPrefs.enabled,
+  onChange: () => { saveAlarmPrefs(); syncAlarmUI(); },
+});
+let proxHudKey = '';
 const demoCanvasCtx = el.demoCanvas.getContext('2d');
 let demo = null;
 let stream = null;
@@ -129,6 +160,55 @@ function resetPipeline() {
   scene3d.clear();
   overlay.clear();
   state.lastStats = { fps: '', v: '', p: '', n: '' };
+  alarm.reset();
+  updateProxHud(null);
+}
+
+// ───────────────────────── 거리 경고음 UI ─────────────────────────
+function syncAlarmUI() {
+  const en = alarm.enabled, un = alarm.unlocked;
+  el.btnAlarm.classList.toggle('off', !en);
+  el.btnAlarm.classList.toggle('on', en && un);
+  el.btnAlarm.classList.toggle('locked', en && !un);
+  el.btnAlarm.setAttribute('aria-pressed', en ? 'true' : 'false');
+  el.btnAlarm.title = !en ? '거리 경고음 켜기 (A)' : (un ? '거리 경고음 끄기 (A)' : '탭하여 경고음 켜기 (A)');
+  el.btnAlarmIcon.textContent = !en ? '🔇' : (un ? '🔊' : '🔔');
+  el.btnAlarmLabel.textContent = !en ? '경고음 OFF' : (un ? '경고음 ON' : '경고음 켜기 · 탭');
+  el.distChips.forEach((c) => {
+    const on = Number(c.dataset.dist) === alarm.threshold;
+    c.classList.toggle('active', on);
+    c.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+  updateProxHud(alarm.alert);
+}
+
+function updateProxHud(alert) {
+  if (!alert) {
+    if (proxHudKey !== 'none') {
+      proxHudKey = 'none';
+      el.proxHud.hidden = true;
+      el.proxHud.className = '';
+    }
+    return;
+  }
+  const distTxt = alert.dist < 10 ? alert.dist.toFixed(1) + 'm' : Math.round(alert.dist) + 'm';
+  const danger = alert.level === 'danger';
+  const main = (danger ? '🚨 매우 가까움' : '⚠️ 근접 감지') + ` (${alert.ko} · ${distTxt})`;
+  const sub = alarm.unlocked
+    ? `기준 ${alert.threshold}m · 경고음 ${danger ? '빠르게' : '울림'}`
+    : `기준 ${alert.threshold}m · 소리를 켜려면 화면을 탭하세요`;
+  const key = alert.level + '|' + main + '|' + sub;
+  if (key === proxHudKey) return;
+  proxHudKey = key;
+  el.proxHud.hidden = false;
+  el.proxHud.className = danger ? 'danger' : 'warn';
+  el.proxHudMain.textContent = main;
+  el.proxHudSub.textContent = sub;
+}
+
+// 첫 사용자 상호작용(탭·클릭·키)에서 AudioContext를 깨운다 (브라우저 자동재생 정책 대응)
+function unlockAlarmFromGesture() {
+  if (alarm.enabled && !alarm.unlocked) alarm.unlock({ confirm: true });
 }
 
 async function startCamera() {
@@ -413,6 +493,14 @@ function tick(now, dt) {
   }
 
   updateStats(tracks);
+
+  // 거리 경고음: 카메라·영상 파일·가상 데모·무선(PC 수신) 모두 같은 tracks를 쓰므로 동일하게 울린다
+  let nearestTrack = null;
+  for (const t of tracks) {
+    if ((t.fade ?? 1) < 0.3) continue;
+    if (!nearestTrack || t.dist < nearestTrack.dist) nearestTrack = t;
+  }
+  updateProxHud(alarm.update(now, nearestTrack));
 }
 
 function updateStats(tracks) {
@@ -796,7 +884,7 @@ function leaveLinkScreens() {
 }
 
 // 검증·디버깅용 참조 (앱 동작과 무관)
-window.__fsd = { receiver, state, getSender: () => sender, getSendState: () => sendState };
+window.__fsd = { receiver, state, alarm, getSender: () => sender, getSendState: () => sendState };
 
 // ───────────────────────── 이벤트 연결 ─────────────────────────
 el.startReceive.addEventListener('click', openReceive);
@@ -840,6 +928,28 @@ el.sendStop.addEventListener('click', () => {
 window.addEventListener('pagehide', () => {
   if (sender) { try { teardownSender(true); } catch (e) { /* noop */ } }
   if (receiver.state !== 'idle') { try { receiver.stop(); } catch (e) { /* noop */ } }
+});
+
+// 거리 경고음: 토글 버튼·거리 칩·첫 상호작용 잠금 해제
+el.btnAlarm.addEventListener('click', () => { alarm.toggleByUser(); });
+el.distChips.forEach((c) => c.addEventListener('click', () => {
+  const d = Number(c.dataset.dist);
+  if (alarm.enabled && !alarm.unlocked) { alarm.setThreshold(d); alarm.unlock({ confirm: true }); }
+  else alarm.setThreshold(d, { preview: true });
+}));
+window.addEventListener('pointerdown', (e) => {
+  const t = e.target;
+  if (t && t.closest && t.closest('#alarmBar')) return; // 버튼 자체 클릭은 toggleByUser가 처리
+  unlockAlarmFromGesture();
+}, { capture: true, passive: true });
+window.addEventListener('keydown', (e) => {
+  if (!e.isTrusted || e.key === 'a' || e.key === 'A') return;
+  unlockAlarmFromGesture();
+}, { capture: true });
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && alarm.enabled && alarm.ctx && alarm.ctx.state !== 'running') {
+    alarm.unlock({ confirm: false });
+  }
 });
 
 el.btnView.addEventListener('click', cycleView);
@@ -917,6 +1027,7 @@ window.addEventListener('keydown', (e) => {
   else if (e.key === '2') applyView('video');
   else if (e.key === '3') applyView('split');
   else if (e.key === 'v' || e.key === 'V') cycleView();
+  else if (e.key === 'a' || e.key === 'A') alarm.toggleByUser();
   else if (e.key === 'f' || e.key === 'F') toggleFullscreen();
   else if (e.key === ' ') {
     if (state.source === 'file') { e.preventDefault(); el.btnPlay.click(); }
@@ -930,6 +1041,7 @@ if (window.ResizeObserver) {
 }
 
 // 시작
+syncAlarmUI();
 setSourceUI();
 applyView('scene');
 handleResize();

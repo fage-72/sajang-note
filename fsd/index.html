@@ -48,6 +48,27 @@
     </button>
   </header>
 
+  <!-- 근접 경고 HUD (설정 거리 이내 사물이 감지될 때만 표시) -->
+  <div id="proxHud" role="alert" aria-live="assertive" hidden>
+    <span id="proxHudMain">⚠️ 근접 감지</span>
+    <small id="proxHudSub"></small>
+  </div>
+
+  <!-- 거리 경고음 컨트롤: ON/OFF 토글 + 경고 거리 기준(2·3·5·8·10m, 기본 5m) -->
+  <div id="alarmBar" role="group" aria-label="거리 경고음 설정">
+    <button id="btnAlarm" class="alarm-toggle locked" type="button" aria-pressed="true" title="거리 경고음 켜기/끄기 (A)">
+      <span id="btnAlarmIcon">🔔</span> <span id="btnAlarmLabel">경고음 켜기 · 탭</span>
+    </button>
+    <div class="alarm-dist" role="group" aria-label="경고 거리 기준">
+      <span class="alarm-dist-label">기준</span>
+      <button class="dist-chip" type="button" data-dist="2" aria-pressed="false">2m</button>
+      <button class="dist-chip" type="button" data-dist="3" aria-pressed="false">3m</button>
+      <button class="dist-chip" type="button" data-dist="5" aria-pressed="true">5m</button>
+      <button class="dist-chip" type="button" data-dist="8" aria-pressed="false">8m</button>
+      <button class="dist-chip" type="button" data-dist="10" aria-pressed="false">10m</button>
+    </div>
+  </div>
+
   <!-- 하단 컨트롤 -->
   <footer id="bottombar">
     <div class="group source-group" role="group" aria-label="입력 소스">
@@ -83,6 +104,7 @@
         <li><i>1</i>차량·보행자 실시간 인식 <em>(온디바이스 AI)</em></li>
         <li><i>2</i>인식한 물체를 테슬라 FSD 스타일 전방 3D로 배치</li>
         <li><i>3</i><b>3D 화면 ↔ 실제 영상 ↔ 분할(PIP)</b> 원터치 전환</li>
+        <li><i>4</i>설정 거리 안에 사물이 들어오면 <b>경고음 · ⚠️ 근접 배지</b> <em>(후방 센서식, 카메라·영상·데모·무선 공통)</em></li>
       </ul>
       <div class="start-link">
         <button id="startReceive" class="start-btn link" type="button">
