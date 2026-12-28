@@ -509,7 +509,7 @@ export class Scene3D {
   // ───────── 외부 API ─────────
   resize(w, h) {
     if (!w || !h) return;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     this.renderer.setPixelRatio(dpr);
     this.renderer.setSize(w, h, false);
     const a = w / h;

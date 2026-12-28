@@ -337,15 +337,20 @@ function tick(now, dt) {
       aspect = v.videoWidth / v.videoHeight;
       frameW = v.videoWidth; frameH = v.videoHeight;
       if (detector.ready) {
-        if (!v.paused && v.currentTime !== v._lastCT) {
+        // 인식은 적응형 간격으로 실행(렌더 FPS 확보): 실제 소요시간의 1.15배, 70~450ms
+        const gap = v._detInterval || 90;
+        if (!v.paused && v.currentTime !== v._lastCT && (now - (v._lastDetT || 0) >= gap || !v._lastDets)) {
           v._lastCT = v.currentTime;
           const ts = Math.max(now, tsCounter + 1);
           tsCounter = ts;
+          const t0 = performance.now();
           const d = detector.detect(v, ts);
+          const cost = performance.now() - t0;
+          v._detInterval = Math.max(70, Math.min(450, cost * 1.15));
           if (d) v._lastDets = d;
           dets = v._lastDets || [];
         } else {
-          // 일시정지/같은 프레임: 마지막 검출 결과 유지
+          // 간격 대기·일시정지·같은 프레임: 마지막 검출 결과 유지
           dets = v._lastDets || [];
         }
       }
