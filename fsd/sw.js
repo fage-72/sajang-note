@@ -1,6 +1,6 @@
 // FSD View 서비스 워커 — 앱 셸 오프라인 캐시 + CDN(Three.js·MediaPipe·PeerJS) 런타임 캐시
 // 사이트 내 다른 앱과 섞이지 않도록 캐시 이름을 fsd-view 전용으로 둔다.
-const SHELL_CACHE = 'fsd-view-shell-v7';
+const SHELL_CACHE = 'fsd-view-shell-v8';
 const CDN_CACHE = 'fsd-view-cdn-v2';
 
 const SHELL = [
@@ -12,6 +12,7 @@ const SHELL = [
   './js/audio.js',
   './js/config.js',
   './js/count.js',
+  './js/geotrip.js',
   './js/recorder.js',
   './js/scene3d.js',
   './js/lane.js',

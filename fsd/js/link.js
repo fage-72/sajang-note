@@ -74,7 +74,7 @@ function isServerErrorType(type) {
 //        waiting·disconnected·timeout 에서는 같은 코드로 다시 연결을 받을 수 있다.
 // ─────────────────────────────────────────────────────────────
 export class ReceiverLink {
-  constructor({ onState = () => {}, onCode = () => {}, onStream = () => {}, onLatency = () => {}, onPause = () => {}, onTracks = () => {}, onCoords = () => {}, onSpeed = () => {} } = {}) {
+  constructor({ onState = () => {}, onCode = () => {}, onStream = () => {}, onLatency = () => {}, onPause = () => {}, onTracks = () => {}, onCoords = () => {}, onSpeed = () => {}, onPos = () => {} } = {}) {
     this.onState = onState;
     this.onCode = onCode;
     this.onStream = onStream;
@@ -83,6 +83,7 @@ export class ReceiverLink {
     this.onTracks = onTracks;
     this.onCoords = onCoords;
     this.onSpeed = onSpeed;
+    this.onPos = onPos;
 
     this.peer = null;
     this.code = '';
@@ -329,12 +330,17 @@ export class ReceiverLink {
       }
     } else if (d.type === 'tracks') {
       if (typeof d.speedKmh === 'number') this.onSpeed(d.speedKmh);
+      if (d.pos) this.onPos(d.pos.lat, d.pos.lon, d.pos.acc);
       if (Array.isArray(d.tracks)) this.onTracks(d.tracks);
     } else if (d.type === 'speed') {
       if (typeof d.speedKmh === 'number') this.onSpeed(d.speedKmh);
+      if (d.pos) this.onPos(d.pos.lat, d.pos.lon, d.pos.acc);
+    } else if (d.type === 'pos') {
+      this.onPos(d.lat, d.lon, d.acc);
     } else if (d.type === 'ping') {
       this._sendCtl({ type: 'pong', t: d.t });
       if (typeof d.speedKmh === 'number') this.onSpeed(d.speedKmh);
+      if (d.pos) this.onPos(d.pos.lat, d.pos.lon, d.pos.acc);
     } else if (d.type === 'pong') {
       if (typeof d.t === 'number') this.onLatency(Math.max(0, Math.round(performance.now() - d.t)));
     } else if (d.type === 'pause') {
@@ -431,6 +437,7 @@ export class SenderLink {
     this.paused = false;
     this.sendVideo = true;
     this.speedKmh = 0;
+    this.pos = null; // 폰 GPS 마지막 위치 {lat, lon, acc}
     this._pausedSenders = null;
 
     this._timeoutTimer = 0;
@@ -542,14 +549,26 @@ export class SenderLink {
   /** 좌표만 전송(3D 전용) 모드에서 현재 트랙 목록을 제어 채널로 보낸다 */
   sendTracks(tracks) {
     if (!Array.isArray(tracks)) return;
-    this._sendCtl({ type: 'tracks', ts: Math.round(performance.now()), speedKmh: this.speedKmh || 0, tracks });
+    const m = { type: 'tracks', ts: Math.round(performance.now()), speedKmh: this.speedKmh || 0, tracks };
+    if (this.pos) m.pos = this.pos;
+    this._sendCtl(m);
   }
 
   /** 폰 GPS 실측 속도(km/h)를 PC로 보낸다 — PC 3D 차선 흐름(정지/주행)에 반영 */
   sendSpeed(kmh) {
     const v = Number(kmh);
     this.speedKmh = Number.isFinite(v) && v > 0 ? Math.round(v * 10) / 10 : 0;
-    this._sendCtl({ type: 'speed', speedKmh: this.speedKmh });
+    const m = { type: 'speed', speedKmh: this.speedKmh };
+    if (this.pos) m.pos = this.pos;
+    this._sendCtl(m);
+  }
+
+  /** 폰 GPS 좌표를 PC로 보낸다 — PC가 녹화 중 누적 이동거리(Haversine)를 계산 */
+  sendPosition(lat, lon, acc) {
+    const la = Number(lat), lo = Number(lon), ac = Number(acc);
+    if (!Number.isFinite(la) || !Number.isFinite(lo)) return;
+    this.pos = { lat: la, lon: lo, acc: Number.isFinite(ac) ? Math.round(ac * 10) / 10 : null };
+    this._sendCtl({ type: 'pos', lat: this.pos.lat, lon: this.pos.lon, acc: this.pos.acc });
   }
 
   _onCtlData(d) {
@@ -573,7 +592,12 @@ export class SenderLink {
 
   _startCtlPing() {
     this._stopCtlPing();
-    const ping = () => { if (this.ctl && this.ctl.open) this._sendCtl({ type: 'ping', t: performance.now(), speedKmh: this.speedKmh || 0 }); };
+    const ping = () => {
+      if (!this.ctl || !this.ctl.open) return;
+      const m = { type: 'ping', t: performance.now(), speedKmh: this.speedKmh || 0 };
+      if (this.pos) m.pos = this.pos;
+      this._sendCtl(m);
+    };
     this._pingTimer = setInterval(ping, PING_INTERVAL_MS);
     this._pingKick = setTimeout(ping, 400);
   }

@@ -9,6 +9,7 @@ import { DemoDrive } from './demo.js';
 import { CLASSES, DIST_OFFSET, getDistanceOffset, setDistanceOffset, MODES, DEFAULT_MODE, getMode, setMode, getModeInfo, isLabelInMode } from './config.js';
 import { UniqueCounter, COUNT_RULES } from './count.js';
 import { Recorder, supportsRecorder, supportsFolder, formatClock, formatStamp } from './recorder.js';
+import { TripMeter, formatDistance } from './geotrip.js';
 import { ProximityAlarm, ALARM_LIMITS } from './audio.js';
 import {
   ReceiverLink, SenderLink, isValidCode, parseSendCodeFromUrl, senderUrlForCode, hasPeerJS, normalizeCode,
@@ -41,10 +42,10 @@ const el = {
   btnFolder: $('btnFolder'), btnFolderLabel: $('btnFolderLabel'),
   recHud: $('recHud'), recHudTime: $('recHudTime'), recHudCounts: $('recHudCounts'),
   recHudPart: $('recHudPart'), recHudStore: $('recHudStore'),
-  recModal: $('recModal'), recResDuration: $('recResDuration'), recResTarget: $('recResTarget'), recResMode: $('recResMode'),
+  recModal: $('recModal'), recResDuration: $('recResDuration'), recResTarget: $('recResTarget'), recResMode: $('recResMode'), recResDist: $('recResDist'),
   recResFiles: $('recResFiles'), recResSave: $('recResSave'), recResCounts: $('recResCounts'),
   recResBreak: $('recResBreak'), recSaveJson: $('recSaveJson'), recSaveTxt: $('recSaveTxt'),
-  recOk: $('recOk'), recModalClose: $('recModalClose'),
+  recOk: $('recOk'), recModalClose: $('recModalClose'), recHudDist: $('recHudDist'),
   calibVal: $('calibVal'), calibMinus: $('calibMinus'), calibPlus: $('calibPlus'),
   sendVideoToggle: $('sendVideoToggle'),
   modeChips: [...document.querySelectorAll('.mode-chip[data-mode], .start-mode-chip[data-mode]')],
@@ -230,6 +231,12 @@ let geoDenied = false;
 let remoteSpeedKmh = 0;     // 무선 수신: 폰이 보낸 GPS 속도
 let lastDriveSpeedMps = 0;  // 3D 차선에 실제 반영된 속도(m/s)
 
+// 녹화 중 누적 이동거리(GPS Haversine) — 시작 시 초기화, 정확도 50m·최소 이동 5m 규칙
+const localTrip = new TripMeter();   // 후방 카메라(이 기기) GPS 기준
+const remoteTrip = new TripMeter();  // 무선 수신: 폰이 보낸 좌표(pos) 기준
+let activeTrip = localTrip;
+let activeTripKind = 'local';
+
 function speedKmhToMps(kmh) {
   const k = Number(kmh);
   if (!Number.isFinite(k) || k < SPEED_MIN_KMH) return 0;
@@ -250,7 +257,13 @@ function startSpeedTracking() {
       (pos) => {
         localSpeedKnown = true;
         geoDenied = false;
-        localSpeedKmh = kmhFromCoords(pos.coords);
+        const c = (pos && pos.coords) || {};
+        localSpeedKmh = kmhFromCoords(c);
+        if (c.latitude != null && c.longitude != null) {
+          // 녹화 중이면 이동거리 누적, 무선 송신 중이면 폰 좌표를 PC로 전달
+          if (recorder.recording && state.source === 'camera') localTrip.addPoint(c.latitude, c.longitude, c.accuracy, performance.now());
+          if (sender) { try { sender.sendPosition(c.latitude, c.longitude, c.accuracy); } catch (e) { /* noop */ } }
+        }
         updateSpeedUI();
         if (sender) { try { sender.sendSpeed(localSpeedKmh); } catch (e) { /* noop */ } }
       },
@@ -729,6 +742,7 @@ function updateRecHud() {
     const bs = counter.buckets();
     el.recHudCounts.innerHTML = bs.map((b) => `<span class="rec-item">${b.icon} ${b.ko} <b>${b.count}</b>${b.unit}</span>`).join('<span class="rec-sep">·</span>');
   }
+  if (el.recHudDist) el.recHudDist.textContent = formatDistance(activeTrip ? activeTrip.distanceM : 0);
   if (el.recHudPart) {
     el.recHudPart.hidden = recorder._partNo <= 1;
     el.recHudPart.textContent = recorder._partNo > 1 ? `part ${recorder._partNo}` : '';
@@ -746,6 +760,10 @@ function startRecording() {
   el.recModal.hidden = true;
   el.app.classList.remove('modal-open');
   counter.start(performance.now()); // 녹화 시작 시점에 중복 제외 카운트 Set 초기화
+  localTrip.reset(); // 녹화 시작 시점부터 GPS 이동거리 누적 시작
+  remoteTrip.reset();
+  if (state.source === 'remote') { activeTrip = remoteTrip; activeTripKind = 'remote'; }
+  else { activeTrip = localTrip; activeTripKind = 'local'; }
   const ok = recorder.start(built.stream, {
     target: recTarget,
     cleanup: built.cleanup,
@@ -777,10 +795,13 @@ function onRecordingDone(summary) {
   el.app.classList.remove('rec-on');
   el.recHud.hidden = true;
   const counts = counter.summary();
+  const distanceM = Math.round(activeTrip ? activeTrip.distanceM : 0);
   lastResult = {
     summary, counts,
     source: state.source === 'none' ? '' : (SOURCE_TAG[state.source] || state.source),
     offset: getDistanceOffset(),
+    distanceM,
+    tripKind: activeTripKind,
     at: new Date(),
   };
   renderRecResult(lastResult);
@@ -803,6 +824,7 @@ function renderRecResult(res) {
   el.recResDuration.textContent = formatClock(summary.durationMs);
   el.recResTarget.textContent = (summary.target === 'scene' ? '3D 화면' : '실제 영상') + (res.source ? ` · ${res.source}` : '');
   if (el.recResMode) el.recResMode.textContent = `${counts.modeIcon || ''} ${counts.modeTitle || counts.modeName || ''}`.trim();
+  if (el.recResDist) el.recResDist.textContent = formatDistance(res.distanceM);
 
   // 모드별 묶음 카드 (주행: 보행자·차량·신호표지 / 돌봄: 사람·반려동물·가구 / 매장: 방문자·가방·전자기기)
   if (el.recResCounts) {
@@ -846,6 +868,7 @@ function renderRecResult(res) {
     st.className = 'rec-file-state ' + p.status;
     if (p.status === 'folder') st.textContent = `📁 ${summary.folderName || '선택 폴더'}에 저장 · ${formatBytes(p.size)}`;
     else if (p.status === 'download') st.textContent = `⬇ 다운로드됨 · ${formatBytes(p.size)}`;
+    else if (p.status === 'empty') st.textContent = `⚠ ${p.error || '영상 프레임을 받지 못했어요'}`;
     else st.textContent = `⚠ 저장 실패${p.error ? ' — ' + p.error : ''}`;
     li.appendChild(nm);
     li.appendChild(st);
@@ -900,6 +923,9 @@ function recReportJson(res) {
     modeName: counts.modeTitle || counts.modeName,
     durationMs: summary.durationMs,
     duration: formatClock(summary.durationMs),
+    distanceM: res.distanceM,
+    distance: formatDistance(res.distanceM),
+    distanceTripKind: res.tripKind || 'local',
     distanceOffsetM: offset,
     files: summary.parts.map((p) => ({
       name: p.name, bytes: p.size,
@@ -924,6 +950,7 @@ function recReportText(res) {
     `녹화 대상: ${summary.target === 'scene' ? '3D 화면' : '실제 영상'}${source ? ` (${source})` : ''}`,
     `인식 모드: ${counts.modeIcon || ''} ${counts.modeTitle || counts.modeName || ''}`.trim(),
     `녹화 시간: ${formatClock(summary.durationMs)}`,
+    `총 이동거리(GPS): ${formatDistance(res.distanceM)}`,
     '',
     ...counts.buckets.map((b) => `총 ${b.ko}(중복 제외): ${b.count}${b.unit}`),
     `세부 내역: ${labels.map((l) => `${CLASSES[l].ko} ${counts.byLabel[l] || 0}`).join(' · ')}`,
@@ -1093,6 +1120,10 @@ const receiver = new ReceiverLink({
     const v = Number(kmh);
     remoteSpeedKmh = Number.isFinite(v) && v > 0 ? v : 0;
     updateSpeedUI();
+  },
+  onPos: (lat, lon, acc) => {
+    // 무선 수신: 녹화 중 폰 GPS 좌표를 PC가 누적(같은 Haversine 규칙)
+    if (recorder.recording && state.source === 'remote') remoteTrip.addPoint(lat, lon, acc, performance.now());
   },
 });
 
@@ -1599,6 +1630,8 @@ window.__fsd = {
   getRemoteTracks: () => remoteTracks,
   getTracks: () => lastTracks,
   getSpeed: () => ({ localKmh: localSpeedKmh, remoteKmh: remoteSpeedKmh, laneMps: lastDriveSpeedMps }),
+  getTrip: () => ({ localM: localTrip.distanceM, remoteM: remoteTrip.distanceM, activeM: activeTrip ? activeTrip.distanceM : 0, kind: activeTripKind }),
+  trips: { local: localTrip, remote: remoteTrip },
   getMode: () => getMode(), setMode: (id, opts) => applyMode(id, opts), MODES,
   startRecording, stopRecording,
 };

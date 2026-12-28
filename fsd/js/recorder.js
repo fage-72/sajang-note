@@ -138,10 +138,13 @@ export class Recorder {
       this._chunks = [];
       const part = { no, name, blob, size: blob.size, target: this.target, status: 'saving', error: '' };
       this.parts.push(part);
-      const deliver = this._deliver(part).catch((e) => {
-        part.status = 'error';
-        part.error = String((e && e.message) || e);
-      });
+      const deliver = blob.size > 0
+        ? this._deliver(part).catch((e) => {
+          part.status = 'error';
+          part.error = String((e && e.message) || e);
+        })
+        : Promise.resolve({ part, status: 'empty', error: '영상 프레임을 받지 못했어요' });
+      if (blob.size === 0) { part.status = 'empty'; part.error = '영상 프레임을 받지 못했어요 (다른 창이 이 화면을 가리거나 화면이 꺼져 있으면 녹화가 멈춰요)'; }
       if (this.recording) {
         // 분할 저장: 끝난 파트 저장은 백그라운드로 두고 바로 다음 파트 녹화 시작
         this._startPart();
