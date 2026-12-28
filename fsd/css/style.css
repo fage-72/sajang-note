@@ -885,6 +885,11 @@ kbd {
   .calib-val { min-width: 50px; padding: 4px 5px; font-size: 11px; }
 }
 
+/* 좁은 화면에서 오른쪽 보조 버튼(일시정지·파일 변경·연결 끊기)은 아이콘만 표시해 3D 화면 버튼과 겹치지 않게 */
+@media (max-width: 520px) {
+  .chip.ghost span { display: none; }
+}
+
 /* 아주 좁은 화면: 하단 컨트롤 간격 더 축소 */
 @media (max-width: 400px) {
   #bottombar { column-gap: 4px; padding-left: calc(var(--safe-left) + 10px); padding-right: calc(var(--safe-right) + 10px); }

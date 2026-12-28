@@ -4,7 +4,7 @@
 import { Scene3D } from './scene3d.js';
 import { Tracker } from './tracker.js';
 import { Overlay } from './overlay.js';
-import { Detector } from './detector.js';
+import { Detector, tierForMode, TIER_INFO } from './detector.js';
 import { DemoDrive } from './demo.js';
 import { CLASSES, DIST_OFFSET, getDistanceOffset, setDistanceOffset, MODES, DEFAULT_MODE, getMode, setMode, getModeInfo, isLabelInMode } from './config.js';
 import { UniqueCounter, COUNT_RULES } from './count.js';
@@ -184,12 +184,39 @@ function syncModeUI() {
     c.classList.toggle('active', on);
     c.setAttribute('aria-pressed', on ? 'true' : 'false');
     const mi = MODES.find((m) => m.id === c.dataset.mode);
-    c.title = `${mi ? mi.title : ''} — ${mi ? mi.desc : ''}`;
+    const ti = TIER_INFO[tierForMode(c.dataset.mode)] || {};
+    c.title = `${mi ? mi.title : ''} — ${mi ? mi.desc : ''} · 모델 ${ti.model || ''}`.trim();
   });
   if (el.modeBar) el.modeBar.dataset.mode = id;
   el.app.dataset.mode = id;
   return info;
 }
+// ───────────────────────── 모드별 AI 모델 자동 전환 ─────────────────────────
+// 🚗 주행(drive) = EfficientDet-Lite0 (fast, 빠른 반응) · 🐾 돌봄·🏪 매장 = EfficientDet-Lite2 (accurate, 정밀)
+// 티어별 모델은 Detector 안에 캐시되므로 모드를 오갈 때 이미 받은 모델은 재다운로드 없이 즉시 전환된다.
+function switchDetectorForMode(mode) {
+  const tier = tierForMode(mode);
+  if (detector.tier === tier) return;
+  const active = state.source === 'camera' || state.source === 'file' || state.source === 'remote';
+  // 시작 화면(소스 없음·로드된 모델 없음): 원하는 티어만 기억해 두고, 소스 시작 시 ensureDetector가 로드
+  if (!active && !detector.anyReady()) { detector.selectTier(tier); return; }
+  const cached = detector.hasTier(tier); // 이미 내려받은 모델이면 즉시 전환
+  const wasLoading = !!detector.loading[tier];
+  const p = detector.setTier(tier, (msg) => { if (active) setBadge('loading', msg); });
+  if (cached) { if (active) setBadge('ready', 'AI 준비됨'); return; }
+  const info = getModeInfo(mode);
+  const ti = TIER_INFO[tier] || {};
+  if (!wasLoading) toast(`${info.icon} ${ti.ko || '정밀'} 모델(${ti.model || 'Lite2'}) 준비 중…`, 2200);
+  p.then(() => {
+    if (!active) return;
+    setBadge('ready', 'AI 준비됨');
+    toast(`${info.icon} ${info.title} — ${ti.model || '정밀'} 모델 전환 완료`, 2000);
+  }).catch(() => {
+    setBadge('error', 'AI 로드 실패');
+    toast('AI 모델을 불러오지 못했어요. 인터넷 연결을 확인한 뒤 다시 시도해 주세요.', 3800);
+  });
+}
+
 function applyMode(id, { silent = false } = {}) {
   const prev = getMode();
   const mode = setMode(id);
@@ -212,6 +239,8 @@ function applyMode(id, { silent = false } = {}) {
     const info = getModeInfo(mode);
     toast(`${info.icon} ${info.title} — ${info.desc} 만 표시·경고·집계합니다`, 2400);
   }
+  // 모드별 AI 모델 자동 전환(모드 안내 토스트 뒤에 "모델 준비 중…"이 보이도록 뒤에서 호출)
+  switchDetectorForMode(mode);
   return mode;
 }
 function cycleMode() {
@@ -548,13 +577,18 @@ function startFile(file) {
 }
 
 function ensureDetector() {
+  const tier = detector.tier;
+  const ti = TIER_INFO[tier] || {};
   if (detector.ready) { setBadge('ready', 'AI 준비됨'); return; }
-  setBadge('loading', 'AI 로딩 중…');
+  const firstLoad = !detector.loading[tier];
+  setBadge('loading', tier === 'accurate' ? '정밀 모델 준비 중…' : 'AI 로딩 중…');
+  if (firstLoad && tier === 'accurate') toast(`${ti.ko || '정밀'} 모델(${ti.model || 'Lite2'}) 준비 중…`, 2000);
   detector.load((msg) => setBadge('loading', msg))
     .then(() => {
       if (state.source === 'camera' || state.source === 'file' || state.source === 'remote') {
         setBadge('ready', 'AI 준비됨');
-        toast('차량·보행자 인식 AI 준비 완료', 2000);
+        const info = getModeInfo();
+        toast(`${info.icon} ${info.title} · ${ti.model || 'AI'} 준비 완료`, 2000);
       }
     })
     .catch(() => {
@@ -1458,6 +1492,7 @@ function startCoordSender() {
   stopCoordSender();
   if (!coordDetector) coordDetector = new Detector();
   if (!coordTracker) coordTracker = new Tracker();
+  coordDetector.selectTier(tierForMode(getMode())); // 현재 모드의 모델 티어로 좌표 인식
   coordTracker.reset();
   el.sendHint.textContent = 'AI 준비 중… (좌표만 전송 · 영상 미전송)';
   coordDetector.load((msg) => { if (sender) el.sendHint.textContent = msg + ' (좌표만 전송)'; })
@@ -1633,6 +1668,7 @@ window.__fsd = {
   getTrip: () => ({ localM: localTrip.distanceM, remoteM: remoteTrip.distanceM, activeM: activeTrip ? activeTrip.distanceM : 0, kind: activeTripKind }),
   trips: { local: localTrip, remote: remoteTrip },
   getMode: () => getMode(), setMode: (id, opts) => applyMode(id, opts), MODES,
+  getDetectorInfo: () => ({ tier: detector.tier, model: (TIER_INFO[detector.tier] || {}).model, ready: detector.ready, loaded: detector.loadedTiers(), delegate: detector.delegate, loading: Object.keys(detector.loading) }),
   startRecording, stopRecording,
 };
 let lastTracks = [];
@@ -1844,6 +1880,7 @@ loadDistOffset();
 syncCalibUI();
 loadMode();
 syncModeUI();
+detector.selectTier(tierForMode(getMode())); // 저장된 모드에 맞는 모델 티어 예약(소스 시작 시 로드)
 syncAlarmUI();
 setSourceUI();
 applyView('scene');

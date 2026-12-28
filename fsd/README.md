@@ -19,7 +19,7 @@
 | 중복 제외 카운트 | 녹화 중 `UniqueCounter`(`js/count.js`)가 녹화 시작 시점에 카운트 Set 을 초기화하고, `track.id` 기준으로 한 번만 집계. 최소 유지 조건(3회 관측 또는 0.4초 이상 안정 추적, 1프레임 오탐 차단)을 통과한 트랙만 셈. 상단 HUD `⏺ 00:12 · 🧑 보행자 N명 · 🚗 차량 N대 · 📍 340 m`(모드별 묶음 + GPS 누적 이동거리) 실시간 표시, 중지 시 **녹화 완료 결과 패널**에 녹화 시간·대상·인식 모드·총 이동거리·저장 파일·묶음별 합계·세부 클래스 내역을 표시하고 JSON/텍스트 리포트 저장(`-report.json/.txt`) |
 | 이동거리 (GPS) | 녹화 시작~종료 사이 GPS 위치(`latitude`·`longitude`·`accuracy`)로 **누적 이동거리**를 Haversine(`js/geotrip.js` `TripMeter`)으로 계산해 HUD·결과 패널·리포트에 `340 m` / `1.42 km` 로 표시(실내·GPS 미수신 시 `0 m`). GPS 튐 방지: `accuracy <= 50m` 인 측정만, 직전 채택 지점에서 `5m 이상` 이동했을 때만 누적·갱신. 무선 연결에서는 폰이 GPS 좌표(`pos`·ping·speed·tracks 메시지)를 PC로 보내고 PC가 같은 규칙으로 누적 |
 | 무선 연결 | PC 「🖥️ PC 모니터로 받기」= 4자리 연결 코드(`fsd-view-3842`) + QR 표시 후 폰 스트림 대기. **PC 코드 고정 저장**(`localStorage fsd.remote.hostCode.v1`) — 다음에도 같은 코드로 대기하고, 충돌(`unavailable-id`) 때만 새 코드 발급(또는 `🔄 새 코드` 버튼) · 폰 「📱 폰 카메라로 쏘기」= 연결에 성공한 PC 코드를 기억(`fsd.remote.lastTarget.v1`)해 다음에 자동 입력 → `연결하기` 한 번으로 연결. **`📷 영상도 함께 전송` 토글**(기본 ON) — 켜면 `peer.call(pcId, cameraStream)`으로 실 영상 전송(PC에서 실제 영상 보기·녹화·인식), 끄면 영상 없이 폰이 직접 인식한 트랙 좌표(보정된 거리·track.id·obs·age·속도)만 제어 DataChannel 로 전송하는 **3D 전용(좌표만 수신)** 모드(PC는 3D 캔버스만 녹화 가능, 수신측 모드 필터 적용). 폰에서 일시정지·연결 끊기·지연시간(ms)·GPS 속도 표시 |
-| 객체 인식 | MediaPipe Tasks Vision `ObjectDetector` (EfficientDet-Lite0 float16, CDN 동적 로드, GPU→CPU 폴백). COCO 라벨 18종 매핑: 주행(차량 5종·사람·신호등·정지 표지), 돌봄(사람·강아지·고양이·침대·소파·의자), 매장(사람·백팩·핸드백·캐리어·휴대폰·노트북) — 현재 모드 대상만 트래킹 |
+| 객체 인식 | MediaPipe Tasks Vision `ObjectDetector` (CDN 동적 로드, GPU→CPU 폴백). **모드별 모델 자동 전환**: `🚗 주행` = EfficientDet-Lite0 float16(fast·빠른 반응), `🐾 돌봄`·`🏪 매장` = EfficientDet-Lite2 float16(accurate·정밀). 티어별 인스턴스를 `js/detector.js`에 캐시해 모드를 오갈 때는 재다운로드 없이 즉시 전환하며, 처음 Lite2로 갈 때만 `정밀 모델 준비 중…` 표시. COCO 라벨 18종 매핑: 주행(차량 5종·사람·신호등·정지 표지), 돌봄(사람·강아지·고양이·침대·소파·의자), 매장(사람·백팩·핸드백·캐리어·휴대폰·노트북) — 현재 모드 대상만 트래킹 |
 | 거리·위치 추정 | 박스 높이(h)와 클래스별 실제 높이로 전방 거리(m), 박스 중심(x)으로 좌우 위치(m) 계산 (핀홀 모델, `js/config.js`의 `CALIB`로 보정 + 기본 -1.5m 거리 보정) |
 | 트래킹 | IoU+중심거리 그리디 매칭, EMA 스무딩, 450ms 유실 유지(`js/tracker.js`). 새 검출 프레임에서만 `obs`(관측 횟수) 증가 |
 | 3D 화면 | Three.js: 내 차(Ego) + 레이더/시야 콘 + 차선 가이드(`js/lane.js`, 모듈화) + 클래스별 3D 모델(승용차/트럭/버스/오토바이/자전거/보행자) + 거리 라벨 |
@@ -94,6 +94,6 @@ fsd-view/
 
 ## 출처
 
-- 3D: three.js r160 (CDN jsDelivr) · 인식: MediaPipe Tasks Vision 0.10.14 + EfficientDet-Lite0 float16 (Google, Apache-2.0)
+- 3D: three.js r160 (CDN jsDelivr) · 인식: MediaPipe Tasks Vision 0.10.14 + EfficientDet-Lite0(주행) / Lite2(돌봄·매장) float16 (Google, Apache-2.0)
 - 무선 연결: PeerJS 1.5.4 (CDN unpkg → jsDelivr 폴백, MIT) · QR: qrcode-generator 1.4.4 (로컬 `js/vendor/qrcode.min.js`, MIT)
 - 샘플 영상 사진: Wikimedia Commons “Jerusalem street traffic.jpg” (CC BY-SA 4.0) — 테스트용으로만 사용
