@@ -530,7 +530,7 @@ kbd {
 
 /* ---------- 토스트 ---------- */
 #toast {
-  position: fixed; left: 50%; bottom: calc(196px + var(--safe-bottom)); transform: translateX(-50%) translateY(8px);
+  position: fixed; left: 50%; bottom: calc(214px + var(--safe-bottom)); transform: translateX(-50%) translateY(8px);
   z-index: 50; padding: 10px 17px; border-radius: 13px; max-width: min(86vw, 560px); text-align: center;
   background: rgba(10, 18, 30, .94); border: 1px solid rgba(110, 170, 230, .34); color: #e6f2ff;
   font-size: 13px; line-height: 1.45; box-shadow: 0 12px 36px rgba(0, 0, 0, .5);
