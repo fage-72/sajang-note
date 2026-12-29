@@ -1818,7 +1818,17 @@ async function init() {
   ensureModels(true);
 
   const registerSW = () => {
-    if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch((e) => console.warn('[FACE] SW 등록 실패', e));
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (!window.__swReloading) {
+          window.__swReloading = true;
+          location.reload();
+        }
+      });
+      navigator.serviceWorker.register('./sw.js?v=7')
+        .then((reg) => reg.update().catch(() => {}))
+        .catch((e) => console.warn('[FACE] SW 등록 실패', e));
+    }
   };
   if (document.readyState === 'complete') registerSW();
   else window.addEventListener('load', registerSW);

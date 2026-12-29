@@ -1,7 +1,7 @@
 // Face View 서비스 워커 — 앱 셸 오프라인 캐시 + 모델·CDN 런타임 캐시
 // 사이트 내 다른 앱(FSD View 등)과 섞이지 않도록 캐시 이름을 face-view 전용으로 둔다.
-const SHELL_CACHE = 'face-view-shell-v6';
-const RUNTIME_CACHE = 'face-view-runtime-v6';
+const SHELL_CACHE = 'face-view-shell-v7';
+const RUNTIME_CACHE = 'face-view-runtime-v7';
 
 const SHELL = [
   './',
