@@ -277,12 +277,18 @@ async function startCamera() {
   camStream = stream;
   state.mirror = resolveMirror(stream, state.facing);
   state.mode = 'camera';
-  el.video.srcObject = stream;
+  syncModeUI();
   el.video.loop = false; el.video.muted = true; el.video.playsInline = true;
+  el.video.srcObject = stream;
   videoReady = false;
   try { await el.video.play(); } catch (e) { /* noop */ }
+  requestAnimationFrame(() => {
+    if (state.mode === 'camera' && el.video.paused) {
+      el.video.play().catch(() => {});
+    }
+    overlay.syncSize();
+  });
   videoReady = true;
-  syncModeUI();
   requestWake(true, true);
   nextRunAt = 0; emaInferMs = 0; state.busy = false;
   setBadge(engine.ready ? 'ready' : 'loading', engine.ready ? 'AI 준비됨' : '모델 준비 중…');
