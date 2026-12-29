@@ -42,8 +42,8 @@ html, body {
 #overlay { pointer-events: none; }
 #app.mirror #video { transform: scaleX(-1); }
 
-.mode-none #cameraStage { display: none; }
-.mode-photo #video { display: none; }
+.mode-none #cameraStage { opacity: 0; pointer-events: none; z-index: 0; }
+.mode-photo #video { opacity: 0; pointer-events: none; }
 .mode-photo #photoImg { display: block; }
 .mode-none #bottomDock { display: none; }
 

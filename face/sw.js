@@ -1,7 +1,7 @@
 // Face View 서비스 워커 — 앱 셸 오프라인 캐시 + 모델·CDN 런타임 캐시
 // 사이트 내 다른 앱(FSD View 등)과 섞이지 않도록 캐시 이름을 face-view 전용으로 둔다.
-const SHELL_CACHE = 'face-view-shell-v3';
-const RUNTIME_CACHE = 'face-view-runtime-v3';
+const SHELL_CACHE = 'face-view-shell-v4';
+const RUNTIME_CACHE = 'face-view-runtime-v4';
 
 const SHELL = [
   './',
@@ -57,17 +57,24 @@ self.addEventListener('fetch', (e) => {
     return;
   }
 
-  // 같은 출처(앱 셸 · 모델): 캐시 우선 + 백그라운드 갱신
+  // 같은 출처: 모델/아이콘은 캐시 우선, JS/CSS는 네트워크 우선(항상 최신 반영)
   if (url.origin === self.location.origin) {
-    e.respondWith(
-      caches.match(req).then((hit) => {
-        const net = fetch(req).then((res) => {
+    const isStaticAsset = url.pathname.includes('/models/') || url.pathname.includes('/icons/') || url.pathname.includes('/vendor/');
+    if (isStaticAsset) {
+      e.respondWith(
+        caches.match(req).then((hit) => hit || fetch(req).then((res) => {
           if (res && res.ok) { const copy = res.clone(); caches.open(RUNTIME_CACHE).then((c) => c.put(req, copy)); }
           return res;
-        }).catch(() => hit);
-        return hit || net;
-      })
-    );
+        }))
+      );
+    } else {
+      e.respondWith(
+        fetch(req).then((res) => {
+          if (res && res.ok) { const copy = res.clone(); caches.open(SHELL_CACHE).then((c) => c.put(req, copy)); }
+          return res;
+        }).catch(() => caches.match(req))
+      );
+    }
     return;
   }
 
