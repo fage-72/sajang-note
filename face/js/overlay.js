@@ -90,7 +90,11 @@ export class FaceOverlay {
     if (!frameW || !frameH) return;
 
     const L = layout(cw, ch, frameW, frameH, fit, mirror);
-    if (video && video.readyState >= 2 && video.videoWidth > 0) {
+    const hasVideo = video && (
+      (video.tagName === 'VIDEO' && video.readyState >= 2 && video.videoWidth > 0) ||
+      (video.tagName === 'IMG' && video.complete && video.naturalWidth > 0)
+    );
+    if (hasVideo) {
       ctx.save();
       if (L.mirror) {
         ctx.translate(cw, 0);

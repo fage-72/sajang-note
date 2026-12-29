@@ -81,12 +81,13 @@ function isServerErrorType(type) {
 //  상태: idle → opening → waiting → (connecting) → connected → disconnected / timeout / error
 // ─────────────────────────────────────────────────────────────
 export class ReceiverLink {
-  constructor({ onState = () => {}, onCode = () => {}, onStream = () => {}, onDets = () => {}, onEvt = () => {}, onLatency = () => {}, onPause = () => {} } = {}) {
+  constructor({ onState = () => {}, onCode = () => {}, onStream = () => {}, onDets = () => {}, onEvt = () => {}, onFrame = () => {}, onLatency = () => {}, onPause = () => {} } = {}) {
     this.onState = onState;
     this.onCode = onCode;
     this.onStream = onStream;
     this.onDets = onDets;
     this.onEvt = onEvt;
+    this.onFrame = onFrame;
     this.onLatency = onLatency;
     this.onPause = onPause;
 
@@ -309,6 +310,8 @@ export class ReceiverLink {
       if (this.remoteStream) this._sendCtl({ type: 'ready' });
     } else if (d.type === 'dets') {
       this.onDets(Array.isArray(d.dets) ? d.dets : [], { ts: d.ts, frameW: d.frameW, frameH: d.frameH });
+    } else if (d.type === 'frame') {
+      if (typeof d.data === 'string') this.onFrame(d.data, d.w || 0, d.h || 0);
     } else if (d.type === 'evt') {
       this.onEvt(d.ev);
     } else if (d.type === 'ping') {
@@ -537,6 +540,12 @@ export class SenderLink {
       this._sendCtl({ type: 'pong', t: d.t });
     } else if (d.type === 'bye') {
       if (this.state === 'connected' || this.state === 'connecting') this._ended(d.reason || 'peer-hangup');
+    }
+  }
+
+  sendFrame(data, w, h) {
+    if (this.ctl && this.ctl.open && !this.paused) {
+      this._sendCtl({ type: 'frame', data, w, h });
     }
   }
 

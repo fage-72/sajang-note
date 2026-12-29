@@ -388,12 +388,18 @@ function tick(now) {
   if (state.panel === 'capture') { captureTick(now); return; }
   if (state.mode === 'send') { if (sendLive) sendTick(now); return; }
   if (state.panel) return;
-  if (state.mode === 'camera' || state.mode === 'remote') {
+  if (state.mode === 'camera') {
     if (el.video.videoWidth && el.video.readyState >= 2) {
       overlay.draw(state.dets, el.video.videoWidth, el.video.videoHeight, { fit: 'cover', mirror: state.mirror, video: el.video });
     }
+    cameraTick(now);
+  } else if (state.mode === 'remote') {
+    if (el.video.videoWidth && el.video.readyState >= 2) {
+      overlay.draw(state.dets, el.video.videoWidth, el.video.videoHeight, { fit: 'cover', mirror: false, video: el.video });
+    } else if (remoteFrameImg && remoteFrameImg.complete && remoteFrameImg.naturalWidth > 0) {
+      overlay.draw(state.dets, remoteFrameImg.naturalWidth, remoteFrameImg.naturalHeight, { fit: 'cover', mirror: false, video: remoteFrameImg });
+    }
   }
-  if (state.mode === 'camera') cameraTick(now);
 }
 
 function decorate(d, ctx = {}) {
@@ -1103,6 +1109,17 @@ function fmtDay(ts) {
 // ───────────────────────── 무선 수신 (받는 기기) ─────────────────────────
 let receiverActive = false;
 const seenRemoteEvtIds = new Set();
+let remoteFrameImg = null;
+let remoteFrameLoading = false;
+
+function onRemoteFrame(data) {
+  if (state.mode !== 'remote' || remoteFrameLoading) return;
+  if (!remoteFrameImg) remoteFrameImg = new Image();
+  remoteFrameLoading = true;
+  remoteFrameImg.onload = () => { remoteFrameLoading = false; };
+  remoteFrameImg.onerror = () => { remoteFrameLoading = false; };
+  remoteFrameImg.src = data;
+}
 
 const receiver = new ReceiverLink({
   onState: onReceiverState,
@@ -1110,6 +1127,7 @@ const receiver = new ReceiverLink({
   onStream: onReceiverStream,
   onDets: onRemoteDets,
   onEvt: onRemoteEvt,
+  onFrame: onRemoteFrame,
   onLatency: () => {},
   onPause: (paused) => { if (state.mode === 'remote') el.linkBadgeText.textContent = paused ? '⏸ 무선 일시정지' : '📱 무선 연결됨'; },
 });
@@ -1279,7 +1297,11 @@ function onRemoteDets(dets, meta) {
   }));
   fpsCount++;
   const v = el.video;
-  if (v.videoWidth) overlay.draw(state.dets, v.videoWidth, v.videoHeight, { fit: 'cover', mirror: false, video: v });
+  if (v.videoWidth && v.readyState >= 2) {
+    overlay.draw(state.dets, v.videoWidth, v.videoHeight, { fit: 'cover', mirror: false, video: v });
+  } else if (remoteFrameImg && remoteFrameImg.complete && remoteFrameImg.naturalWidth > 0) {
+    overlay.draw(state.dets, remoteFrameImg.naturalWidth, remoteFrameImg.naturalHeight, { fit: 'cover', mirror: false, video: remoteFrameImg });
+  }
   updateStats(state.dets.length);
   const pend = state.dets.find((d) => d.pending);
   if (pend && !state.dets.some((d) => d.known)) showPendingHud(pend, 'remote-pending');
@@ -1411,13 +1433,14 @@ async function connectSend() {
   }
   sendStream = stream;
   sendMirror = resolveMirror(stream, sendFacing);
+  el.sendEntry.hidden = true; el.sendLive.hidden = false;
+  el.sendScreen.classList.add('live');
   el.sendVideo.classList.toggle('mirror', sendMirror);
+  el.sendVideo.muted = true; el.sendVideo.playsInline = true;
   el.sendVideo.srcObject = stream;
   try { await el.sendVideo.play(); } catch (e) { /* noop */ }
   sendLive = true; sendBusy = false; sendNextAt = 0; sendDets = [];
   sendPaused = false; sendConnected = false; sendLatency = 0;
-  el.sendEntry.hidden = true; el.sendLive.hidden = false;
-  el.sendScreen.classList.add('live');
   el.sendCodeMini.textContent = code;
   el.sendPause.classList.remove('paused');
   el.sendPause.innerHTML = '⏸ <span>일시정지</span>';
@@ -1445,8 +1468,26 @@ function finishSendView(msg = '', cls = 'info') {
   requestWake(false);
 }
 
+let _frameCanvas = null, _frameCtx = null, _lastFrameSentAt = 0;
+function pumpRemoteFrame(now) {
+  if (!sendConnected || sendPaused || now - _lastFrameSentAt < 120) return;
+  const v = el.sendVideo;
+  if (!v.videoWidth || v.readyState < 2) return;
+  _lastFrameSentAt = now;
+  const maxSide = 480;
+  const scale = Math.min(1, maxSide / Math.max(v.videoWidth, v.videoHeight));
+  const w = Math.max(2, Math.round(v.videoWidth * scale));
+  const h = Math.max(2, Math.round(v.videoHeight * scale));
+  if (!_frameCanvas) { _frameCanvas = document.createElement('canvas'); _frameCtx = _frameCanvas.getContext('2d'); }
+  if (_frameCanvas.width !== w || _frameCanvas.height !== h) { _frameCanvas.width = w; _frameCanvas.height = h; }
+  _frameCtx.drawImage(v, 0, 0, w, h);
+  try { sender.sendFrame(_frameCanvas.toDataURL('image/jpeg', 0.55), w, h); } catch (e) { /* noop */ }
+}
+
 function sendTick(now) {
-  if (sendBusy || !sendLive || !engine.ready || now < sendNextAt) return;
+  if (!sendLive) return;
+  pumpRemoteFrame(now);
+  if (sendBusy || !engine.ready || now < sendNextAt) return;
   if (!el.sendVideo.videoWidth) return;
   sendBusy = true;
   engine.detect(el.sendVideo).then((raw) => {
@@ -1830,7 +1871,7 @@ async function init() {
           location.reload();
         }
       });
-      navigator.serviceWorker.register('./sw.js?v=8')
+      navigator.serviceWorker.register('./sw.js?v=9')
         .then((reg) => reg.update().catch(() => {}))
         .catch((e) => console.warn('[FACE] SW 등록 실패', e));
     }
