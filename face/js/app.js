@@ -388,6 +388,11 @@ function tick(now) {
   if (state.panel === 'capture') { captureTick(now); return; }
   if (state.mode === 'send') { if (sendLive) sendTick(now); return; }
   if (state.panel) return;
+  if (state.mode === 'camera' || state.mode === 'remote') {
+    if (el.video.videoWidth && el.video.readyState >= 2) {
+      overlay.draw(state.dets, el.video.videoWidth, el.video.videoHeight, { fit: 'cover', mirror: state.mirror, video: el.video });
+    }
+  }
   if (state.mode === 'camera') cameraTick(now);
 }
 
@@ -432,7 +437,7 @@ function cameraTick(now) {
     const out = raw.map((d) => decorate(d, { source: el.video, now }));
     state.dets = out;
     fpsCount++;
-    overlay.draw(out, el.video.videoWidth, el.video.videoHeight, { fit: 'cover', mirror: state.mirror });
+    overlay.draw(out, el.video.videoWidth, el.video.videoHeight, { fit: 'cover', mirror: state.mirror, video: el.video });
     updateStats(out.length);
     setBadge('ready', out.length ? '인식 중' : 'AI 준비됨');
     processEvents(out, now, { kind: 'camera' });
@@ -1274,7 +1279,7 @@ function onRemoteDets(dets, meta) {
   }));
   fpsCount++;
   const v = el.video;
-  if (v.videoWidth) overlay.draw(state.dets, v.videoWidth, v.videoHeight, { fit: 'cover', mirror: false });
+  if (v.videoWidth) overlay.draw(state.dets, v.videoWidth, v.videoHeight, { fit: 'cover', mirror: false, video: v });
   updateStats(state.dets.length);
   const pend = state.dets.find((d) => d.pending);
   if (pend && !state.dets.some((d) => d.known)) showPendingHud(pend, 'remote-pending');

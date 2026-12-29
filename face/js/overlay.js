@@ -76,9 +76,9 @@ export class FaceOverlay {
    * @param {Array} dets [{box:{x,y,w,h}(0..1), known, name, pct, label?, color?, fade?}]
    * @param {number} frameW 원본 프레임 폭
    * @param {number} frameH 원본 프레임 높이
-   * @param {{fit?:'cover'|'contain', mirror?:boolean}} opts
+   * @param {{fit?:'cover'|'contain', mirror?:boolean, video?:HTMLVideoElement|null}} opts
    */
-  draw(dets, frameW, frameH, { fit = 'cover', mirror = false } = {}) {
+  draw(dets, frameW, frameH, { fit = 'cover', mirror = false, video = null } = {}) {
     if (!this.syncSize()) return;
     const ctx = this.ctx, c = this.canvas;
     const dpr = this._dpr;
@@ -87,9 +87,19 @@ export class FaceOverlay {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, c.width, c.height);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    if (!dets || !dets.length || !frameW || !frameH) return;
+    if (!frameW || !frameH) return;
 
     const L = layout(cw, ch, frameW, frameH, fit, mirror);
+    if (video && video.readyState >= 2 && video.videoWidth > 0) {
+      ctx.save();
+      if (L.mirror) {
+        ctx.translate(cw, 0);
+        ctx.scale(-1, 1);
+      }
+      ctx.drawImage(video, L.ox, L.oy, frameW * L.s, frameH * L.s);
+      ctx.restore();
+    }
+    if (!dets || !dets.length) return;
     const fs = Math.max(11, Math.min(15, cw / 52 + 8));
     const chipH = Math.round(fs + 10);
     const lw = Math.max(1.8, Math.min(3, cw / 280));

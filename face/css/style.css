@@ -37,10 +37,10 @@ html, body {
 #cameraStage video, #cameraStage img, #cameraStage canvas {
   position: absolute; inset: 0; width: 100%; height: 100%; display: block;
 }
-#cameraStage video { object-fit: cover; background: #000; }
-#photoImg { object-fit: contain; background: #000; display: none; }
-#overlay { pointer-events: none; }
-#app.mirror #video { transform: scaleX(-1); }
+#cameraStage video { object-fit: cover; background: transparent; opacity: 0.001; pointer-events: none; z-index: 0; }
+#photoImg { object-fit: contain; background: #000; display: none; z-index: 1; }
+#overlay { pointer-events: none; z-index: 2; }
+#app.mirror #video { transform: none; }
 
 .mode-none #cameraStage { opacity: 0; pointer-events: none; z-index: 0; }
 .mode-photo #video { opacity: 0; pointer-events: none; }
@@ -579,7 +579,7 @@ html, body {
 #sendScreen.live .link-head { display: none; }
 #sendScreen.live .send-card { width: 100%; height: 100%; }
 .send-live { position: fixed; inset: 0; display: flex; flex-direction: column; justify-content: space-between; background: #000; }
-#sendVideo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: #000; z-index: 0; }
+#sendVideo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: transparent; z-index: 0; }
 #sendVideo.mirror { transform: scaleX(-1); }
 #sendOverlay { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
 .send-top {
