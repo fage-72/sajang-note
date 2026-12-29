@@ -90,15 +90,6 @@ export class FaceOverlay {
     if (!frameW || !frameH) return;
 
     const L = layout(cw, ch, frameW, frameH, fit, mirror);
-    if (video && video.readyState >= 2 && video.videoWidth > 0) {
-      ctx.save();
-      if (L.mirror) {
-        ctx.translate(cw, 0);
-        ctx.scale(-1, 1);
-      }
-      ctx.drawImage(video, L.ox, L.oy, frameW * L.s, frameH * L.s);
-      ctx.restore();
-    }
     if (!dets || !dets.length) return;
     const fs = Math.max(11, Math.min(15, cw / 52 + 8));
     const chipH = Math.round(fs + 10);
