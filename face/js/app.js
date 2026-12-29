@@ -1226,11 +1226,21 @@ function startRemoteView(stream) {
   state.mirror = false;
   state.dets = []; state.photoRaw = null;
   resetPresence(); seenRemoteEvtIds.clear();
-  el.video.srcObject = stream;
-  el.video.loop = false; el.video.muted = true; el.video.playsInline = true;
-  try { el.video.play().catch(() => {}); } catch (e) { /* noop */ }
   hideStart();
   syncModeUI();
+  el.video.loop = false; el.video.muted = true; el.video.playsInline = true;
+  el.video.setAttribute('playsinline', '');
+  el.video.setAttribute('webkit-playsinline', '');
+  el.video.srcObject = stream;
+  const kickPlay = () => {
+    if (state.mode !== 'remote') return;
+    try { el.video.play().catch(() => {}); } catch (e) { /* noop */ }
+    overlay.syncSize();
+  };
+  el.video.onloadedmetadata = kickPlay;
+  el.video.oncanplay = kickPlay;
+  kickPlay();
+  requestAnimationFrame(kickPlay);
   overlay.clear(); updateStats(0);
   requestWake(true, true);
   setBadge('ready', '무선 수신 중');
