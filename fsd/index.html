@@ -12,7 +12,7 @@
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
-<link rel="stylesheet" href="./css/style.css">
+<link rel="stylesheet" href="./css/style.css?v=17">
 <script type="importmap">
 { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
 </script>
@@ -26,6 +26,8 @@
   <!-- 실제 카메라 영상 / 영상 파일 / 데모 캔버스 + 인식 박스 오버레이 -->
   <div id="cameraStage" class="stage">
     <video id="video" playsinline muted autoplay></video>
+    <!-- 안드로이드 홈 화면 설치 앱(WebAPK)에서 <video> 하드웨어 오버레이가 검게 나오는 문제 회피: 카메라 프레임을 이 캔버스에 직접 그린다 -->
+    <canvas id="cameraCanvas" aria-hidden="true"></canvas>
     <canvas id="demoCanvas"></canvas>
     <canvas id="overlay"></canvas>
     <div id="pipTag"><span class="dot"></span><span id="pipTagText">실제 영상</span></div>
@@ -235,6 +237,7 @@
       </div>
       <div id="sendLive" class="send-live" hidden>
         <video id="sendVideo" playsinline muted autoplay></video>
+        <canvas id="sendCanvas" aria-hidden="true"></canvas>
         <div class="send-top">
           <div id="sendStatus" class="send-pill connecting"><span class="dot"></span><span id="sendStatusText">다른 기기 연결 중…</span></div>
           <div id="sendSpeedPill" class="send-pill speed" hidden><span class="dot"></span><span id="sendSpeedText">정차 0 km/h</span></div>
@@ -286,9 +289,9 @@
   <div id="toast" role="status"></div>
   <input id="fileInput" type="file" accept="video/*,.mp4,.webm,.mov,.m4v" hidden>
 </div>
-<script src="./js/vendor/qrcode.min.js" defer></script>
+<script src="./js/vendor/qrcode.min.js?v=17" defer></script>
 <!-- PeerJS (WebRTC 시그널링) — unpkg 실패 시 jsDelivr로 폴백 -->
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" defer onerror="this.onerror=null;this.src='https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js'"></script>
-<script type="module" src="./js/app.js"></script>
+<script type="module" src="./js/app.js?v=17"></script>
 </body>
 </html>

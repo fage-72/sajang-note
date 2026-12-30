@@ -1,7 +1,7 @@
 // FSD View 서비스 워커 — 앱 셸 오프라인 캐시 + CDN(Three.js·MediaPipe·PeerJS) 런타임 캐시
 // 사이트 내 다른 앱과 섞이지 않도록 캐시 이름을 fsd-view 전용으로 둔다.
 // 인식 모델은 모든 모드 공통 EfficientDet-Lite0(CDN 저장소) 하나만 쓴다.
-const SHELL_CACHE = 'fsd-view-shell-v16';
+const SHELL_CACHE = 'fsd-view-shell-v17';
 const CDN_CACHE = 'fsd-view-cdn-v2';
 
 const SHELL = [
@@ -33,6 +33,7 @@ self.addEventListener('install', (e) => {
   e.waitUntil(
     caches.open(SHELL_CACHE)
       .then((c) => c.addAll(SHELL.map((u) => new Request(u, { cache: 'reload' }))))
+      .catch((err) => { console.warn('[FSD SW] install cache failed', err); })
       .then(() => self.skipWaiting())
   );
 });
@@ -62,17 +63,24 @@ self.addEventListener('fetch', (e) => {
     return;
   }
 
-  // 같은 출처(앱 셸): 캐시 우선 + 백그라운드 갱신
+  // 같은 출처: 아이콘·벤더·샘플은 캐시 우선, HTML/JS/CSS는 네트워크 우선(항상 최신 반영 → 실패 시 캐시 폴백)
   if (url.origin === self.location.origin) {
-    e.respondWith(
-      caches.match(req).then((hit) => {
-        const net = fetch(req).then((res) => {
+    const isStaticAsset = url.pathname.includes('/icons/') || url.pathname.includes('/vendor/') || url.pathname.includes('/sample/');
+    if (isStaticAsset) {
+      e.respondWith(
+        caches.match(req).then((hit) => hit || fetch(req).then((res) => {
           if (res && res.ok) { const copy = res.clone(); caches.open(SHELL_CACHE).then((c) => c.put(req, copy)); }
           return res;
-        }).catch(() => hit);
-        return hit || net;
-      })
-    );
+        }))
+      );
+    } else {
+      e.respondWith(
+        fetch(req).then((res) => {
+          if (res && res.ok) { const copy = res.clone(); caches.open(SHELL_CACHE).then((c) => c.put(req, copy)); }
+          return res;
+        }).catch(() => caches.match(req, { ignoreSearch: true }))
+      );
+    }
     return;
   }
 

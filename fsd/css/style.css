@@ -41,14 +41,19 @@ html, body {
 #cameraStage video, #cameraStage canvas {
   position: absolute; inset: 0; width: 100%; height: 100%; display: block;
 }
-#cameraStage video { object-fit: cover; background: #000; }
+#cameraStage video { object-fit: cover; background: #000; z-index: 0; }
 #cameraStage.fit-contain video { object-fit: contain; }
-#demoCanvas { display: none; pointer-events: none; }
-#overlay { pointer-events: none; }
+#demoCanvas { display: none; pointer-events: none; z-index: 1; }
+/* 카메라 프레임을 직접 그리는 캔버스 — video(z0) 위, 인식 박스 오버레이(z2) 아래 */
+#cameraCanvas { display: none; pointer-events: none; z-index: 1; }
+#overlay { pointer-events: none; z-index: 2; }
 
 .src-demo  #video { display: none; }
 .src-demo  #demoCanvas { display: block; }
 .src-camera #demoCanvas, .src-file #demoCanvas, .src-remote #demoCanvas { display: none; }
+.src-camera #cameraCanvas { display: block; }
+/* 후방 카메라: video는 숨겨(디코딩·AI 인식은 계속) 실제 화면은 #cameraCanvas에 그린다 */
+.src-camera #video { opacity: 0; }
 .badge.link-badge[hidden] { display: none; }
 .badge.link-badge { color: #b9f5d4; border-color: rgba(56, 224, 123, .4); }
 .badge.link-badge .dot { background: #38e07b; box-shadow: 0 0 8px #38e07b; }
@@ -471,6 +476,8 @@ html, body {
 .send-live { position: fixed; inset: 0; display: flex; flex-direction: column; justify-content: space-between; background: #000; }
 .send-live[hidden] { display: none !important; }
 #sendVideo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: #000; z-index: 0; }
+/* 폰 송신 미리보기도 같은 검은 화면 문제를 피하도록 캔버스에 직접 그린다(캔버스가 video 위를 덮음) */
+#sendCanvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: 1; pointer-events: none; }
 .send-top {
   position: relative; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 8px;
   padding: calc(var(--safe-top) + 12px) calc(var(--safe-right) + 12px) 28px calc(var(--safe-left) + 12px);

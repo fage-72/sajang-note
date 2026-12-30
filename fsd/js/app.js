@@ -18,7 +18,7 @@ import {
 const $ = (id) => document.getElementById(id);
 const el = {
   app: $('app'), scene: $('scene'), stage: $('cameraStage'), video: $('video'),
-  demoCanvas: $('demoCanvas'), overlay: $('overlay'), pipTagText: $('pipTagText'),
+  cameraCanvas: $('cameraCanvas'), demoCanvas: $('demoCanvas'), overlay: $('overlay'), pipTagText: $('pipTagText'),
   statFps: $('statFps'), statVehicles: $('statVehicles'), statPersons: $('statPersons'), statNearest: $('statNearest'),
   aiBadge: $('aiBadge'), aiBadgeText: $('aiBadgeText'), linkBadge: $('linkBadge'), linkBadgeText: $('linkBadgeText'),
   btnWake: $('btnWake'), btnFull: $('btnFull'), btnView: $('btnView'), btnViewIcon: $('btnViewIcon'), btnViewLabel: $('btnViewLabel'), btnViewNext: $('btnViewNext'),
@@ -29,7 +29,7 @@ const el = {
   receiveCode: $('receiveCode'), receiveUrl: $('receiveUrl'), receiveCopy: $('receiveCopy'),
   receiveStatus: $('receiveStatus'), receiveStatusText: $('receiveStatusText'), receiveNew: $('receiveNew'),
   sendScreen: $('sendScreen'), sendBack: $('sendBack'), sendEntry: $('sendEntry'), sendCode: $('sendCode'),
-  sendConnect: $('sendConnect'), sendMsg: $('sendMsg'), sendLive: $('sendLive'), sendVideo: $('sendVideo'),
+  sendConnect: $('sendConnect'), sendMsg: $('sendMsg'), sendLive: $('sendLive'), sendVideo: $('sendVideo'), sendCanvas: $('sendCanvas'),
   sendStatus: $('sendStatus'), sendStatusText: $('sendStatusText'), sendCodeMini: $('sendCodeMini'),
   sendHint: $('sendHint'), sendPause: $('sendPause'), sendStop: $('sendStop'),
   fileInput: $('fileInput'), toast: $('toast'),
@@ -97,6 +97,34 @@ const scene3d = new Scene3D(el.scene);
 const tracker = new Tracker();
 const overlay = new Overlay(el.overlay);
 const detector = new Detector();
+const cameraCanvasCtx = el.cameraCanvas ? el.cameraCanvas.getContext('2d') : null;
+const sendCanvasCtx = el.sendCanvas ? el.sendCanvas.getContext('2d') : null;
+
+// 안드로이드 홈 화면 설치 앱(WebAPK)에서 <video>가 검게 나오는 경우를 막기 위해
+// 영상 프레임을 캔버스에 object-fit(cover/contain)과 같은 배치로 직접 그린다. (video는 opacity:0으로 숨긴 채 디코딩·AI 인식만 유지)
+function drawVideoFrameToCanvas(canvas, ctx, video, fitMode = 'cover') {
+  if (!canvas || !ctx || !video) return false;
+  const cw = canvas.clientWidth, ch = canvas.clientHeight;
+  if (!cw || !ch) return false;
+  const vw = video.videoWidth, vh = video.videoHeight;
+  if (!vw || !vh || video.readyState < 2) return false;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const W = Math.round(cw * dpr), H = Math.round(ch * dpr);
+  if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.fillStyle = '#000';
+  ctx.fillRect(0, 0, W, H);
+  const s = fitMode === 'contain' ? Math.min(cw / vw, ch / vh) : Math.max(cw / vw, ch / vh);
+  const dw = vw * s, dh = vh * s;
+  const dx = (cw - dw) / 2, dy = (ch - dh) / 2;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  try { ctx.drawImage(video, dx, dy, dw, dh); } catch (e) { return false; }
+  return true;
+}
+function clearCanvas(canvas, ctx) {
+  if (!canvas || !ctx) return;
+  try { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, canvas.width, canvas.height); } catch (e) { /* noop */ }
+}
 
 // ───────────────────────── 거리 경고음 설정 (localStorage 저장) ─────────────────────────
 const ALARM_KEY = 'fsd.alarm.v1';
@@ -385,6 +413,7 @@ function updatePlayBtn() {
 // ───────────────────────── 소스 전환 ─────────────────────────
 function stopCamera() {
   if (stream) { stream.getTracks().forEach((t) => t.stop()); stream = null; }
+  clearCanvas(el.cameraCanvas, cameraCanvasCtx);
 }
 function stopFile() {
   if (fileURL) { URL.revokeObjectURL(fileURL); fileURL = null; }
@@ -395,6 +424,7 @@ function resetPipeline() {
   tracker.reset();
   scene3d.clear();
   overlay.clear();
+  clearCanvas(el.cameraCanvas, cameraCanvasCtx);
   state.lastStats = { fps: '', v: '', p: '', n: '' };
   alarm.reset();
   updateProxHud(null);
@@ -447,6 +477,20 @@ function unlockAlarmFromGesture() {
   if (alarm.enabled && !alarm.unlocked) alarm.unlock({ confirm: true });
 }
 
+function waitForCameraFrame(timeoutMs = 5000) {
+  const v = el.video;
+  return new Promise((resolve) => {
+    const t0 = performance.now();
+    const check = () => {
+      if (v.videoWidth > 0 && v.readyState >= 2) { resolve(true); return; }
+      if (performance.now() - t0 >= timeoutMs) { resolve(false); return; }
+      checkTimer = setTimeout(check, 100);
+    };
+    let checkTimer = 0;
+    check();
+  });
+}
+
 async function startCamera() {
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
     toast('이 브라우저에서는 카메라를 열 수 없어요. HTTPS 주소인지 확인해 주세요.');
@@ -460,7 +504,9 @@ async function startCamera() {
   resetPipeline();
   state.source = 'camera';
   setSourceUI();
-  applyView(state.view);
+  // '후방 카메라 시작'을 누르면 3D 전용(scene) 상태여도 분할(PIP: 3D + 실제 카메라)로 바로 전환해 카메라 화면이 보이게 한다.
+  const autoSplit = state.view === 'scene';
+  applyView(autoSplit ? 'split' : state.view);
   setBadge('loading', '카메라 여는 중…');
   const tries = [
     { audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } } },
@@ -479,21 +525,35 @@ async function startCamera() {
     else if (name === 'NotFoundError' || name === 'OverconstrainedError') msg = '사용할 수 있는 카메라를 찾지 못했어요.';
     else if (name === 'NotReadableError') msg = '카메라가 다른 앱에서 사용 중이에요.';
     else if (name) msg = `카메라 오류: ${name}`;
-    toast(msg + ' — 영상 파일이나 가상 데모로 테스트해 보세요.', 4200);
+    toast(msg + ' — 폰 설정에서 카메라 권한을 허용했는지 확인하고, 영상 파일이나 가상 데모로도 테스트해 보세요.', 5200);
     state.source = 'none';
     setSourceUI();
+    if (autoSplit) applyView('scene');
     showScreen('start');
     setBadge('', 'AI 대기');
     return;
   }
-  el.video.srcObject = stream;
-  el.video.loop = false;
+  // 안드로이드 홈 화면 설치 앱(WebAPK)에서 검은 화면이 나오지 않도록 인라인 재생 속성을 명시
+  el.video.setAttribute('playsinline', '');
+  el.video.setAttribute('webkit-playsinline', '');
+  el.video.playsInline = true;
   el.video.muted = true;
+  el.video.autoplay = true;
+  el.video.loop = false;
+  el.video.srcObject = stream;
   videoReady = false;
-  try { await el.video.play(); videoReady = true; } catch (e) { videoReady = true; }
+  try { await el.video.play(); } catch (e) { /* 아래에서 첫 프레임 도착 여부로 판정 */ }
+  videoReady = true;
   requestWake(true, true);
   ensureDetector();
   startSpeedTracking(); // 후방 카메라: GPS 실측 속도로 차선 흐름 연동
+  // 카메라가 열렸는데도 첫 프레임이 오지 않으면(권한 거부·다른 앱 사용·기기 문제) 설치 앱에서도 보이게 안내
+  const gotFrame = await waitForCameraFrame(5000);
+  if (state.source !== 'camera') return; // 기다리는 사이 다른 소스로 전환됨
+  if (!gotFrame) {
+    setBadge('error', '카메라 화면 없음');
+    toast('카메라가 열렸지만 화면이 들어오지 않아요. 폰 설정에서 카메라 권한을 허용했는지, 다른 앱이 카메라를 쓰고 있지 않은지 확인한 뒤 다시 눌러 주세요.', 6000);
+  }
 }
 
 function startDemo() {
@@ -998,6 +1058,11 @@ function tick(now, dt) {
     fpsFrames = 0; fpsT = now;
   }
 
+  // 폰 송신 미리보기 — 카메라 프리뷰도 캔버스에 직접 그린다
+  if (state.screen === 'send' && sendStream && el.sendCanvas) {
+    drawVideoFrameToCanvas(el.sendCanvas, sendCanvasCtx, el.sendVideo, 'cover');
+  }
+
   let dets = [];
   let aspect = 16 / 9, frameW = 1280, frameH = 720;
   let tracks = [];
@@ -1043,6 +1108,8 @@ function tick(now, dt) {
       tracks = tracker.update(dets, aspect, now, fresh);
       const fit = fitModeFor(aspect);
       if (state.view !== 'scene') {
+        // 후방 카메라: 실제 화면은 캔버스에 직접 그려 WebAPK 검은 화면 문제를 피한다(인식 박스는 그 위 #overlay)
+        if (state.source === 'camera') drawVideoFrameToCanvas(el.cameraCanvas, cameraCanvasCtx, v, fit);
         overlay.draw(tracks, frameW, frameH, fit);
       }
     } else {
@@ -1431,6 +1498,7 @@ function stopSendStream() {
   if (sendStream) { sendStream.getTracks().forEach((t) => { try { t.stop(); } catch (e) { /* noop */ } }); sendStream = null; }
   try { el.sendVideo.pause(); } catch (e) { /* noop */ }
   el.sendVideo.srcObject = null;
+  clearCanvas(el.sendCanvas, sendCanvasCtx);
   if (state.source !== 'camera') stopSpeedTracking();
   updateSpeedUI();
 }
@@ -1576,9 +1644,12 @@ async function connectSend() {
   // 송신 중 화면 (카메라 프리뷰 + 상태/제어)
   showSendMsg('', 'info');
   showSendStep('live');
-  el.sendVideo.srcObject = sendStream;
-  el.sendVideo.muted = true;
+  el.sendVideo.setAttribute('playsinline', '');
+  el.sendVideo.setAttribute('webkit-playsinline', '');
   el.sendVideo.playsInline = true;
+  el.sendVideo.muted = true;
+  el.sendVideo.autoplay = true;
+  el.sendVideo.srcObject = sendStream;
   try { await el.sendVideo.play(); } catch (e) { /* noop */ }
   el.sendCodeMini.textContent = code;
   resetSendUiState();
@@ -1865,9 +1936,17 @@ requestAnimationFrame((t) => { lastT = t; fpsT = t; requestAnimationFrame(loop);
 const urlSendCode = parseSendCodeFromUrl();
 if (urlSendCode) openSend(urlSendCode);
 
-// PWA 서비스 워커
+// PWA 서비스 워커 — 새 워커가 제어를 넘겨받으면(controllerchange) 한 번 자동 리로드해 홈 화면 설치 앱도 바로 새 버전을 받는다
 if ('serviceWorker' in navigator) {
+  let swReloading = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (swReloading) return;
+    swReloading = true;
+    location.reload();
+  });
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js').catch((e) => console.warn('[FSD] SW 등록 실패', e));
+    navigator.serviceWorker.register('./sw.js?v=17')
+      .then((reg) => reg.update().catch(() => {}))
+      .catch((e) => console.warn('[FSD] SW 등록 실패', e));
   });
 }
