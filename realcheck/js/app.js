@@ -366,18 +366,30 @@ function renderAIError(msg) {
 function renderAIReady(ai) {
   if (!state) return;
   const fakePct = ai.fake * 100, realPct = ai.real * 100;
+  const rows = (ai.models || []).map((m) => {
+    const pct = m.p * 100;
+    const c = pct >= 70 ? 'bad' : pct >= 35 ? 'mid' : 'good';
+    return `<div class="ai-model-item"><span>${esc(m.short)}</span><b class="${c}">AI ${pct >= 10 ? pct.toFixed(1) : pct.toFixed(2)}%</b></div>`;
+  }).join('');
+  const warn = ai.disagree
+    ? `<div class="flag warn"><span class="fi">!</span><span>두 모델의 판단이 엇갈렸어요 — 보수적으로 낮은 값(${fakePct.toFixed(1)}%)을 종합 AI 확률로 쓰고, '판별 보류'로 처리합니다.</span></div>`
+    : '';
+  const detail = (ai.models || []).map((m) => `${m.short} ${m.ms}ms · logit ${m.logit.toFixed(2)}`).join(' / ');
   el.aiBody.innerHTML = `
     <div class="ai-prob">
       <div class="ai-prob-card real"><small>실제 사진일 확률</small><b>${realPct.toFixed(1)}%</b></div>
-      <div class="ai-prob-card fake ${fakePct >= 35 && fakePct < 70 ? 'mid' : ''}"><small>AI 생성일 확률</small><b>${fakePct.toFixed(1)}%</b></div>
+      <div class="ai-prob-card fake ${fakePct >= 35 && fakePct < 70 ? 'mid' : ''}"><small>AI 생성일 확률 (보수적 결합)</small><b>${fakePct.toFixed(1)}%</b></div>
     </div>
-    <div class="ai-time">추론 ${ai.ms}ms · 입력 384×384 (짧은 변 440 리사이즈 후 중앙 크롭) · logit ${ai.logit.toFixed(2)}</div>`;
+    <div class="ai-models">${rows}</div>
+    ${warn}
+    <div class="ai-time">추론 ${ai.ms}ms (${detail}) · 입력 384×384 (짧은 변 440 리샘플 후 중앙 크롭) · 결합 = min(두 모델)</div>`;
   const cls = scoreClass(fakePct);
   el.scoreAi.className = 'score-card ' + cls;
   el.scoreAiVal.textContent = Math.round(fakePct);
   el.scoreAiBar.style.width = clamp(fakePct, 0, 100) + '%';
-  el.scoreAiSub.textContent = `실제 ${realPct.toFixed(1)}% · 추론 ${ai.ms}ms`;
-  if (fakePct >= 70) { el.aiPill.className = 'pill bad'; el.aiPill.textContent = 'AI 생성 의심'; }
+  el.scoreAiSub.textContent = `2-모델 보수적 결합 · 추론 ${ai.ms}ms`;
+  if (ai.disagree) { el.aiPill.className = 'pill warn'; el.aiPill.textContent = '모델 의견 엇갈림'; }
+  else if (fakePct >= 70) { el.aiPill.className = 'pill bad'; el.aiPill.textContent = 'AI 생성 의심'; }
   else if (fakePct >= 35) { el.aiPill.className = 'pill warn'; el.aiPill.textContent = '경계선'; }
   else { el.aiPill.className = 'pill good'; el.aiPill.textContent = '실제 사진 쪽'; }
 }
@@ -389,43 +401,65 @@ function computeVerdict(meta, forens, ai) {
   const mScore = meta ? meta.score : 50;
   const fScore = forens ? forens.score : 50;
   const strong = !!(meta && meta.strongSignals && meta.strongSignals.length);
-  const hasMeta = !!(meta && (strong || meta.cameraEvidence || meta.partialExif));
-  let overall;
-  if (ai) {
-    if (strong) overall = 90 + Math.min(10, ai.fake * 10);
-    else if (hasMeta) overall = 0.25 * mScore + 0.15 * fScore + 0.60 * ai.fake * 100;
-    else overall = 0.10 * mScore + 0.20 * fScore + 0.70 * ai.fake * 100;
-  } else {
-    if (strong) overall = 95;
-    else if (hasMeta) overall = 0.55 * mScore + 0.45 * fScore;
-    else overall = 0.35 * mScore + 0.65 * fScore;
-  }
-  overall = Math.round(clamp(overall, 0, 100));
+  const hasCamera = !!(meta && (meta.cameraEvidence || meta.partialExif));
+  const hasMeta = !!(strong || hasCamera);
+  const aiPct = ai ? ai.fake * 100 : null;
+  const disagree = !!(ai && ai.disagree);
 
-  const pct = ai ? (ai.fake >= 0.5 ? (ai.fake * 100).toFixed(0) : (100 - ai.fake * 100).toFixed(1)) : '';
+  let raw;
+  if (ai) {
+    if (strong) raw = 90 + Math.min(10, aiPct / 10);
+    else if (hasMeta) raw = 0.25 * mScore + 0.15 * fScore + 0.60 * aiPct;
+    else raw = 0.10 * mScore + 0.20 * fScore + 0.70 * aiPct;
+  } else {
+    if (strong) raw = 95;
+    else if (hasMeta) raw = 0.55 * mScore + 0.45 * fScore;
+    else raw = 0.35 * mScore + 0.65 * fScore;
+  }
+  let overall = Math.round(clamp(raw, 0, 100));
+
+  const modelLine = ai ? ai.models.map((m) => `${m.short} ${(m.p * 100).toFixed(m.p >= 0.1 ? 0 : 1)}%`).join(' · ') : '';
+  const realPctStr = ai ? (100 - aiPct).toFixed(1) : '';
+
+  // 판정 보류 보정: (1) 두 모델의 판단이 엇갈림 (2) 메타데이터 없음 + AI 점수가 애매(≥15%) —
+  // 이런 경우 섣불리 '실제 사진 가능성 높음'으로 단정하지 않고 '단서 부족 · 판별 보류'로 안내합니다.
+  const ambiguousNoMeta = !!(ai && !hasMeta && !strong && !disagree && aiPct >= 15);
+  if (ai && !strong && (disagree || ambiguousNoMeta) && overall < 70) {
+    overall = Math.max(overall, 35);
+  }
+
   let cls, label, reason;
   if (overall >= 70) {
     cls = 'bad'; label = 'AI 생성 의심 높음';
     if (strong) reason = `메타데이터에서 AI 생성 흔적이 발견됐어요 — ${meta.strongSignals[0].label}`;
-    else if (ai) reason = `온디바이스 AI 모델이 AI 생성 확률 ${pct}%로 판단했어요.`;
+    else if (ai) reason = `온디바이스 AI 모델 2종이 모두 AI 생성 쪽으로 판단했어요 (${modelLine}).`;
     else reason = `메타데이터·포렌식 지표에서 AI 생성 신호가 강하게 나타났어요.`;
   } else if (overall >= 35) {
     cls = 'mid';
-    label = (meta && !meta.hasExif) ? '판별 보류 · 압축 손실 가능' : '판별 보류';
-    if (strong) reason = `AI 흔적이 일부 있으나 확신하기 어려워요 — ${meta.strongSignals[0].label}`;
-    else if (ai) {
-      if (!hasMeta) reason = `메타데이터 단서가 적고 AI 모델 점수가 경계선(${(ai.fake * 100).toFixed(0)}%)이에요.`;
-      else reason = `지표가 엇갈려요 — AI 모델 ${(ai.fake * 100).toFixed(0)}% · 메타데이터 ${mScore}점 · 포렌식 ${fScore}점.`;
-    } else reason = `AI 모델 없이 메타데이터·포렌식 결과만 반영했어요 — 단서가 부족해 판별을 보류합니다.`;
+    if (disagree) {
+      label = hasMeta ? '판별 보류 · 모델 의견 엇갈림' : '단서 부족 · 판별 보류';
+      reason = `두 AI 모델의 판단이 엇갈렸어요 (${modelLine}). 보수적으로 낮은 값을 쓰되 단정하지 않고 판별을 보류합니다.`;
+    } else if (!hasMeta) {
+      label = '단서 부족 · 판별 보류';
+      reason = ai
+        ? `메타데이터(EXIF) 단서가 없고 AI 모델 점수도 애매해요 (${modelLine}). 실제 사진이라고 단정하기 어려워 판별을 보류합니다.`
+        : `메타데이터 단서가 없고 AI 모델도 아직 반영되지 않아 판별을 보류합니다.`;
+    } else if (ai) {
+      label = '판별 보류';
+      reason = `지표가 엇갈려요 — AI 모델 ${aiPct.toFixed(0)}% (${modelLine}) · 메타데이터 ${mScore}점 · 포렌식 ${fScore}점.`;
+    } else {
+      label = '판별 보류';
+      reason = `AI 모델 없이 메타데이터·포렌식 결과만 반영했어요 — 단서가 부족해 판별을 보류합니다.`;
+    }
   } else {
     cls = 'good'; label = '실제 사진 가능성 높음';
     if (meta && meta.cameraEvidence) {
       const cam = [meta.exif.make, meta.exif.model].filter(Boolean).join(' ') || 'EXIF';
       reason = ai
-        ? `카메라 촬영 정보(${cam})가 확인되고, AI 모델도 실제 사진(${(100 - ai.fake * 100).toFixed(1)}%)으로 판단했어요.`
+        ? `카메라 촬영 정보(${cam})가 확인되고, AI 모델 2종도 실제 사진(${realPctStr}%)으로 판단했어요.`
         : `카메라 촬영 정보(${cam})가 확인됐어요. (AI 모델 미반영)`;
     } else if (ai) {
-      reason = `AI 모델이 실제 사진(${(100 - ai.fake * 100).toFixed(1)}%)으로 판단했고, 포렌식 지표도 특이 패턴이 없어요.`;
+      reason = `AI 모델 2종이 모두 실제 사진(${realPctStr}%)으로 판단했어요 (${modelLine}).`;
     } else {
       reason = `포렌식 지표에서 특이 패턴이 발견되지 않았어요. (AI 모델 미반영)`;
     }
@@ -433,8 +467,10 @@ function computeVerdict(meta, forens, ai) {
 
   let caveat = '메타데이터가 없거나 카톡·스크린샷으로 압축된 사진은 단서가 줄어 정확도가 낮아질 수 있어요.';
   if (!ai) caveat = 'AI 모델이 아직 로드되지 않아 ①·② 결과만 반영했어요. ' + caveat;
-  else if (meta && !meta.hasExif && !strong) caveat = '이 사진은 메타데이터(EXIF)가 없어 AI 모델·픽셀 지표 중심으로 판단했어요. 카톡·스크린샷으로 압축된 사진은 정확도가 낮아질 수 있어요.';
-  else if (meta && meta.cameraEvidence && ai && ai.fake >= 0.7) caveat = '촬영 정보(EXIF)는 위조·재사용될 수 있어 AI 모델 결과와 함께 참고하세요.';
+  else if (strong) caveat = 'AI 생성 흔적이 메타데이터에서 확인됐어요. 메타데이터는 위조·재저장될 수 있어 AI 모델 결과와 함께 참고하세요.';
+  else if (disagree) caveat = '두 AI 모델이 서로 다른 판단을 했어요. 원본 파일과 출처, 메타데이터(EXIF)를 함께 확인하세요.';
+  else if (meta && !hasMeta) caveat = '이 사진은 메타데이터(EXIF)가 없어 AI 모델 2종·픽셀 지표 중심으로 판단했어요. 카톡·스크린샷으로 압축된 사진은 정확도가 낮아질 수 있어요.';
+  else if (meta && meta.cameraEvidence && ai && aiPct >= 70) caveat = '촬영 정보(EXIF)는 위조·재사용될 수 있어 AI 모델 결과와 함께 참고하세요.';
 
   return { overall, cls, label, reason, caveat };
 }

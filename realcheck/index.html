@@ -12,7 +12,7 @@
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
-<link rel="stylesheet" href="./css/style.css?v=1">
+<link rel="stylesheet" href="./css/style.css?v=2">
 </head>
 <body>
 <div id="app">
@@ -148,10 +148,10 @@
         </header>
         <div class="ai-model-row">
           <div>
-            <b id="aiModelName">CommunityForensics-DeepfakeDet-ViT</b>
-            <small id="aiModelDetail">ViT-S/16 · 384px · INT8 ONNX · 22MB</small>
+            <b id="aiModelName">CommunityForensics ViT-S/16 앙상블 (2-모델)</b>
+            <small id="aiModelDetail">ViT-S/16 · 384px · FP16 ONNX 2종 · 합계 88MB · MIT</small>
           </div>
-          <span class="ai-credit">University of Michigan (CVPR 2025) · MIT</span>
+          <span class="ai-credit">Community Forensics (Univ. of Michigan) · fev v11 + Frontier 2026-08 · MIT</span>
         </div>
         <div id="aiBody" class="ai-body"></div>
         <p class="card-note">onnxruntime-web(WASM)으로 브라우저 안에서만 추론합니다. 이미지·모델 데이터 모두 기기를 벗어나지 않아요.</p>
@@ -166,6 +166,6 @@
 </div>
 
 <script src="./vendor/ort.wasm.min.js" defer></script>
-<script type="module" src="./js/app.js?v=1"></script>
+<script type="module" src="./js/app.js?v=2"></script>
 </body>
 </html>
