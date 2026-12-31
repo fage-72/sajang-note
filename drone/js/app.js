@@ -462,13 +462,15 @@ function ovMetrics() {
   const A = RATIOS[state.ratio];
   const Ai = photo ? photo.aspect : A;
   const D = Math.max(A, Ai);
-  return { W: overlay.width, H: overlay.height, D };
+  // screen px per 1 UV unit: x uses D*H, y uses (D/Ai)*H (square pixels on the photo)
+  const H = overlay.height;
+  return { W: overlay.width, H, D, Ai, sx: D * H, sy: (D / Ai) * H };
 }
 function uvToPx(m, u, v) {
-  return [m.W / 2 + (u - 0.5) * m.D * m.H, m.H / 2 + (v - 0.5) * m.D * m.H];
+  return [m.W / 2 + (u - 0.5) * m.sx, m.H / 2 + (v - 0.5) * m.sy];
 }
 function pxToUv(m, x, y) {
-  return [0.5 + (x - m.W / 2) / (m.D * m.H), 0.5 + (y - m.H / 2) / (m.D * m.H)];
+  return [0.5 + (x - m.W / 2) / m.sx, 0.5 + (y - m.H / 2) / m.sy];
 }
 
 function drawOverlay() {
@@ -511,7 +513,7 @@ function drawOverlay() {
       const a = P.sampleAt(photo.path, clamp(s - 0.02, 0, 1));
       const b = P.sampleAt(photo.path, clamp(s + 0.02, 0, 1));
       const [x, y] = uvToPx(m, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
-      const ang = Math.atan2(b[1] - a[1], b[0] - a[0]);
+      const ang = Math.atan2((b[1] - a[1]) / photo.aspect, b[0] - a[0]);
       const sz = 5.4 * k;
       ctx.save();
       ctx.translate(x, y); ctx.rotate(ang);
