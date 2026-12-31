@@ -245,11 +245,11 @@
       txtEl({ x: W * 0.08, y: H * 0.245, w: W * 0.5, size: 26, weight: 700, color: '#ffb03a',
         i18n: { ko: 'SEAMCUT · DEMO', en: 'SEAMCUT · DEMO' } }),
       baseEl({ x: W * 0.50, y: H * 0.315, w: W * 1.02, h: H * 0.40, rot: -3, polaroid: true, radius: 4,
-        src: art(11, 1100, 760, 0) }),
+        src: art(11, 1100, 760, 0), isPlaceholder: false }),
       txtEl({ x: W * 1.06, y: H * 0.755, w: W * 0.84, size: 34, weight: 500, color: '#d9d1c9',
         i18n: { ko: '경계를 넘어도 한 장의 사진처럼.', en: 'One photo, even across the seam.' } }),
       baseEl({ x: W * 1.92, y: H * 0.20, w: W * 0.56, h: H * 0.34, rot: 4, polaroid: true, radius: 4,
-        src: art(27, 800, 900, 3) }),
+        src: art(27, 800, 900, 3), isPlaceholder: false }),
       txtEl({ x: W * 2.06, y: H * 0.60, w: W * 0.86, size: 40, weight: 800, color: '#fbf7f2',
         i18n: { ko: '여기를 눌러\n글자를 고쳐 보세요', en: 'Tap here to\nedit the text' } }),
       pagenumEl(W, H)
@@ -530,6 +530,13 @@
     box.innerHTML = s;
   }
   function clearSnap() { const b = $('.snaplayer'); if (b) b.innerHTML = ''; }
+
+  $('#stage').addEventListener('dblclick', (e) => {
+    const elDom = e.target.closest('.el');
+    if (!elDom) return;
+    const el = byId(elDom.dataset.id);
+    if (el && el.type === 'photo') openPicker(el.id);
+  });
 
   $('#stage').addEventListener('pointerdown', (e) => {
     const elDom = e.target.closest('.el');

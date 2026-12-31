@@ -7,6 +7,7 @@
   --font:'Pretendard','Pretendard Variable','Noto Sans KR',-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Segoe UI',system-ui,sans-serif;
 }
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 html,body{height:100%;margin:0;overflow:hidden;-webkit-text-size-adjust:100%}
 body{
   display:flex;flex-direction:column;background:var(--bg);color:var(--txt);
