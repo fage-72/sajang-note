@@ -1,7 +1,7 @@
 /* 플라이컷 FlyCut — service worker (network first, offline fallback) */
 const CACHE = 'flycut-v1';
 const ASSETS = [
-  './', './index.html', './css/style.css?v=2', './js/app.js?v=3',
+  './', './index.html', './css/style.css?v=2', './js/app.js?v=4',
   './js/i18n.js?v=2', './js/path.js?v=2', './js/renderer.js?v=2', './js/depth-ai.js?v=2',
   './manifest.webmanifest',
   './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png',

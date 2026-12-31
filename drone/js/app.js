@@ -52,6 +52,10 @@ let aiLoadProgress = 0;
 function loadPrefs() {
   try {
     const raw = localStorage.getItem(PREFS_KEY);
+    if (!raw) {
+      // first visit: portrait short-video ratio on phones, 16:9 on wide screens
+      if (window.innerWidth <= 700) state.ratio = '9:16';
+    }
     if (raw) {
       const p = JSON.parse(raw);
       if (p.lang) state.lang = p.lang;
