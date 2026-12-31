@@ -219,8 +219,12 @@ textarea{width:100%;min-height:64px;resize:vertical;background:#0e0e14;border:1p
   #panel.open{transform:none}
   .panel-head{display:flex}
   .panel-body{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
-  .toolbar{padding:6px 8px;min-height:50px}
-  .tbtn{height:38px;padding:0 10px}
+  .toolbar{padding:6px 8px;min-height:50px;gap:5px}
+  .tbtn{height:38px;padding:0 9px}
+  .tbtn span{display:none}
+  .tbtn svg{width:18px;height:18px}
+  .zoombox button{width:26px}
+  .zoombox span{min-width:40px}
   .pv-nav{width:40px;height:40px}
   .pv-track canvas{max-height:calc(100vh - 190px)}
   .toast{bottom:auto;top:64px}

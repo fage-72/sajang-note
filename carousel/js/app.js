@@ -1208,7 +1208,8 @@
   /* ---------------- init ---------------- */
   function init() {
     let doc = null;
-    try { const raw = localStorage.getItem('seamcut.doc'); if (raw) doc = JSON.parse(raw); } catch (e) {}
+    const fresh = /[?&]fresh=1/.test(location.search);
+    try { if (!fresh) { const raw = localStorage.getItem('seamcut.doc'); if (raw) doc = JSON.parse(raw); } } catch (e) {}
     if (doc && doc.els && doc.els.length) {
       st.ratio = RATIOS[doc.ratio] ? doc.ratio : '4:5';
       st.slides = clamp(doc.slides || 3, 2, 10);
