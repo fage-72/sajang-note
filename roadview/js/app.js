@@ -1332,7 +1332,7 @@ function bindEvents() {
   $('btnPlay').addEventListener('click', () => { if (S.playing) stopPlayback(); else startPlay(); });
   $('btnPrev').addEventListener('click', () => { stopPlayback(); gotoStop(S.cur - 1); });
   $('btnNext').addEventListener('click', () => { stopPlayback(); gotoStop(S.cur + 1); });
-  $('scrub').addEventListener('input', (e) => { stopPlayback(); gotoStop(+e.target.value, true); });
+  $('scrub').addEventListener('input', (e) => { const v = +e.target.value; stopPlayback(); gotoStop(v, true); });
 
   $('viewerMsg').addEventListener('click', (e) => {
     const b = e.target.closest('[data-act]');
