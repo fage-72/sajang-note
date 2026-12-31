@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0b10">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="description" content="이음컷 — 사진 몇 장으로 이음새 없이 이어지는 인스타 캐러셀을 만드는 브라우저 편집기. 사진은 서버로 전송되지 않습니다.">
+<title>이음컷 SeamCut — 이음새 없는 캐러셀</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
+<link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
+<link rel="stylesheet" href="./css/style.css">
+</head>
+<body>
+
+<header id="topbar">
+  <div class="brand">
+    <svg class="logo" viewBox="0 0 32 32" aria-hidden="true">
+      <rect x="2.5" y="7" width="16" height="18" rx="3.4" fill="none" stroke="url(#lgA)" stroke-width="2.4"/>
+      <rect x="13.5" y="7" width="16" height="18" rx="3.4" fill="none" stroke="url(#lgA)" stroke-width="2.4" opacity=".55"/>
+      <path d="M16 5v22" stroke="#fff" stroke-width="1.6" stroke-dasharray="2.4 2.6" opacity=".9"/>
+      <defs><linearGradient id="lgA" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#ff6b3d"/><stop offset="1" stop-color="#ffb03a"/>
+      </linearGradient></defs>
+    </svg>
+    <span class="bname" data-i18n="brand">이음컷</span>
+    <small class="btag" data-i18n="tagline">이음새 없는 캐러셀</small>
+  </div>
+
+  <div class="seg" id="ratioSeg" role="group" aria-label="ratio">
+    <button type="button" data-ratio="4:5" class="on">4:5</button>
+    <button type="button" data-ratio="9:16">9:16</button>
+    <button type="button" data-ratio="1:1">1:1</button>
+  </div>
+
+  <div class="stepper" title="slides">
+    <button type="button" id="slideMinus" aria-label="minus">−</button>
+    <span id="slideCount">3</span>
+    <button type="button" id="slidePlus" aria-label="plus">+</button>
+  </div>
+
+  <div class="grow"></div>
+
+  <button type="button" class="ibtn" id="btnUndo" data-i18n-title="undo" title="실행 취소" aria-label="undo">
+    <svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h9a6 6 0 0 1 0 12h-3"/></svg>
+  </button>
+  <button type="button" class="ibtn" id="btnRedo" data-i18n-title="redo" title="다시 실행" aria-label="redo">
+    <svg viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9h-9a6 6 0 0 0 0 12h3"/></svg>
+  </button>
+  <button type="button" class="ibtn lang" id="btnLang" aria-label="language"><span id="langLbl">EN</span></button>
+  <button type="button" class="ibtn act" id="btnPreview" data-i18n-title="preview" title="미리보기" aria-label="preview">
+    <svg viewBox="0 0 24 24"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="2.6"/></svg>
+    <span class="lbl" data-i18n="preview">미리보기</span>
+  </button>
+  <button type="button" class="ibtn primary" id="btnZip" data-i18n-title="saveAll" title="PNG 저장" aria-label="save">
+    <svg viewBox="0 0 24 24"><path d="M12 3v11"/><path d="m7.5 10 4.5 4.5L16.5 10"/><path d="M4 17v2.5A1.5 1.5 0 0 0 5.5 21h13a1.5 1.5 0 0 0 1.5-1.5V17"/></svg>
+    <span class="lbl" data-i18n="saveAll">PNG 저장</span>
+  </button>
+  <button type="button" class="ibtn only-mobile" id="btnPanel" aria-label="panel">
+    <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+    <span class="lbl" data-i18n="edit">편집</span>
+  </button>
+</header>
+
+<main>
+  <div class="stage-wrap">
+    <div class="stage-scroll" id="stageScroll">
+      <div class="stage-pad" id="stagePad">
+        <div id="stage"></div>
+      </div>
+      <div id="dropHint" hidden><b data-i18n="dropHere">여기에 사진을 놓으세요</b></div>
+    </div>
+
+    <div class="toolbar" id="toolbar">
+      <button type="button" class="tbtn" id="btnFit" data-i18n="fit">맞춤</button>
+      <div class="zoombox">
+        <button type="button" id="zoomOut" aria-label="zoom out">−</button>
+        <span id="zoomLbl">100%</span>
+        <button type="button" id="zoomIn" aria-label="zoom in">+</button>
+      </div>
+      <button type="button" class="tbtn on" id="btnGuides">
+        <svg viewBox="0 0 24 24"><path d="M12 3v18" stroke-dasharray="3 3"/><path d="M4 4h16v16H4z" opacity=".45"/></svg>
+        <span data-i18n="guides">경계선</span>
+      </button>
+      <div class="vgrow"></div>
+      <button type="button" class="tbtn acc" id="btnAddPhoto">
+        <svg viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="2.5"/><circle cx="8.5" cy="10" r="1.7"/><path d="m4 17 5-4.5 4 3.2 3-2.4 4 3.7"/></svg>
+        <span data-i18n="photo">사진</span>
+      </button>
+      <button type="button" class="tbtn" id="btnAddText">
+        <svg viewBox="0 0 24 24"><path d="M5 6h14M12 6v13"/></svg>
+        <span data-i18n="text">텍스트</span>
+      </button>
+      <button type="button" class="tbtn" id="btnAddBadge">
+        <svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="8" rx="4"/><path d="M8 12h8"/></svg>
+        <span data-i18n="badge">배지</span>
+      </button>
+      <button type="button" class="tbtn" id="btnSlidePng" data-i18n-title="saveOne" title="현재 슬라이드 PNG">
+        <svg viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="18" rx="2"/><path d="M10 17h4"/></svg>
+        <span data-i18n="saveOne">1장</span>
+      </button>
+    </div>
+  </div>
+
+  <aside id="panel">
+    <div class="panel-head">
+      <span data-i18n="panelTitle">편집 패널</span>
+      <button type="button" id="panelClose" aria-label="close">✕</button>
+    </div>
+    <div class="panel-body">
+
+      <section class="sec">
+        <h3 data-i18n="secTemplates">템플릿</h3>
+        <div class="tpl-grid" id="tplGrid"></div>
+      </section>
+
+      <section class="sec">
+        <h3 data-i18n="secBg">배경</h3>
+        <div class="row">
+          <button type="button" class="chip" data-bgtype="solid" data-i18n="bgSolid">단색</button>
+          <button type="button" class="chip" data-bgtype="gradient" data-i18n="bgGrad">그라데이션</button>
+        </div>
+        <div class="swatches" id="swatches"></div>
+        <div class="row colors" id="bgColors">
+          <label><span data-i18n="bgC1">색 1</span><input type="color" id="bgC1" value="#0f0f16"></label>
+          <label><span data-i18n="bgC2">색 2</span><input type="color" id="bgC2" value="#241c2e"></label>
+        </div>
+        <div class="grads" id="grads"></div>
+        <label class="row range" id="bgAngleRow">
+          <span data-i18n="bgAngle">각도</span>
+          <input type="range" id="bgAngle" min="0" max="360" step="5" value="150">
+          <b id="bgAngleVal">150°</b>
+        </label>
+      </section>
+
+      <section class="sec" id="selSec">
+        <h3 id="selTitle" data-i18n="secSel">선택한 요소</h3>
+        <div id="selBody"></div>
+      </section>
+
+      <section class="sec">
+        <h3 data-i18n="secPageNum">페이지 번호</h3>
+        <label class="switch">
+          <input type="checkbox" id="pageNumTgl" checked>
+          <span data-i18n="pageNumAuto">1/N 배지 자동 추가</span>
+        </label>
+      </section>
+
+      <section class="sec">
+        <h3 data-i18n="secExport">저장</h3>
+        <button type="button" class="wide primary" id="btnZip2" data-i18n="saveAll">PNG 저장</button>
+        <p class="hint" data-i18n="exportHint">각 장을 원본 해상도 PNG로 잘라 ZIP 한 파일로 저장합니다. 워터마크는 없습니다.</p>
+      </section>
+
+      <p class="privacy" data-i18n="privacy">사진은 이 브라우저 안에서만 처리됩니다. 서버로 전송되지 않습니다.</p>
+    </div>
+  </aside>
+</main>
+
+<div id="previewModal" class="modal" hidden>
+  <div class="modal-top">
+    <span id="pvCounter">1 / 3</span>
+    <button type="button" id="pvClose" aria-label="close">✕</button>
+  </div>
+  <div class="pv-stage" id="pvStage">
+    <div class="pv-track" id="pvTrack"></div>
+    <button type="button" class="pv-nav prev" id="pvPrev" aria-label="prev">
+      <svg viewBox="0 0 24 24"><path d="m14 6-6 6 6 6"/></svg>
+    </button>
+    <button type="button" class="pv-nav next" id="pvNext" aria-label="next">
+      <svg viewBox="0 0 24 24"><path d="m10 6 6 6-6 6"/></svg>
+    </button>
+  </div>
+  <div class="pv-dots" id="pvDots"></div>
+  <p class="pv-tip" data-i18n="pvTip">좌우로 넘겨 이음새를 확인하세요</p>
+</div>
+
+<div id="toast" class="toast" hidden></div>
+<input type="file" id="fileInput" accept="image/*" multiple hidden>
+
+<script src="./vendor/jszip.min.js"></script>
+<script src="./js/app.js"></script>
+</body>
+</html>
