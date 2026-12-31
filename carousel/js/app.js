@@ -213,9 +213,9 @@
         txtEl({ x: W * 1.09, y: H * 0.15, w: W * 0.3, size: Math.round(W * 0.028), weight: 800, color: '#141418',
           bg: 'pill', bgColor: '#ffb03a', align: 'center', i18n: { ko: '후', en: 'AFTER' } }),
         baseEl({ x: W * 1.00, y: H * 0.24, w: W * 0.91, h: H * 0.50, radius: 20, src: art(78, 900, 1100, 0) }),
-        txtEl({ x: W * 2.00, y: H * 0.26, w: W * 0.92, size: Math.round(W * 0.075), weight: 900, color: '#ffffff',
+        txtEl({ x: W * 2.07, y: H * 0.26, w: W * 0.86, size: Math.round(W * 0.075), weight: 900, color: '#ffffff',
           i18n: { ko: '하루 차이', en: 'One day apart' } }),
-        txtEl({ x: W * 2.00, y: H * 0.38, w: W * 0.86, size: Math.round(W * 0.030), weight: 500, color: '#a8a4b8',
+        txtEl({ x: W * 2.07, y: H * 0.38, w: W * 0.84, size: Math.round(W * 0.030), weight: 500, color: '#a8a4b8',
           i18n: { ko: '같은 자리, 같은 조명.\n바뀐 건 하나뿐입니다.', en: 'Same spot, same light.\nOnly one thing changed.' } })
       ];
       return { ratio: st.ratio, slides: 3, bg: { type: 'solid', c1: '#0c0c11', c2: '#1a1a24', angle: 150 }, els };
@@ -1113,11 +1113,10 @@
   function setZoom(dir) {
     const steps = [25, 50, 75, 100, 150, 200];
     const cur = st.zoom === 'fit' ? Math.round(k * 100) : st.zoom;
-    let i = steps.findIndex((s) => s >= cur);
-    if (i < 0) i = steps.length - 1;
-    if (dir > 0) i = Math.min(steps.length - 1, steps.indexOf(cur) >= 0 ? steps.indexOf(cur) + 1 : i);
-    else i = steps.indexOf(cur) >= 0 ? Math.max(0, steps.indexOf(cur) - 1) : i;
-    st.zoom = steps[i];
+    let target;
+    if (dir > 0) target = steps.find((s) => s > cur) || 200;
+    else { const lo = steps.filter((s) => s < cur); target = lo.length ? lo[lo.length - 1] : 25; }
+    st.zoom = target;
     renderStage(true);
   }
 
