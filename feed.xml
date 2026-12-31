@@ -5,8 +5,16 @@
     <link>https://sajangtip.com/</link>
     <description>사장팁은 소상공인과 자영업자가 실제로 쓰는 정부지원사업·세무·매장 운영 정보를 공고문과 1차 자료로 확인해 정리하는 블로그입니다.</description>
     <language>ko</language>
-    <lastBuildDate>Wed, 30 Dec 2026 00:00:00 +0900</lastBuildDate>
+    <lastBuildDate>Thu, 31 Dec 2026 00:00:00 +0900</lastBuildDate>
     <atom:link href="https://sajangtip.com/feed.xml" rel="self" type="application/rss+xml"/>
+    <item>
+      <title>2027년 소상공인 고용보험료 지원: 1월 1일 접수·등급별 환급액과 창구</title>
+      <link>https://sajangtip.com/posts/smallbiz-employment-insurance-2027.html</link>
+      <guid isPermaLink="true">https://sajangtip.com/posts/smallbiz-employment-insurance-2027.html</guid>
+      <pubDate>Thu, 31 Dec 2026 00:00:00 +0900</pubDate>
+      <category>지원금·정책자금</category>
+      <description>12월 30일 공고된 2027년 소상공인 고용보험료 지원사업(제2026-710호)을 정리했습니다. 1월 1일부터 예산 소진 시까지 접수, 1~2등급 80%·3~4등급 60%·5~7등급 50%로 최대 5년 환급, 신규·기존 가입자 신청 창구와 서류·환급 시점까지 담았습니다.</description>
+    </item>
     <item>
       <title>2027년 소상공인 정책자금 융자사업: 1월 4·11·26일 접수와 자금별 조건</title>
       <link>https://sajangtip.com/posts/policy-fund-2027-loan-application.html</link>
@@ -158,14 +166,6 @@
       <pubDate>Sat, 12 Dec 2026 00:00:00 +0900</pubDate>
       <category>창업·매장운영</category>
       <description>2027년 최저임금(시급 10,700원, 월 2,236,300원) 기준 인건비 인상분, 주휴수당 포함 실질 시급(12,840원), 4대보험 부담 변화를 계산했습니다. 1월 1일 전 근로계약서와 임금대장 점검 포인트를 정리했습니다.</description>
-    </item>
-    <item>
-      <title>당근 비즈프로필로 동네 손님 모으기: 광고비 0원 세팅과 단골 쿠폰 계산법</title>
-      <link>https://sajangtip.com/posts/daangn-biz-profile-guide.html</link>
-      <guid isPermaLink="true">https://sajangtip.com/posts/daangn-biz-profile-guide.html</guid>
-      <pubDate>Fri, 11 Dec 2026 00:00:00 +0900</pubDate>
-      <category>마케팅·배달</category>
-      <description>광고비 없이 당근 비즈프로필로 동네 이웃에게 매장을 노출하고 단골을 모으는 실전 방법을 정리했습니다. 첫날 기본 세팅, 소식 작성 주기, 단골 전용 쿠폰 원가 계산, 포장·채팅 전환 체크리스트까지 담았습니다.</description>
     </item>
   </channel>
 </rss>
