@@ -227,7 +227,7 @@ textarea{width:100%;min-height:64px;resize:vertical;background:#0e0e14;border:1p
   .zoombox span{min-width:40px}
   .pv-nav{width:40px;height:40px}
   .pv-track canvas{max-height:calc(100vh - 190px)}
-  .toast{bottom:auto;top:64px}
+  .toast{bottom:auto;top:104px}
 }
 @media (max-width:400px){
   .seg button{padding:5px 7px}

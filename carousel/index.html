@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
-<link rel="stylesheet" href="./css/style.css?v=7">
+<link rel="stylesheet" href="./css/style.css?v=8">
 </head>
 <body>
 
@@ -126,6 +126,15 @@
       </section>
 
       <section class="sec">
+        <h3 data-i18n="secAdd">추가</h3>
+        <div class="btnrow">
+          <button type="button" class="btn" id="btnPanelPhoto" data-i18n="addPhoto">사진 추가</button>
+          <button type="button" class="btn" id="btnPanelText" data-i18n="text">텍스트</button>
+          <button type="button" class="btn" id="btnPanelBadge" data-i18n="badge">배지</button>
+        </div>
+      </section>
+
+      <section class="sec">
         <h3 data-i18n="secBg">배경</h3>
         <div class="row">
           <button type="button" class="chip" data-bgtype="solid" data-i18n="bgSolid">단색</button>
@@ -189,7 +198,7 @@
 <div id="toast" class="toast" hidden></div>
 <input type="file" id="fileInput" accept="image/*" multiple hidden>
 
-<script src="./vendor/jszip.min.js?v=7"></script>
-<script src="./js/app.js?v=7"></script>
+<script src="./vendor/jszip.min.js?v=8"></script>
+<script src="./js/app.js?v=8"></script>
 </body>
 </html>

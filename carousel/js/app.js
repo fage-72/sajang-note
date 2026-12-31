@@ -24,7 +24,7 @@
       brand: '이음컷', tagline: '이음새 없는 캐러셀',
       undo: '실행 취소', redo: '다시 실행', preview: '미리보기', saveAll: 'PNG 저장',
       edit: '편집', fit: '맞춤', guides: '경계선', photo: '사진', text: '텍스트', badge: '배지',
-      saveOne: '1장', panelTitle: '편집 패널', secTemplates: '템플릿', secBg: '배경',
+      saveOne: '1장', panelTitle: '편집 패널', secTemplates: '템플릿', secBg: '배경', secAdd: '추가',
       bgSolid: '단색', bgGrad: '그라데이션', bgC1: '색 1', bgC2: '색 2', bgAngle: '각도',
       secSel: '선택한 요소', secPageNum: '페이지 번호', pageNumAuto: '1/N 배지 자동 추가',
       secExport: '저장', exportHint: '각 장을 원본 해상도 PNG로 정확히 잘라 ZIP 한 파일로 저장합니다. 워터마크는 없습니다.',
@@ -51,7 +51,7 @@
       brand: 'SeamCut', tagline: 'Seamless carousels',
       undo: 'Undo', redo: 'Redo', preview: 'Preview', saveAll: 'Save PNGs',
       edit: 'Edit', fit: 'Fit', guides: 'Seams', photo: 'Photo', text: 'Text', badge: 'Badge',
-      saveOne: 'Slide', panelTitle: 'Editor', secTemplates: 'Templates', secBg: 'Background',
+      saveOne: 'Slide', panelTitle: 'Editor', secTemplates: 'Templates', secBg: 'Background', secAdd: 'Add',
       bgSolid: 'Solid', bgGrad: 'Gradient', bgC1: 'Color 1', bgC2: 'Color 2', bgAngle: 'Angle',
       secSel: 'Selected element', secPageNum: 'Page numbers', pageNumAuto: 'Auto 1/N badge',
       secExport: 'Export', exportHint: 'Each slide is cut at full resolution and saved as a single ZIP. No watermark.',
@@ -1005,6 +1005,9 @@
     $('#zoomOut').addEventListener('click', () => setZoom(-1));
     $('#btnGuides').addEventListener('click', () => { st.guides = !st.guides; renderHeader(); renderStage(); });
     $('#btnAddPhoto').addEventListener('click', () => openPicker(null));
+    $('#btnPanelPhoto').addEventListener('click', () => openPicker(null));
+    $('#btnPanelText').addEventListener('click', addText);
+    $('#btnPanelBadge').addEventListener('click', addBadge);
     $('#btnAddText').addEventListener('click', addText);
     $('#btnAddBadge').addEventListener('click', addBadge);
     $('#pageNumTgl').addEventListener('change', (e) => {
