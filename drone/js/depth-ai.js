@@ -65,14 +65,14 @@ export function proceduralDepth(bitmap, w, h) {
       const u = (x + 0.5) / dw;
       const r = Math.hypot((u - vpU) * aspect, v - vpV) / rmax;
       // radial depth from the vanishing point (centre far, edges/floor/ceiling near)
-      let d = 0.08 + 0.92 * Math.pow(r, 1.25);
+      let d = 0.04 + 0.90 * Math.pow(r, 1.35);
       // floor grows closer toward the bottom of the frame
       if (v > 0.5) d += 0.10 * Math.pow((v - 0.5) * 2, 1.6);
       // texture / edge energy lifts objects in front of the wall
       const ex = Math.min(sw - 1, Math.floor(u * sw));
       const ey = Math.min(sh - 1, Math.floor(v * sh));
       const e = edge[ey * sw + ex] || 0;
-      d = d * 0.84 + (0.25 + 0.75 * e) * 0.16 * (0.6 + 0.4 * r);
+      d = d * 0.88 + (0.2 + 0.8 * e) * 0.12 * (0.6 + 0.4 * r);
       out[y * dw + x] = Math.round(clamp(d, 0, 1) * 255);
     }
   }

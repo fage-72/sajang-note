@@ -43,7 +43,7 @@ void main(){
     float g = pow(clamp(d, 0.0, 1.0), 0.88);
     vec3 c = vec3(g);
     // subtle warm tint on near areas so depth reads as "close = warm"
-    c = mix(c, vec3(g * 1.0, g * 0.80, g * 0.58), 0.22 * g);
+    c = mix(c, vec3(g * 1.0, g * 0.82, g * 0.62), 0.13 * g);
     outColor = vec4(c, 1.0);
     return;
   }

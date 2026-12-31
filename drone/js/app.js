@@ -1,11 +1,16 @@
 /* FlyCut 플라이컷 — app logic
    State, UI, timeline, path drawing overlay, WebGL preview, MediaRecorder export. */
-import { t, setLang, getLang, applyI18n } from './i18n.js';
-import * as P from './path.js';
-import { Renderer } from './renderer.js';
-import { DepthAI, proceduralDepth, photoKey, idbGetDepth, idbPutDepth } from './depth-ai.js';
+import { t, setLang, getLang, applyI18n } from './i18n.js?v=2';
+import * as P from './path.js?v=2';
+import { Renderer } from './renderer.js?v=2';
+import { DepthAI, proceduralDepth, photoKey, idbGetDepth, idbPutDepth } from './depth-ai.js?v=2';
 
 const $ = (id) => document.getElementById(id);
+
+// lightweight error log (used by QA checks; harmless in production)
+window.__flycutErrors = [];
+window.addEventListener('error', (e) => { try { window.__flycutErrors.push(String((e && e.message) || (e && e.error) || 'error')); } catch { /* ignore */ } });
+window.addEventListener('unhandledrejection', (e) => { try { window.__flycutErrors.push('rejection: ' + String(e && e.reason)); } catch { /* ignore */ } });
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const smooth = (u) => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); };
 const smoothEnv = (u) => smooth(Math.min(1, u / 0.16)) * smooth(Math.min(1, (1 - u) / 0.16));
@@ -565,16 +570,16 @@ function ovPoint(e) {
   return [clamp(u, 0, 1), clamp(v, 0, 1)];
 }
 
-overlay.addEventListener('pointerdown', (e) => {
+stageBox.addEventListener('pointerdown', (e) => {
   if (state.mode !== 'edit' || state.recording || !curPhoto()) return;
   if (e.pointerType === 'mouse' && e.button !== 0) return;
   e.preventDefault();
-  try { overlay.setPointerCapture(e.pointerId); } catch { /* ignore */ }
+  try { stageBox.setPointerCapture(e.pointerId); } catch { /* ignore */ }
   state.drawing = { id: e.pointerId, pts: [ovPoint(e)] };
   drawOverlay();
 });
 
-overlay.addEventListener('pointermove', (e) => {
+stageBox.addEventListener('pointermove', (e) => {
   const d = state.drawing;
   if (!d || d.id !== e.pointerId) return;
   e.preventDefault();
@@ -602,8 +607,8 @@ function endStroke(e) {
     drawOverlay();
   }
 }
-overlay.addEventListener('pointerup', endStroke);
-overlay.addEventListener('pointercancel', endStroke);
+stageBox.addEventListener('pointerup', endStroke);
+stageBox.addEventListener('pointercancel', endStroke);
 
 function hideHint() {
   if (state.hintDone) return;
@@ -1105,6 +1110,9 @@ function bind() {
     if (state.mode === 'edit') renderEdit(); else frameAt(clamp(state.t, 0, state.total));
     updateTransport(); updateBadge();
   });
+
+  // draw mode gets the touch-action:none overlay; prevent page scroll while drawing
+  overlay.addEventListener('touchstart', (e) => e.preventDefault(), { passive: false });
 
   // drag & drop
   let dragDepth = 0;
