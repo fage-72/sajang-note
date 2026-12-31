@@ -177,7 +177,7 @@
           src: art(21, 1000, 700, 0) }),
         baseEl({ x: W * 0.10, y: H * 0.60, w: W * 0.42, h: H * 0.19, rot: 5, polaroid: true, radius: 4,
           src: art(34, 760, 700, 4) }),
-        txtEl({ x: W * 1.06, y: H * 0.60, w: W * 0.84, size: Math.round(W * 0.030), weight: 500, color: '#4a423b',
+        txtEl({ x: W * 1.06, y: H * 0.705, w: W * 0.84, size: Math.round(W * 0.030), weight: 500, color: '#4a423b',
           i18n: { ko: '첫눈 오던 날,\n따뜻한 커피 한 잔', en: 'The day of first snow,\none warm cup of coffee' } }),
         baseEl({ x: W * 2.00, y: H * 0.22, w: W * 0.54, h: H * 0.34, rot: 3, polaroid: true, radius: 4,
           src: art(48, 760, 900, 6) }),
@@ -1198,10 +1198,13 @@
   function applyTemplate(key) {
     const tp = TEMPLATES.find((x) => x.key === key); if (!tp) return;
     const d = tp.build();
+    const { sw, sh } = dims();
     // 교체 (히스토리 남김)
-    st.bg = d.bg; st.els = d.els; st.slides = clamp(d.slides || st.slides, 2, 10); st.sel = null;
-    st.pageNum = st.els.some((e) => e.type === 'pagenum');
-    if (st.pageNum === false && st.pageNumTgl) { /* keep */ }
+    st.bg = d.bg;
+    st.els = d.els.filter((e) => e.type !== 'pagenum');
+    st.slides = clamp(d.slides || st.slides, 2, 10);
+    st.sel = null;
+    if (st.pageNum) st.els.push(pagenumEl(sw, sh));
     commit(true); renderAll();
     toast(t('tplApplied'));
   }
