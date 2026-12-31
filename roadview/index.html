@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0b10">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="description" content="길뷰(RoadView) — 출발지부터 도착지까지 경로를 따라 카카오 로드뷰(한국)와 구글 스트리트뷰(해외)를 자동으로 넘겨 보는 경로 미리보기 웹 앱.">
+<title>길뷰 RoadView — 경로 로드뷰 미리보기</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
+<link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="./css/style.css?v=1">
+</head>
+<body>
+
+<header id="topbar">
+  <div class="brand">
+    <svg class="logo" viewBox="0 0 32 32" aria-hidden="true">
+      <defs><linearGradient id="rvlg" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#3b9dff"/><stop offset="1" stop-color="#5fe3c0"/></linearGradient></defs>
+      <path d="M6 26c7-1 3-9 10-12 6-2.5 4-6 10-9" fill="none" stroke="url(#rvlg)" stroke-width="3" stroke-linecap="round"/>
+      <circle cx="6" cy="26" r="2.8" fill="#ffffff"/>
+      <circle cx="26" cy="5" r="3.3" fill="url(#rvlg)" stroke="#0b0b10" stroke-width="1.5"/>
+    </svg>
+    <span class="bname"><span data-i18n="brand">길뷰</span> <small class="ben" data-i18n="brandEn">RoadView</small></span>
+    <small class="btag" data-i18n="tagline">경로 로드뷰 미리보기</small>
+  </div>
+
+  <div class="seg modeSeg" id="modeSeg" role="group" aria-label="map provider">
+    <button type="button" data-mode="kakao" class="on"><span class="fl">🇰🇷 <em data-i18n="modeKakao">한국 · 카카오 로드뷰</em></span><span class="sh" data-i18n="modeKakaoShort">🇰🇷 카카오</span></button>
+    <button type="button" data-mode="google"><span class="fl">🌍 <em data-i18n="modeGoogle">해외 · 구글 스트리트뷰</em></span><span class="sh" data-i18n="modeGoogleShort">🌍 구글</span></button>
+  </div>
+
+  <div class="grow"></div>
+
+  <button type="button" class="ibtn lang" id="btnLang" aria-label="language"><span id="langLbl">EN</span></button>
+  <button type="button" class="ibtn" id="btnSettings">
+    <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.11-1.56 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.56-1.11 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34h.08a1.7 1.7 0 0 0 1.03-1.56V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1.03 1.56 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87v.08a1.7 1.7 0 0 0 1.56 1.03H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1.03Z"/></svg>
+    <span class="lbl" data-i18n="settings">설정 안내</span>
+  </button>
+  <button type="button" class="ibtn only-mobile" id="btnInstall" hidden>
+    <svg class="ico" viewBox="0 0 24 24"><path d="M12 3v11"/><path d="m7.5 10 4.5 4.5L16.5 10"/><path d="M4 17v2.5A1.5 1.5 0 0 0 5.5 21h13a1.5 1.5 0 0 0 1.5-1.5V17"/></svg>
+    <span class="lbl" data-i18n="install">앱 설치</span>
+  </button>
+</header>
+
+<main class="app">
+
+  <!-- ===== LEFT: route input ===== -->
+  <aside class="panel panel-left">
+    <section class="card route-card">
+      <h2 class="card-h">
+        <svg class="ico" viewBox="0 0 24 24"><path d="M6 19c5-1 2-8 7-10 4-1.6 2.5-4 5-5.5"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="3.5" r="2"/></svg>
+        <span data-i18n="routeTitle">경로 입력</span>
+      </h2>
+
+      <div class="fields">
+        <label class="field">
+          <span class="flbl"><i class="fdot start"></i><span data-i18n="fromLbl">출발 주소</span></span>
+          <input id="inFrom" type="text" autocomplete="off" spellcheck="false" enterkeyhint="next" data-i18n-ph="fromPh" placeholder="예: 일원역">
+        </label>
+        <button type="button" class="swapbtn" id="btnSwap" data-i18n-title="swapTitle" title="출발↔도착 바꾸기" aria-label="swap">
+          <svg class="ico" viewBox="0 0 24 24"><path d="M7 4v16M7 20l-3-3M7 20l3-3M17 20V4M17 4l-3 3M17 4l3 3"/></svg>
+        </button>
+        <label class="field">
+          <span class="flbl"><i class="fdot end"></i><span data-i18n="toLbl">도착 주소</span></span>
+          <input id="inTo" type="text" autocomplete="off" spellcheck="false" enterkeyhint="search" data-i18n-ph="toPh" placeholder="예: 서울 강남구 일원로9길 22">
+        </label>
+      </div>
+
+      <div class="chips-lbl" data-i18n="samplesLbl">빠른 예시</div>
+      <div class="chips" id="sampleChips"></div>
+
+      <div class="seg transport" id="transportSeg" role="group">
+        <button type="button" data-t="car" class="on">🚗 <span data-i18n="tCar">자동차</span></button>
+        <button type="button" data-t="walk">🚶 <span data-i18n="tWalk">도보</span></button>
+        <button type="button" data-t="bike">🚲 <span data-i18n="tBike">자전거</span></button>
+      </div>
+
+      <button type="button" class="bigbtn primary" id="btnGo">
+        <svg class="ico" viewBox="0 0 24 24"><path d="M3 11 21 3l-8 18-2-8-8-2Z"/></svg>
+        <span id="goLbl" data-i18n="go">경로 미리보기</span>
+      </button>
+
+      <div class="row2">
+        <button type="button" class="bigbtn ghost" id="btnCopy">
+          <svg class="ico" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.5 1.5"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.5-1.5"/></svg>
+          <span data-i18n="copy">링크 복사</span>
+        </button>
+        <button type="button" class="bigbtn ghost" id="btnGuide">
+          <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.3a2.6 2.6 0 0 1 5 .9c0 1.8-2.5 2.1-2.5 3.8"/><circle cx="12" cy="17.3" r=".6" fill="currentColor"/></svg>
+          <span data-i18n="guideBtn">설정 안내</span>
+        </button>
+      </div>
+    </section>
+
+    <section class="card info-card" id="infoCard" hidden>
+      <div class="info-top">
+        <div class="info-stat"><b id="infoDist">–</b><span data-i18n="distanceLbl">거리</span></div>
+        <div class="info-stat"><b id="infoTime">–</b><span data-i18n="timeLbl">예상 시간</span></div>
+        <div class="info-stat"><b id="infoPts">–</b><span data-i18n="pointsLbl">로드뷰 지점</span></div>
+      </div>
+      <div class="info-resolved" id="infoResolved"></div>
+      <a class="lnk" id="linkFallback" target="_blank" rel="noopener">–</a>
+    </section>
+
+    <p class="privacy" data-i18n="privacy">주소는 선택한 지도 서비스에만 전달됩니다. 구글 API 키는 이 브라우저(localStorage)에만 저장되고 서버로 보내지 않습니다.</p>
+  </aside>
+
+  <!-- ===== CENTER: panorama + playback ===== -->
+  <section class="stage">
+    <div class="viewer" id="viewer">
+      <div id="pano" class="pano"></div>
+      <div id="gpano" class="pano" hidden></div>
+      <div id="demoPano" class="pano demo" hidden>
+        <div class="demo-sky"></div>
+        <div class="demo-road"><i></i></div>
+        <div class="demo-tag" data-i18n="demoTag">데모 미리보기 · 실제 스트리트뷰 아님</div>
+      </div>
+
+      <div class="v-badge tl" id="vBadge" hidden><span class="vdot"></span><span id="vProviderTxt">카카오 로드뷰</span></div>
+      <div class="v-badge tr" id="vCount" hidden><span id="vIndex">0 / 0</span></div>
+      <div class="v-compass" id="vCompass" hidden><span class="arr" id="vCompassArrow"></span><span class="deg" id="vHeading">0°</span></div>
+      <div class="v-bottom" id="vBottom" hidden>
+        <div class="v-road" id="vRoadName"></div>
+        <div class="v-remain" id="vRemain"></div>
+      </div>
+
+      <div id="viewerMsg" class="viewer-msg"></div>
+    </div>
+
+    <div class="playbar" id="playbar">
+      <div class="pb-btns">
+        <button type="button" class="pbtn" id="btnPrev" data-i18n-title="prev" title="이전 지점" aria-label="prev">
+          <svg class="ico" viewBox="0 0 24 24"><path d="M18 5v14L8 12l10-7Z" fill="currentColor" stroke="none"/><path d="M5 5v14" stroke-width="2.2"/></svg>
+        </button>
+        <button type="button" class="pbtn play" id="btnPlay" data-i18n-title="play" title="재생" aria-label="play">
+          <svg class="ico ip" id="icoPlay" viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5-11-6.5Z" fill="currentColor" stroke="none"/></svg>
+          <svg class="ico ip" id="icoPause" viewBox="0 0 24 24" hidden><path d="M8 5v14M16 5v14" stroke-width="3"/></svg>
+        </button>
+        <button type="button" class="pbtn" id="btnNext" data-i18n-title="next" title="다음 지점" aria-label="next">
+          <svg class="ico" viewBox="0 0 24 24"><path d="M6 5v14l10-7L6 5Z" fill="currentColor" stroke="none"/><path d="M19 5v14" stroke-width="2.2"/></svg>
+        </button>
+      </div>
+
+      <div class="pb-mid">
+        <input type="range" id="scrub" class="scrub" min="0" max="0" value="0" step="1" disabled aria-label="progress">
+        <div class="pb-info"><span id="pbCount">0 / 0</span><span id="pbRemain"></span></div>
+      </div>
+
+      <div class="pb-opts">
+        <div class="opt"><span class="optlbl" data-i18n="speedLbl">속도</span>
+          <div class="seg mini" id="speedSeg" role="group">
+            <button type="button" data-s="0.5">0.5x</button><button type="button" data-s="1" class="on">1x</button><button type="button" data-s="1.5">1.5x</button><button type="button" data-s="2">2x</button><button type="button" data-s="3">3x</button>
+          </div>
+        </div>
+        <div class="opt"><span class="optlbl" data-i18n="stepLbl">간격</span>
+          <div class="seg mini" id="stepSeg" role="group">
+            <button type="button" data-st="10">10m</button><button type="button" data-st="25" class="on">25m</button><button type="button" data-st="50">50m</button><button type="button" data-st="100">100m</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== RIGHT: map + google key ===== -->
+  <aside class="panel panel-right">
+    <section class="card mapcard">
+      <h2 class="card-h">
+        <svg class="ico" viewBox="0 0 24 24"><path d="m3 6 6-2 6 2 6-2v14l-6 2-6-2-6 2V6Z"/><path d="M9 4v14M15 6v14"/></svg>
+        <span data-i18n="mapTitle">경로 지도</span>
+        <span class="badge" id="mapBadge">카카오맵</span>
+      </h2>
+      <div class="mapwrap">
+        <div id="map" class="map"></div>
+        <div id="mapMsg" class="map-msg" data-i18n="mapEmpty">경로를 불러오면 여기에 경로가 표시됩니다</div>
+      </div>
+    </section>
+
+    <section class="card keycard" id="keyCard">
+      <h2 class="card-h">
+        <svg class="ico" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="m11 12 8-8M17 6l2.5 2.5M14.5 8.5 17 11"/></svg>
+        <span data-i18n="gKeyTitle">구글 스트리트뷰 API 키</span>
+      </h2>
+      <div class="keyrow">
+        <input id="inGKey" type="password" autocomplete="off" spellcheck="false" placeholder="AIza..." data-i18n-ph="gKeyPh">
+        <button type="button" id="btnSaveKey" class="sbtn" data-i18n="save">저장</button>
+        <button type="button" id="btnClearKey" class="sbtn ghost" data-i18n="del">삭제</button>
+      </div>
+      <p class="hint" data-i18n="gKeyHint">키는 이 브라우저(localStorage)에만 저장되고 서버로 보내지 않습니다.</p>
+      <button type="button" class="linkbtn" id="btnGuide2"><span data-i18n="guideBtn2">발급·설정 방법 보기</span> →</button>
+    </section>
+  </aside>
+</main>
+
+<!-- ===== setup guide modal ===== -->
+<div class="modal" id="guideModal" hidden>
+  <div class="modal-back" data-close="1"></div>
+  <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="guideTitle">
+    <div class="modal-head">
+      <h2 id="guideTitle" data-i18n="guideTitle">키 발급 · 설정 안내</h2>
+      <button type="button" class="modal-x" id="btnGuideClose" aria-label="close">✕</button>
+    </div>
+    <div class="modal-body" id="guideBody"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+
+<script src="./js/config.js?v=1"></script>
+<script src="./js/app.js?v=1"></script>
+</body>
+</html>

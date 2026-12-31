@@ -1,0 +1,19 @@
+{
+  "name": "길뷰 RoadView — 경로 로드뷰 미리보기",
+  "short_name": "길뷰",
+  "description": "출발지부터 도착지까지 경로를 따라 카카오 로드뷰(한국)와 구글 스트리트뷰(해외)를 자동으로 넘겨 보는 경로 미리보기 앱.",
+  "lang": "ko",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0a0a0e",
+  "theme_color": "#0b0b10",
+  "categories": ["navigation", "travel", "utilities"],
+  "icons": [
+    { "src": "./icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/icon-512-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
