@@ -18,7 +18,7 @@
   f.style.height = h + 'px';
   document.body.style.width = w + 'px';
   document.body.style.height = h + 'px';
-  f.src = './?qa=' + Math.random().toString(36).slice(2, 8);
+  f.src = './?qa=' + Math.random().toString(36).slice(2, 8) + (q.get('fresh') === '1' ? '&fresh=1' : '');
 </script>
 </body>
 </html>
