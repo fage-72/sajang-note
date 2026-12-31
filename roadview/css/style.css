@@ -260,6 +260,73 @@ a{color:var(--acc)}
 /* toast */
 .toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:#fff;color:#0b0b10;padding:10px 18px;border-radius:999px;font-weight:800;font-size:13px;z-index:200;box-shadow:0 10px 30px rgba(0,0,0,.45);white-space:nowrap}
 
+/* ---------- viewer actions (count + clean view) ---------- */
+.v-actions{position:absolute;z-index:7;top:10px;right:10px;display:flex;align-items:center;gap:6px}
+.v-actions .v-badge{position:static}
+.v-clean-btn{
+  display:flex;align-items:center;gap:5px;height:30px;padding:0 12px 0 9px;border-radius:999px;
+  background:rgba(10,10,16,.74);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  border:1px solid rgba(255,255,255,.2);color:#fff;font-size:11.5px;font-weight:800;white-space:nowrap;
+}
+.v-clean-btn .ico{width:15px;height:15px}
+.v-clean-btn:hover{background:rgba(59,157,255,.35);border-color:rgba(59,157,255,.7)}
+
+/* ---------- export card ---------- */
+.export-card{gap:8px}
+.export-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.ebtn{
+  height:38px;border-radius:10px;background:var(--panel2);border:1px solid var(--line);
+  display:flex;align-items:center;justify-content:center;gap:5px;padding:0 6px;
+  font-size:12px;font-weight:800;color:var(--txt);white-space:nowrap;min-width:0;
+  transition:border-color .15s,background .15s;
+}
+.ebtn:hover:not(:disabled){background:#232635;border-color:#3c5478;color:#fff}
+.ebtn:disabled{opacity:.4}
+.export-card .hint{line-height:1.45}
+
+/* ---------- clean fullscreen playback ---------- */
+body.clean-mode{overflow:hidden!important;height:100dvh}
+body.clean-mode #topbar,
+body.clean-mode .panel-left,
+body.clean-mode .panel-right,
+body.clean-mode .playbar{display:none!important}
+body.clean-mode .app{display:block;padding:0;height:100dvh;min-height:0;gap:0}
+body.clean-mode .stage{display:block;height:100dvh;min-height:0;gap:0}
+body.clean-mode .viewer{
+  position:fixed;inset:0;width:100vw;height:100dvh;min-height:0;z-index:80;
+  border:0;border-radius:0;background:#000;
+}
+body.clean-mode .viewer .v-badge,
+body.clean-mode .viewer .v-actions,
+body.clean-mode .viewer .v-compass,
+body.clean-mode .viewer .v-bottom,
+body.clean-mode .viewer .viewer-msg,
+body.clean-mode .viewer .demo-tag{display:none!important}
+#cleanHud{position:fixed;inset:0;z-index:90;pointer-events:none;opacity:1;transition:opacity .45s ease}
+#cleanHud.dim{opacity:0}
+#cleanHud.dim .clean-ctl{pointer-events:none}
+.clean-top{
+  position:absolute;left:0;right:0;top:0;display:flex;align-items:flex-start;justify-content:space-between;gap:10px;
+  padding:calc(10px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) 28px calc(12px + env(safe-area-inset-left));
+  background:linear-gradient(180deg,rgba(0,0,0,.55),rgba(0,0,0,0));
+}
+.clean-note{
+  font-size:11.5px;font-weight:700;line-height:1.38;color:rgba(255,255,255,.86);
+  background:rgba(10,10,16,.5);border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:6px 11px;
+  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);max-width:calc(100vw - 128px);
+  pointer-events:none;
+}
+.clean-ctl{display:flex;gap:8px;flex:none;pointer-events:auto}
+.cbtn{
+  width:42px;height:42px;border-radius:50%;background:rgba(10,10,16,.62);border:1px solid rgba(255,255,255,.24);
+  color:#fff;display:flex;align-items:center;justify-content:center;
+  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+}
+.cbtn:hover{background:rgba(36,40,56,.85)}
+.cbtn .ico{width:18px;height:18px}
+.clean-prog{position:absolute;left:0;right:0;bottom:0;height:3px;background:rgba(255,255,255,.14);pointer-events:none}
+.clean-prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--acc),var(--acc2));box-shadow:0 0 8px rgba(95,227,192,.65);opacity:.85;transition:width .25s linear}
+
 /* ---------- responsive ---------- */
 @media (max-width:1119px){
   body{height:auto;overflow:auto}
@@ -293,6 +360,9 @@ a{color:var(--acc)}
   .info-stat b{font-size:15px}
   .v-road{max-width:55%}
   .msg-box h3{font-size:15px}
+  .v-clean-btn{padding:0 10px 0 8px;font-size:11px}
+  .clean-note{font-size:11px;padding:5px 10px}
+  .cbtn{width:40px;height:40px}
 }
 @media (max-width:400px){
   .bname{font-size:14px}

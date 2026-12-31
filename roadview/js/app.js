@@ -64,6 +64,10 @@ const T = {
     errQuotaD: '오늘의 무료 쿼터(도보·자전거 1,000회/일 등)를 소진했습니다. 내일 다시 시도하거나 다른 이동 수단을 골라 주세요.',
     errNoRouteT: '경로를 찾지 못했어요',
     errNoRouteD: '출발지와 도착지 사이에 이동 가능한 길이 없거나 너무 가깝습니다. 주소를 바꿔 보세요.',
+    errTooFarT: '도보·자전거로 너무 먼 거리예요',
+    errTooFarD: '도보·자전거 경로는 가까운 거리만 찾을 수 있어요. 자동차로 바꿔 보세요.',
+    errSameT: '출발지와 도착지가 같아요',
+    errSameD: '출발지와 도착지가 같은 곳으로 잡혔어요. 다른 주소를 입력해 보세요.',
     errNotFoundT: '주소를 찾지 못했어요',
     errNotFoundD: '‘{q}’에 해당하는 장소가 없습니다. 더 구체적인 주소나 장소 이름으로 입력해 보세요.',
     errNoGoogleKeyT: '구글 API 키가 필요해요',
@@ -80,6 +84,22 @@ const T = {
     openKakao: '카카오맵에서 길찾기 열기', openGoogle: '구글 지도에서 길찾기 열기',
     pinStart: '출발', pinEnd: '도착',
     gAuthFail: '구글 API 키가 거부됐어요 (도메인 제한·API 설정 확인)',
+    exportTitle: '내보내기', exportBadge: '경로 저장 · 공유',
+    expGpx: 'GPX', expKml: 'KML', expCsv: 'CSV', expCard: '경로 카드 PNG',
+    expGpxTitle: 'GPX 경로 파일 저장 (.gpx)',
+    expKmlTitle: 'KML 저장 (.kml · 구글 어스 3D)',
+    expCsvTitle: 'CSV 지점 표 저장 (.csv · Excel UTF-8 BOM)',
+    expCardTitle: '경로 카드 PNG 저장 (1080×1350 · 지도 타일 없음)',
+    exportHint: '경로 좌표로 직접 만든 파일이라 로드뷰·스트리트뷰·지도 타일 이미지는 담지 않아요.',
+    savedGpx: 'GPX 파일을 저장했어요', savedKml: 'KML 파일을 저장했어요', savedCsv: 'CSV 파일을 저장했어요', savedCard: '경로 카드 PNG를 저장했어요',
+    exportFail: '파일을 만들지 못했어요',
+    cleanBtn: '클린 재생', cleanTitle: '클린 재생 — 조작 버튼을 숨기고 전체화면으로 재생',
+    cleanNote: '개인 감상·기기 화면 녹화용 클린 화면 · 홍보/공개 영상은 직접 촬영 권장',
+    cleanPause: '일시정지', cleanResume: '계속 재생', cleanExit: '클린 재생 종료',
+    cardBadge: '경로 카드', cardStart: '출발', cardEnd: '도착', cardPoints: '{n}개 지점',
+    guideExpH: '📥 내보내기 · 클린 재생',
+    guideExpP: '경로를 불러오면 왼쪽 <b>내보내기</b>에서 <b>GPX · KML · CSV · 경로 카드 PNG(1080×1350)</b>를 저장할 수 있어요. 모두 브라우저에서 경로 좌표로만 만드는 파일이라 서버 비용이 없고, 로드뷰·스트리트뷰 이미지나 지도 타일은 담지 않습니다. <b>클린 재생</b>은 조작 버튼·배지를 숨기고 전체화면으로 재생하며(Esc 또는 ✕로 종료), 개인 감상·기기 화면 녹화용입니다.',
+    guideExpNote: '개인 감상·기기 화면 녹화용 클린 화면 · 홍보/공개 영상은 직접 촬영 권장',
   },
   en: {
     brand: 'RoadView', brandEn: '', tagline: 'Route street-view preview',
@@ -130,6 +150,10 @@ const T = {
     errQuotaD: 'Today’s free quota (walk/bike 1,000/day etc.) is used up. Try again tomorrow or another travel mode.',
     errNoRouteT: 'No route found',
     errNoRouteD: 'There is no travel path between these points, or they are too close. Try other addresses.',
+    errTooFarT: 'Too far to walk or bike',
+    errTooFarD: 'Walking and bike routes only cover short distances. Switch to Car.',
+    errSameT: 'Start and destination are the same',
+    errSameD: 'The start and destination resolved to the same spot. Try a different address.',
     errNotFoundT: 'Address not found',
     errNotFoundD: 'No place matches “{q}”. Try a more specific address or place name.',
     errNoGoogleKeyT: 'A Google API key is required',
@@ -146,6 +170,22 @@ const T = {
     openKakao: 'Open directions in Kakao Map', openGoogle: 'Open directions in Google Maps',
     pinStart: 'Start', pinEnd: 'End',
     gAuthFail: 'Google API key rejected (check referrer & API settings)',
+    exportTitle: 'Export', exportBadge: 'Save · share',
+    expGpx: 'GPX', expKml: 'KML', expCsv: 'CSV', expCard: 'Route card PNG',
+    expGpxTitle: 'Download GPX route file (.gpx)',
+    expKmlTitle: 'Download KML (.kml · Google Earth 3D)',
+    expCsvTitle: 'Download CSV point table (.csv · UTF-8 BOM for Excel)',
+    expCardTitle: 'Download route card PNG (1080×1350 · no map tiles)',
+    exportHint: 'Built from route coordinates only — no Roadview, Street View or map tile images included.',
+    savedGpx: 'GPX file saved', savedKml: 'KML file saved', savedCsv: 'CSV file saved', savedCard: 'Route card PNG saved',
+    exportFail: 'Could not create the file',
+    cleanBtn: 'Clean View', cleanTitle: 'Clean View — hide controls and play fullscreen',
+    cleanNote: 'Clean screen for personal viewing & screen recording · shoot publicly shared videos yourself',
+    cleanPause: 'Pause', cleanResume: 'Resume', cleanExit: 'Exit Clean View',
+    cardBadge: 'Route card', cardStart: 'Start', cardEnd: 'End', cardPoints: '{n} points',
+    guideExpH: '📥 Export · Clean View',
+    guideExpP: 'Once a route is loaded, the <b>Export</b> card on the left saves <b>GPX · KML · CSV · route card PNG (1080×1350)</b>. All files are made in your browser from coordinates alone — no server cost, and no Roadview/Street View images or map tiles. <b>Clean View</b> hides controls and badges for fullscreen playback (exit with Esc or ✕); it is for personal viewing and device screen recording.',
+    guideExpNote: 'Clean screen for personal viewing & device screen recording · shoot publicly shared videos yourself',
   }
 };
 
@@ -296,7 +336,10 @@ async function api(path) {
   if (!res.ok) {
     let code = (data && data.error) || ('http_' + res.status);
     if (code === 'not_configured') code = 'worker_not_configured';
-    throw rerr(code, { status: res.status, data });
+    const ex = { status: res.status, data };
+    if (data && data.status === 'TOO_FAR_AWAY') ex.reason = 'too_far';
+    else if (data && data.code === 104) ex.reason = 'same_place';
+    throw rerr(code, ex);
   }
   return data;
 }
@@ -773,7 +816,13 @@ async function runPreview() {
       S.geo = { from, to };
       routeRes = await api('/route/' + S.transport + '?from=' + from.lng.toFixed(6) + ',' + from.lat.toFixed(6) + '&to=' + to.lng.toFixed(6) + ',' + to.lat.toFixed(6));
       if (job !== S.job) return;
-      if (routeRes.error) throw rerr(routeRes.error === 'quota_exceeded' ? 'quota_exceeded' : (routeRes.error || 'no_route'));
+      if (routeRes.error) {
+        const code = routeRes.error === 'quota_exceeded' ? 'quota_exceeded' : (routeRes.error || 'no_route');
+        const ex = { data: routeRes };
+        if (routeRes.status === 'TOO_FAR_AWAY') ex.reason = 'too_far';
+        else if (routeRes.code === 104) ex.reason = 'same_place';
+        throw rerr(code, ex);
+      }
       routeRes.points = (routeRes.points || []).map((p) => ({ lat: +p[0], lng: +p[1] }));
       routeRes.provider = 'kakao';
       routeRes.mode = S.transport;
@@ -843,9 +892,12 @@ function handleError(e) {
     network: ['errNetworkT', 'errNetworkD', false],
   };
   const m = map[code] || ['errGenericT', 'errGenericD', false];
-  let desc = t(m[1]);
+  let pick = m;
+  if (code === 'no_route' && e && e.reason === 'too_far') pick = ['errTooFarT', 'errTooFarD', false];
+  else if (code === 'no_route' && e && e.reason === 'same_place') pick = ['errSameT', 'errSameD', false];
+  let desc = t(pick[1]);
   if (code === 'not_found') desc = t('errNotFoundD', { q: (e && e.query) || '' });
-  showMsg('error', { title: t(m[0]), desc, guide: m[2], fallback: true });
+  showMsg('error', { title: t(pick[0]), desc, guide: pick[2], fallback: true });
   updatePlayUI();
 }
 
@@ -853,7 +905,7 @@ function handleError(e) {
  * stops / playback / UI sync
  * ============================================================ */
 function showBadges(on) {
-  ['vBadge', 'vCount', 'vCompass', 'vBottom'].forEach((id) => { $(id).hidden = !on; });
+  ['vBadge', 'vActions', 'vCompass', 'vBottom'].forEach((id) => { const el = $(id); if (el) el.hidden = !on; });
 }
 
 function gotoStop(i, force) {
@@ -890,6 +942,92 @@ function stopPlayback() {
   playTimer = null;
   if (S.playing) { S.playing = false; }
   updatePlayUI();
+}
+
+/* ============================================================
+ * clean fullscreen playback (CSS fixed overlay + optional Fullscreen API)
+ *      hides sidebar / inputs / topbar / playbar / our badges;
+ *      leaves only the roadview or street view and the provider's own attribution
+ * ============================================================ */
+let cleanOn = false, cleanTimer = null, cleanFsTried = false;
+function wakeCleanHud() {
+  if (!cleanOn) return;
+  const hud = $('cleanHud');
+  if (!hud) return;
+  hud.classList.remove('dim');
+  clearTimeout(cleanTimer);
+  cleanTimer = setTimeout(() => { if (cleanOn) hud.classList.add('dim'); }, 2500);
+}
+function updateCleanHud() {
+  const n = S.stops.length;
+  const pct = n > 1 ? (S.cur / (n - 1)) * 100 : 0;
+  const bar = $('cleanProg');
+  if (bar) bar.style.width = Math.max(0, Math.min(100, pct)).toFixed(1) + '%';
+  const ip = $('cIcoPause'), il = $('cIcoPlay'), bp = $('btnCleanPause'), bc = $('btnCleanClose');
+  if (ip && il) { ip.hidden = !S.playing; il.hidden = S.playing; }
+  if (bp) {
+    const lbl = S.playing ? t('cleanPause') : t('cleanResume');
+    bp.title = lbl; bp.setAttribute('aria-label', lbl);
+  }
+  if (bc) { bc.title = t('cleanExit'); bc.setAttribute('aria-label', t('cleanExit')); }
+}
+function relayoutAfterLayoutChange(reapply) {
+  const run = () => {
+    try { if (K.roadview && K.roadview.relayout) K.roadview.relayout(); if (K.map && K.map.relayout) K.map.relayout(); } catch (_) {}
+    try {
+      if (window.google && google.maps && google.maps.event) {
+        if (G.pano) google.maps.event.trigger(G.pano, 'resize');
+        if (G.map) google.maps.event.trigger(G.map, 'resize');
+      }
+    } catch (_) {}
+  };
+  requestAnimationFrame(() => { run(); requestAnimationFrame(run); });
+  setTimeout(run, 120);
+  setTimeout(run, 420);
+  if (reapply) {
+    setTimeout(() => {
+      if (S.demo || !S.stops.length) return;
+      try { if (S.mode === 'kakao' && K.roadview) kakaoShowStop(S.cur); else if (S.mode === 'google' && G.pano) googleShowStop(S.cur); } catch (_) {}
+    }, 480);
+  }
+}
+async function enterClean() {
+  if (cleanOn || !S.stops.length || S.demo) return;
+  cleanOn = true;
+  // start from 0 when at the end, otherwise from the current stop
+  if (S.cur >= S.stops.length - 1) gotoStop(0);
+  document.body.classList.add('clean-mode');
+  const hud = $('cleanHud');
+  if (hud) { hud.hidden = false; hud.classList.remove('dim'); }
+  updateCleanHud();
+  wakeCleanHud();
+  relayoutAfterLayoutChange(true);
+  // Try the Fullscreen API; if unsupported or rejected the CSS fixed overlay still fills the screen.
+  try {
+    const el = document.documentElement;
+    if (el.requestFullscreen && !document.fullscreenElement) {
+      cleanFsTried = true;
+      const p = el.requestFullscreen();
+      if (p && p.catch) p.catch(() => { cleanFsTried = false; });
+    }
+  } catch (_) { cleanFsTried = false; }
+  setTimeout(relayoutAfterLayoutChange, 600);
+  if (!S.playing) startPlay();
+}
+function exitClean(fromFullscreenExit) {
+  if (!cleanOn) return;
+  cleanOn = false;
+  clearTimeout(cleanTimer); cleanTimer = null;
+  document.body.classList.remove('clean-mode');
+  const hud = $('cleanHud');
+  if (hud) { hud.hidden = true; hud.classList.remove('dim'); }
+  const wasFs = cleanFsTried;
+  cleanFsTried = false;
+  if (!fromFullscreenExit && wasFs && document.fullscreenElement) {
+    try { const p = document.exitFullscreen(); if (p && p.catch) p.catch(() => {}); } catch (_) {}
+  }
+  relayoutAfterLayoutChange(true);
+  setTimeout(() => relayoutAfterLayoutChange(true), 260);
 }
 
 function updatePlayUI() {
@@ -931,12 +1069,25 @@ function updatePlayUI() {
     $('vRemain').textContent = remainTxt;
     $('pbRemain').textContent = remainTxt;
   }
+  const cb = $('btnClean');
+  if (cb) cb.hidden = !has;
+  if (cleanOn) updateCleanHud();
 }
 
 function renderInfo() {
   const card = $('infoCard');
-  if (!S.route) { card.hidden = true; return; }
+  const xcard = $('exportCard');
+  const exBtns = ['btnGpx', 'btnKml', 'btnCsv', 'btnCard'];
+  const exportReady = !!(S.route && S.route.points && S.route.points.length >= 2);
+  if (!S.route) {
+    card.hidden = true;
+    if (xcard) xcard.hidden = true;
+    exBtns.forEach((id) => { const b = $(id); if (b) b.disabled = true; });
+    return;
+  }
   card.hidden = false;
+  if (xcard) xcard.hidden = false;
+  exBtns.forEach((id) => { const b = $(id); if (b) b.disabled = !exportReady; });
   $('infoDist').textContent = fmtDist(S.route.totalDistance);
   $('infoTime').textContent = S.route.totalDuration ? fmtDur(S.route.totalDuration) : '–';
   $('infoPts').textContent = String(S.stops.length);
@@ -948,11 +1099,14 @@ function renderInfo() {
 
 function clearRouteView() {
   stopPlayback(); stopDemo();
+  if (cleanOn) exitClean();
   S.job++;
   S.route = null; S.stops = []; S.cur = 0; S.geo = { from: null, to: null };
   if (K.overlays || K.curOverlay) kakaoClearOverlays();
   if (G.overlays || G.curMarker) googleClearOverlays();
   $('infoCard').hidden = true;
+  const xc = $('exportCard'); if (xc) xc.hidden = true;
+  ['btnGpx', 'btnKml', 'btnCsv', 'btnCard'].forEach((id) => { const b = $(id); if (b) b.disabled = true; });
   showBadges(false);
   const scrub = $('scrub'); scrub.max = 0; scrub.value = 0; scrub.disabled = true;
   $('pbCount').textContent = '0 / 0';
@@ -1134,6 +1288,491 @@ function fallbackCopy(text, done) {
 }
 
 /* ============================================================
+ * export: GPX / KML / CSV / route card PNG
+ *      all built in the browser from route coordinates only (no server, no tiles,
+ *      no roadview / street view imagery)
+ * ============================================================ */
+function routeReady() {
+  return !!(S.route && S.route.points && S.route.points.length >= 2);
+}
+function routeNames() {
+  const g = S.geo || {};
+  const ko = S.lang === 'ko';
+  const fromName = (g.from && g.from.name) || S.fromTxt || (ko ? '출발' : 'Start');
+  const toName = (g.to && g.to.name) || S.toTxt || (ko ? '도착' : 'End');
+  return { fromName: String(fromName), toName: String(toName) };
+}
+function routeModeInfo() {
+  const mode = (S.route && S.route.mode) || S.transport;
+  const lbl = mode === 'walk' ? t('tWalk') : mode === 'bike' ? t('tBike') : t('tCar');
+  const emoji = mode === 'walk' ? '🚶' : mode === 'bike' ? '🚲' : '🚗';
+  return { mode, lbl, emoji };
+}
+function routeInfoText(sep) {
+  const r = S.route, m = routeModeInfo();
+  const n = (S.stops || []).length;
+  const parts = S.lang === 'ko'
+    ? [m.lbl, '거리 ' + fmtDist(r.totalDistance), '예상 시간 ' + fmtDur(r.totalDuration), '로드뷰 지점 ' + n + '개']
+    : [m.lbl, 'Distance ' + fmtDist(r.totalDistance), 'Est. time ' + fmtDur(r.totalDuration), 'Pano points ' + n];
+  return parts.join(sep || ' · ');
+}
+function sanitizeFilePart(s, fallback) {
+  let out = String(s == null ? '' : s);
+  try { out = out.normalize('NFC'); } catch (_) {}
+  out = out.replace(/[\\/:*?"<>|\u0000-\u001f\u007f]/g, ' ')
+    .replace(/\s+/g, '-').replace(/-{2,}/g, '-').replace(/^[-.]+|[-.]+$/g, '');
+  out = Array.from(out).slice(0, 40).join('').replace(/[-.]+$/g, '');
+  return out || fallback;
+}
+function exportBaseName() {
+  if (!routeReady()) return null;
+  const g = S.geo || {};
+  const f = S.fromTxt || (g.from && g.from.name) || 'start';
+  const tt = S.toTxt || (g.to && g.to.name) || 'end';
+  const a = sanitizeFilePart(f, 'start'), b = sanitizeFilePart(tt, 'end');
+  const m = routeModeInfo();
+  let name = 'roadview-' + a + '-' + b + '-' + m.mode;
+  if (name.length > 110) name = name.slice(0, 110).replace(/[-.]+$/g, '');
+  return name;
+}
+function xmlEsc(s) {
+  return String(s == null ? '' : s)
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '')
+    .replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' }[c]));
+}
+function buildGpx() {
+  const r = S.route, pts = r.points, ko = S.lang === 'ko';
+  const first = pts[0], last = pts[pts.length - 1];
+  const names = routeNames(), m = routeModeInfo();
+  const title = names.fromName + ' → ' + names.toName;
+  const desc = routeInfoText(' · ');
+  const l = [];
+  l.push('<?xml version="1.0" encoding="UTF-8"?>');
+  l.push('<gpx version="1.1" creator="RoadView — sajangtip.com/roadview" xmlns="http://www.topografix.com/GPX/1/1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd">');
+  l.push('  <metadata>');
+  l.push('    <name>' + xmlEsc(title) + '</name>');
+  l.push('    <desc>' + xmlEsc(desc) + '</desc>');
+  l.push('    <time>' + new Date().toISOString().replace(/\.\d{3}Z$/, 'Z') + '</time>');
+  l.push('  </metadata>');
+  l.push('  <wpt lat="' + first.lat.toFixed(6) + '" lon="' + first.lng.toFixed(6) + '"><name>' + xmlEsc((ko ? '출발 · ' : 'Start · ') + names.fromName) + '</name></wpt>');
+  l.push('  <wpt lat="' + last.lat.toFixed(6) + '" lon="' + last.lng.toFixed(6) + '"><name>' + xmlEsc((ko ? '도착 · ' : 'End · ') + names.toName) + '</name></wpt>');
+  l.push('  <trk>');
+  l.push('    <name>' + xmlEsc(title) + '</name>');
+  l.push('    <type>' + xmlEsc(m.mode) + '</type>');
+  l.push('    <trkseg>');
+  for (let i = 0; i < pts.length; i++) {
+    l.push('      <trkpt lat="' + pts[i].lat.toFixed(6) + '" lon="' + pts[i].lng.toFixed(6) + '"></trkpt>');
+  }
+  l.push('    </trkseg>');
+  l.push('  </trk>');
+  l.push('</gpx>');
+  return l.join('\n') + '\n';
+}
+function buildKml() {
+  const r = S.route, pts = r.points, ko = S.lang === 'ko';
+  const first = pts[0], last = pts[pts.length - 1];
+  const names = routeNames(), m = routeModeInfo();
+  const title = names.fromName + ' → ' + names.toName;
+  const desc = routeInfoText(' · ');
+  const coords = pts.map((p) => p.lng.toFixed(6) + ',' + p.lat.toFixed(6) + ',0').join(' ');
+  const l = [];
+  l.push('<?xml version="1.0" encoding="UTF-8"?>');
+  l.push('<kml xmlns="http://www.opengis.net/kml/2.2">');
+  l.push('  <Document>');
+  l.push('    <name>' + xmlEsc(title) + '</name>');
+  l.push('    <description>' + xmlEsc(desc) + '</description>');
+  l.push('    <Style id="rvRoute"><LineStyle><color>ff3b9dff</color><width>4</width></LineStyle></Style>');
+  l.push('    <Style id="rvStart"><IconStyle><color>ff8ad939</color><scale>1.1</scale><Icon><href>http://maps.google.com/mapfiles/kml/shapes/placemark_circle.png</href></Icon></IconStyle></Style>');
+  l.push('    <Style id="rvEnd"><IconStyle><color>ff3d6bff</color><scale>1.1</scale><Icon><href>http://maps.google.com/mapfiles/kml/shapes/placemark_circle.png</href></Icon></IconStyle></Style>');
+  l.push('    <Placemark>');
+  l.push('      <name>' + xmlEsc((ko ? '경로 · ' : 'Route · ') + title) + '</name>');
+  l.push('      <description>' + xmlEsc(desc) + '</description>');
+  l.push('      <styleUrl>#rvRoute</styleUrl>');
+  l.push('      <LineString><tessellate>1</tessellate><altitudeMode>clampToGround</altitudeMode>');
+  l.push('        <coordinates>' + coords + '</coordinates>');
+  l.push('      </LineString>');
+  l.push('    </Placemark>');
+  l.push('    <Placemark><name>' + xmlEsc((ko ? '출발 · ' : 'Start · ') + names.fromName) + '</name><styleUrl>#rvStart</styleUrl><Point><altitudeMode>clampToGround</altitudeMode><coordinates>' + first.lng.toFixed(6) + ',' + first.lat.toFixed(6) + ',0</coordinates></Point></Placemark>');
+  l.push('    <Placemark><name>' + xmlEsc((ko ? '도착 · ' : 'End · ') + names.toName) + '</name><styleUrl>#rvEnd</styleUrl><Point><altitudeMode>clampToGround</altitudeMode><coordinates>' + last.lng.toFixed(6) + ',' + last.lat.toFixed(6) + ',0</coordinates></Point></Placemark>');
+  l.push('  </Document>');
+  l.push('</kml>');
+  return l.join('\n') + '\n';
+}
+function csvCell(v) {
+  const s = String(v == null ? '' : v);
+  return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+}
+function buildCsv() {
+  const r = S.route, names = routeNames(), m = routeModeInfo();
+  const ko = S.lang === 'ko';
+  const now = new Date();
+  const p2 = (n) => String(n).padStart(2, '0');
+  const stamp = now.getFullYear() + '-' + p2(now.getMonth() + 1) + '-' + p2(now.getDate()) + ' ' + p2(now.getHours()) + ':' + p2(now.getMinutes()) + ':' + p2(now.getSeconds());
+  const rows = [];
+  rows.push([ko ? '경로 정보' : 'Route info']);
+  rows.push(ko ? ['항목', '값'] : ['Field', 'Value']);
+  rows.push([ko ? '출발' : 'Start', names.fromName]);
+  rows.push([ko ? '도착' : 'Destination', names.toName]);
+  rows.push([ko ? '이동수단' : 'Mode', m.lbl + ' (' + m.mode + ')']);
+  rows.push([ko ? '거리(m)' : 'Distance (m)', Math.round(r.totalDistance || 0)]);
+  rows.push([ko ? '소요시간(초)' : 'Duration (sec)', Math.round(r.totalDuration || 0)]);
+  rows.push([ko ? '소요시간' : 'Duration', fmtDur(r.totalDuration)]);
+  rows.push([ko ? '지점 수' : 'Points', (S.stops || []).length]);
+  rows.push([ko ? '생성시각' : 'Generated', stamp]);
+  rows.push([]);
+  rows.push(['index', 'lat', 'lng', 'dist_m', 'heading_deg', 'pano_id']);
+  (S.stops || []).forEach((s, i) => {
+    rows.push([
+      i + 1,
+      (+s.lat).toFixed(6),
+      (+s.lng).toFixed(6),
+      Math.round(s.d || 0),
+      (Math.round((+s.heading || 0) * 10) / 10).toFixed(1),
+      s.panoId,
+    ]);
+  });
+  // UTF-8 BOM so Excel reads Korean text correctly
+  return '\uFEFF' + rows.map((row) => row.map(csvCell).join(',')).join('\r\n') + '\r\n';
+}
+function downloadBlob(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename; a.style.display = 'none';
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => { try { a.remove(); } catch (_) {} try { URL.revokeObjectURL(url); } catch (_) {} }, 1500);
+}
+function exportFile(kind) {
+  const base = exportBaseName();
+  if (!base) return;
+  try {
+    if (kind === 'gpx') {
+      downloadBlob(new Blob([buildGpx()], { type: 'application/gpx+xml;charset=utf-8' }), base + '.gpx');
+      toast(t('savedGpx'));
+    } else if (kind === 'kml') {
+      downloadBlob(new Blob([buildKml()], { type: 'application/vnd.google-earth.kml+xml;charset=utf-8' }), base + '.kml');
+      toast(t('savedKml'));
+    } else if (kind === 'csv') {
+      downloadBlob(new Blob([buildCsv()], { type: 'text/csv;charset=utf-8' }), base + '.csv');
+      toast(t('savedCsv'));
+    } else if (kind === 'card') {
+      exportRouteCard(base);
+    }
+  } catch (e) { toast(t('exportFail')); }
+}
+
+/* ---------- route card PNG (1080×1350, pure coordinates — no map tiles, no provider imagery) ---------- */
+const CARD_W = 1080, CARD_H = 1350;
+const CN_FONT = "'Pretendard Variable', Pretendard, 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif";
+function cnFont(weight, size) { return weight + ' ' + size + 'px ' + CN_FONT; }
+function rrPath(ctx, x, y, w, h, r) {
+  r = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+function ellipsize(ctx, text, maxW) {
+  const s = String(text == null ? '' : text);
+  if (ctx.measureText(s).width <= maxW) return s;
+  const chars = Array.from(s);
+  while (chars.length && ctx.measureText(chars.join('').trimEnd() + '…').width > maxW) chars.pop();
+  return chars.join('').trimEnd() + '…';
+}
+function wrapLines(ctx, text, maxW, maxLines) {
+  const raw = String(text == null ? '' : text).replace(/\s+/g, ' ').trim();
+  if (!raw) return [''];
+  const words = raw.split(' ');
+  const lines = [];
+  let cur = '';
+  const pushLine = () => { lines.push(cur); cur = ''; };
+  for (const w of words) {
+    const test = cur ? cur + ' ' + w : w;
+    if (ctx.measureText(test).width <= maxW) { cur = test; continue; }
+    if (cur) pushLine();
+    if (ctx.measureText(w).width <= maxW) { cur = w; continue; }
+    let chunk = '';
+    for (const ch of Array.from(w)) {
+      if (!chunk || ctx.measureText(chunk + ch).width <= maxW) chunk += ch;
+      else { lines.push(chunk); chunk = ch; }
+    }
+    cur = chunk;
+  }
+  if (cur) pushLine();
+  if (lines.length <= maxLines) return lines;
+  const kept = lines.slice(0, maxLines);
+  kept[maxLines - 1] = ellipsize(ctx, kept[maxLines - 1] + '…', maxW);
+  return kept;
+}
+function buildCardProjection(pts, rx, ry, rw, rh, pad) {
+  let minLat = Infinity, maxLat = -Infinity, minLng = Infinity, maxLng = -Infinity;
+  for (const p of pts) {
+    if (p.lat < minLat) minLat = p.lat;
+    if (p.lat > maxLat) maxLat = p.lat;
+    if (p.lng < minLng) minLng = p.lng;
+    if (p.lng > maxLng) maxLng = p.lng;
+  }
+  const avgLat = ((minLat + maxLat) / 2) * Math.PI / 180;
+  const kx = Math.max(0.05, Math.cos(avgLat));
+  const spanX = (maxLng - minLng) * kx, spanY = (maxLat - minLat);
+  const aw = rw - pad * 2, ah = rh - pad * 2;
+  let scale;
+  if (spanX < 1e-12 && spanY < 1e-12) scale = 1;
+  else scale = Math.min(spanX > 1e-12 ? aw / spanX : Infinity, spanY > 1e-12 ? ah / spanY : Infinity);
+  if (!isFinite(scale)) scale = 1;
+  const usedW = spanX * scale, usedH = spanY * scale;
+  const ox = rx + (rw - usedW) / 2 - minLng * kx * scale;
+  const oy = ry + (rh - usedH) / 2 + maxLat * scale;
+  return {
+    scale, kx,
+    project: (lat, lng) => ({ x: lng * kx * scale + ox, y: oy - lat * scale }),
+  };
+}
+function drawCardArrow(ctx, x, y, ang) {
+  ctx.save();
+  ctx.translate(x, y); ctx.rotate(ang);
+  ctx.shadowColor = 'rgba(4,10,22,.9)'; ctx.shadowBlur = 8;
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath();
+  ctx.moveTo(13, 0); ctx.lineTo(-9, -9); ctx.lineTo(-3.5, 0); ctx.lineTo(-9, 9); ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+function drawRouteCard(ctx) {
+  const W = CARD_W, H = CARD_H;
+  const r = S.route, pts = r.points, names = routeNames(), mode = routeModeInfo();
+  const ko = S.lang === 'ko';
+  ctx.clearRect(0, 0, W, H);
+  // outer backdrop
+  let bg = ctx.createLinearGradient(0, 0, W, H);
+  bg.addColorStop(0, '#070b14'); bg.addColorStop(1, '#04060b');
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+  // rounded card
+  const cx = 36, cy = 36, cw = W - 72, ch = H - 72, cr = 52;
+  ctx.save();
+  rrPath(ctx, cx, cy, cw, ch, cr); ctx.clip();
+  let g = ctx.createLinearGradient(cx, cy, cx + cw, cy + ch);
+  g.addColorStop(0, '#121e33'); g.addColorStop(0.55, '#0c1526'); g.addColorStop(1, '#0a101c');
+  ctx.fillStyle = g; ctx.fillRect(cx, cy, cw, ch);
+  let rg = ctx.createRadialGradient(cx + cw * 0.5, cy + ch * 0.42, 40, cx + cw * 0.5, cy + ch * 0.42, cw * 0.78);
+  rg.addColorStop(0, 'rgba(59,157,255,0.10)'); rg.addColorStop(1, 'rgba(59,157,255,0)');
+  ctx.fillStyle = rg; ctx.fillRect(cx, cy, cw, ch);
+  ctx.restore();
+  rrPath(ctx, cx + 1, cy + 1, cw - 2, ch - 2, cr - 1);
+  ctx.strokeStyle = 'rgba(255,255,255,0.09)'; ctx.lineWidth = 2; ctx.stroke();
+
+  const X = 96, RW = W - X * 2;
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+
+  // top brand row
+  const lg = ctx.createLinearGradient(X, 0, X + 34, 0);
+  lg.addColorStop(0, '#3b9dff'); lg.addColorStop(1, '#5fe3c0');
+  ctx.fillStyle = lg; rrPath(ctx, X, 100, 36, 36, 11); ctx.fill();
+  ctx.save();
+  ctx.strokeStyle = '#06101c'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(X + 9, 127); ctx.bezierCurveTo(X + 18, 126, X + 14, 112, X + 27, 108); ctx.stroke();
+  ctx.fillStyle = '#06101c';
+  ctx.beginPath(); ctx.arc(X + 9, 127, 3, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(X + 27, 108, 3.6, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+  ctx.font = cnFont(700, 26); ctx.fillStyle = 'rgba(255,255,255,0.64)';
+  ctx.fillText(ko ? '길뷰 RoadView' : 'RoadView', X + 50, 128);
+  ctx.font = cnFont(700, 22);
+  const badgeTxt = t('cardBadge');
+  const bw = ctx.measureText(badgeTxt).width + 36, bh = 44;
+  const bx = X + RW - bw, by0 = 96;
+  rrPath(ctx, bx, by0, bw, bh, bh / 2);
+  ctx.fillStyle = 'rgba(59,157,255,.14)'; ctx.fill();
+  ctx.strokeStyle = 'rgba(59,157,255,.42)'; ctx.lineWidth = 2; ctx.stroke();
+  ctx.fillStyle = '#9dd3ff'; ctx.fillText(badgeTxt, bx + 18, by0 + 30);
+
+  // start / end timeline header
+  const DOTX = X + 12, TX = X + 46, TW = X + RW - TX;
+  ctx.font = cnFont(800, 44);
+  const fromLines = wrapLines(ctx, names.fromName, TW, 2);
+  const toLines = wrapLines(ctx, names.toName, TW, 2);
+  const LH = 50;
+  const startLabelY = 214, startDotY = startLabelY - 8;
+  let fy = startLabelY + 52;
+  ctx.fillStyle = '#f2f6ff';
+  fromLines.forEach((ln) => { ctx.fillText(ln, TX, fy); fy += LH; });
+  const fromLast = fy - LH;
+  const endLabelY = fromLast + 82, endDotY = endLabelY - 8;
+  let ty = endLabelY + 52;
+  ctx.fillStyle = '#f2f6ff';
+  toLines.forEach((ln) => { ctx.fillText(ln, TX, ty); ty += LH; });
+  const toLast = ty - LH;
+  // connector + dots
+  ctx.save();
+  ctx.strokeStyle = 'rgba(255,255,255,.24)'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+  ctx.setLineDash([2, 10]);
+  ctx.beginPath(); ctx.moveTo(DOTX, startDotY + 17); ctx.lineTo(DOTX, endDotY - 17); ctx.stroke();
+  ctx.restore();
+  const drawDot = (dy, fill, glow) => {
+    ctx.save(); ctx.shadowColor = glow; ctx.shadowBlur = 18;
+    ctx.fillStyle = fill; ctx.beginPath(); ctx.arc(DOTX, dy, 11, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+    ctx.strokeStyle = 'rgba(255,255,255,.92)'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(DOTX, dy, 11, 0, Math.PI * 2); ctx.stroke();
+  };
+  drawDot(startDotY, '#39d98a', 'rgba(57,217,138,.75)');
+  drawDot(endDotY, '#ff6b3d', 'rgba(255,107,61,.75)');
+  ctx.font = cnFont(800, 22);
+  ctx.fillStyle = '#6ff0b4'; ctx.fillText(ko ? '출발' : 'START', TX, startLabelY);
+  ctx.fillStyle = '#ff9a6b'; ctx.fillText(ko ? '도착' : 'END', TX, endLabelY);
+
+  // map area (drawing is coordinate-only: faint grid + glowing polyline)
+  const mapY = Math.max(432, toLast + 46);
+  const M = { x: 64, y: mapY, w: 952, h: 1080 - mapY, r: 34 };
+  ctx.save();
+  rrPath(ctx, M.x, M.y, M.w, M.h, M.r); ctx.clip();
+  let mg = ctx.createLinearGradient(M.x, M.y, M.x, M.y + M.h);
+  mg.addColorStop(0, '#0d1729'); mg.addColorStop(1, '#0a1120');
+  ctx.fillStyle = mg; ctx.fillRect(M.x, M.y, M.w, M.h);
+  ctx.strokeStyle = 'rgba(255,255,255,.045)'; ctx.lineWidth = 1;
+  ctx.beginPath();
+  const gs = 38;
+  for (let gx = M.x + gs; gx < M.x + M.w; gx += gs) { ctx.moveTo(gx + 0.5, M.y); ctx.lineTo(gx + 0.5, M.y + M.h); }
+  for (let gy2 = M.y + gs; gy2 < M.y + M.h; gy2 += gs) { ctx.moveTo(M.x, gy2 + 0.5); ctx.lineTo(M.x + M.w, gy2 + 0.5); }
+  ctx.stroke();
+  let cg = ctx.createRadialGradient(M.x + M.w / 2, M.y + M.h / 2, 10, M.x + M.w / 2, M.y + M.h / 2, Math.max(M.w, M.h) * 0.62);
+  cg.addColorStop(0, 'rgba(59,157,255,.16)'); cg.addColorStop(1, 'rgba(59,157,255,0)');
+  ctx.fillStyle = cg; ctx.fillRect(M.x, M.y, M.w, M.h);
+  ctx.restore();
+  rrPath(ctx, M.x + 1, M.y + 1, M.w - 2, M.h - 2, M.r - 1);
+  ctx.strokeStyle = 'rgba(255,255,255,.10)'; ctx.lineWidth = 2; ctx.stroke();
+
+  // projection (cos(lat) corrected, preserved aspect ratio)
+  const pr = buildCardProjection(pts, M.x, M.y, M.w, M.h, 74);
+  const xy = pts.map((p) => pr.project(p.lat, p.lng));
+  const p0 = xy[0], p1 = xy[xy.length - 1];
+
+  ctx.save();
+  rrPath(ctx, M.x + 2, M.y + 2, M.w - 4, M.h - 4, M.r - 2); ctx.clip();
+  const strokeTrace = () => {
+    ctx.beginPath();
+    ctx.moveTo(xy[0].x, xy[0].y);
+    for (let i = 1; i < xy.length; i++) ctx.lineTo(xy[i].x, xy[i].y);
+    ctx.stroke();
+  };
+  const lineGrad = ctx.createLinearGradient(p0.x, p0.y, p1.x, p1.y);
+  lineGrad.addColorStop(0, '#5fe3c0'); lineGrad.addColorStop(0.55, '#3b9dff'); lineGrad.addColorStop(1, '#7f9bff');
+  ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  ctx.save();
+  ctx.shadowColor = 'rgba(59,157,255,.85)'; ctx.shadowBlur = 30;
+  ctx.strokeStyle = lineGrad; ctx.lineWidth = 14; ctx.globalAlpha = 0.9;
+  strokeTrace(); ctx.restore();
+  ctx.save(); ctx.strokeStyle = lineGrad; ctx.lineWidth = 9; strokeTrace(); ctx.restore();
+  ctx.save(); ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 2.5; strokeTrace(); ctx.restore();
+
+  // direction arrows
+  let pathLen = 0;
+  for (let i = 1; i < xy.length; i++) pathLen += Math.hypot(xy[i].x - xy[i - 1].x, xy[i].y - xy[i - 1].y);
+  const totalD = r.points[r.points.length - 1].d || 0;
+  if (totalD > 0 && pathLen > 120) {
+    const nArr = Math.max(1, Math.min(6, Math.floor(pathLen / 260)));
+    for (let i = 0; i < nArr; i++) {
+      const f = (i + 0.5) / nArr;
+      const a = pointAt(r, totalD * Math.max(0, f - 0.01));
+      const b = pointAt(r, totalD * Math.min(1, f + 0.01));
+      const pa = pr.project(a.lat, a.lng), pb = pr.project(b.lat, b.lng);
+      const dx = pb.x - pa.x, dy = pb.y - pa.y;
+      if (Math.hypot(dx, dy) < 1) continue;
+      drawCardArrow(ctx, (pa.x + pb.x) / 2, (pa.y + pb.y) / 2, Math.atan2(dy, dx));
+    }
+  }
+
+  // start / end pins + label chips
+  const drawPin = (pt, fill, glow) => {
+    ctx.save(); ctx.shadowColor = glow; ctx.shadowBlur = 22;
+    ctx.fillStyle = fill; ctx.beginPath(); ctx.arc(pt.x, pt.y, 15, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(pt.x, pt.y, 15, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = 'rgba(8,14,26,.9)'; ctx.beginPath(); ctx.arc(pt.x, pt.y, 5.5, 0, Math.PI * 2); ctx.fill();
+  };
+  drawPin(p0, '#39d98a', 'rgba(57,217,138,.8)');
+  drawPin(p1, '#ff6b3d', 'rgba(255,107,61,.8)');
+  const drawChip = (pt, text, bgc, fgc, preferAbove) => {
+    ctx.font = cnFont(800, 23);
+    const w = ctx.measureText(text).width + 30, h = 42;
+    let px0 = pt.x - w / 2;
+    let py0 = preferAbove ? pt.y - 34 - h : pt.y + 34;
+    if (preferAbove && py0 < M.y + 10) py0 = pt.y + 34;
+    if (!preferAbove && py0 + h > M.y + M.h - 10) py0 = pt.y - 34 - h;
+    px0 = Math.max(M.x + 10, Math.min(M.x + M.w - w - 10, px0));
+    py0 = Math.max(M.y + 10, Math.min(M.y + M.h - h - 10, py0));
+    rrPath(ctx, px0, py0, w, h, h / 2);
+    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = 12; ctx.shadowOffsetY = 3;
+    ctx.fillStyle = bgc; ctx.fill(); ctx.restore();
+    ctx.fillStyle = fgc; ctx.fillText(text, px0 + 15, py0 + 30);
+  };
+  drawChip(p0, ko ? '출발' : 'Start', '#39d98a', '#04210f', true);
+  drawChip(p1, ko ? '도착' : 'End', '#ff6b3d', '#2a0d02', false);
+  ctx.restore();
+
+  // summary badges
+  const items = [
+    fmtDist(r.totalDistance),
+    r.totalDuration ? fmtDur(r.totalDuration) : '–',
+    mode.emoji + ' ' + mode.lbl,
+    t('cardPoints', { n: (S.stops || []).length }),
+  ];
+  const bx0 = 96, maxW = W - 96 * 2, startBy = 1108;
+  for (let size = 27; size >= 19; size -= 2) {
+    ctx.font = cnFont(700, size);
+    const padX = size >= 25 ? 22 : 18, gap = 14, hh = size >= 25 ? 62 : 54;
+    const widths = items.map((s2) => ctx.measureText(s2).width + padX * 2);
+    const total = widths.reduce((a, b) => a + b, 0) + gap * (items.length - 1);
+    if (total <= maxW || size <= 19) {
+      let x = bx0, y = startBy;
+      for (let i = 0; i < items.length; i++) {
+        if (x + widths[i] > bx0 + maxW && x > bx0) { x = bx0; y += hh + 12; }
+        rrPath(ctx, x, y, widths[i], hh, hh / 2);
+        ctx.fillStyle = 'rgba(255,255,255,.06)'; ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,.14)'; ctx.lineWidth = 2; ctx.stroke();
+        ctx.fillStyle = '#eaf1ff';
+        ctx.fillText(items[i], x + padX, y + hh / 2 + size * 0.36);
+        x += widths[i] + gap;
+      }
+      break;
+    }
+  }
+
+  // footer
+  ctx.font = cnFont(600, 22); ctx.textAlign = 'left'; ctx.fillStyle = 'rgba(255,255,255,.42)';
+  ctx.fillText('길뷰 RoadView · sajangtip.com/roadview', 96, 1288);
+  ctx.textAlign = 'right'; ctx.fillStyle = 'rgba(255,255,255,.30)';
+  const dd = new Date();
+  const p2 = (n) => String(n).padStart(2, '0');
+  ctx.fillText(dd.getFullYear() + '.' + p2(dd.getMonth() + 1) + '.' + p2(dd.getDate()), W - 96, 1288);
+  ctx.textAlign = 'left';
+}
+async function exportRouteCard(base) {
+  if (!routeReady()) return;
+  try {
+    try {
+      if (document.fonts && document.fonts.load) {
+        await Promise.race([
+          document.fonts.load("800 44px 'Pretendard Variable'", '가나다 ABC 123'),
+          new Promise((res) => setTimeout(res, 1800)),
+        ]);
+      }
+    } catch (_) {}
+    const canvas = document.createElement('canvas');
+    canvas.width = CARD_W; canvas.height = CARD_H;
+    const ctx = canvas.getContext('2d');
+    drawRouteCard(ctx);
+    const blob = await new Promise((res) => { try { canvas.toBlob(res, 'image/png'); } catch (_) { res(null); } });
+    if (!blob) throw new Error('toBlob failed');
+    downloadBlob(blob, base + '.png');
+    toast(t('savedCard'));
+  } catch (e) {
+    toast(t('exportFail'));
+  }
+}
+
+/* ============================================================
  * guide modal
  * ============================================================ */
 function statusTag(ok, pendingTxt) {
@@ -1199,6 +1838,10 @@ function guideHtml() {
   <tr><td>도보 · 자전거 · 대중교통 경로 조회</td><td>각 일 1,000회</td></tr>
 </table>
 <div class="g-note ok">Biz Wallet 연결과 유료 API 사용 설정은 켜지 않습니다(무료 쿼터만 사용).</div>
+
+<h3 class="g-h">📥 내보내기 · 클린 재생</h3>
+<p class="g-p">${t('guideExpP')}</p>
+<div class="g-note ok">${t('guideExpNote')}</div>
 `;
   }
   return `
@@ -1238,6 +1881,10 @@ function guideHtml() {
   <tr><td>Walk · bike · transit routes</td><td>1,000 / day each</td></tr>
 </table>
 <div class="g-note ok">Biz Wallet and paid APIs stay off — free quota only.</div>
+
+<h3 class="g-h">📥 Export · Clean View</h3>
+<p class="g-p">${t('guideExpP')}</p>
+<div class="g-note ok">${t('guideExpNote')}</div>
 `;
 }
 
@@ -1339,6 +1986,25 @@ function bindEvents() {
   $('btnNext').addEventListener('click', () => { stopPlayback(); gotoStop(S.cur + 1); });
   $('scrub').addEventListener('input', (e) => { const v = +e.target.value; stopPlayback(); gotoStop(v, true); });
 
+  // export (route coordinates only)
+  $('btnGpx').addEventListener('click', () => exportFile('gpx'));
+  $('btnKml').addEventListener('click', () => exportFile('kml'));
+  $('btnCsv').addEventListener('click', () => exportFile('csv'));
+  $('btnCard').addEventListener('click', () => exportFile('card'));
+
+  // clean fullscreen playback
+  $('btnClean').addEventListener('click', enterClean);
+  $('btnCleanPause').addEventListener('click', () => {
+    if (S.playing) stopPlayback(); else startPlay();
+    updateCleanHud(); wakeCleanHud();
+  });
+  $('btnCleanClose').addEventListener('click', () => exitClean());
+  document.addEventListener('pointermove', () => { if (cleanOn) wakeCleanHud(); }, { passive: true });
+  document.addEventListener('pointerdown', () => { if (cleanOn) wakeCleanHud(); }, { passive: true });
+  document.addEventListener('fullscreenchange', () => {
+    if (cleanOn && cleanFsTried && !document.fullscreenElement) exitClean(true);
+  });
+
   $('viewerMsg').addEventListener('click', (e) => {
     const b = e.target.closest('[data-act]');
     if (!b) return;
@@ -1353,7 +2019,11 @@ function bindEvents() {
   $('btnGuide2').addEventListener('click', openGuide);
   $('btnGuideClose').addEventListener('click', closeGuide);
   $('guideModal').addEventListener('click', (e) => { if (e.target.closest('[data-close]')) closeGuide(); });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('guideModal').hidden) closeGuide(); });
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    if (cleanOn) { e.preventDefault(); exitClean(); return; }
+    if (!$('guideModal').hidden) closeGuide();
+  });
 
   // Google key card
   $('btnSaveKey').addEventListener('click', () => {
