@@ -1,5 +1,5 @@
 /* 길뷰 RoadView — service worker (같은 오리진만, 네트워크 우선 + 오프라인 폴백) */
-const CACHE = 'roadview-v2';
+const CACHE = 'roadview-v3';
 const ASSETS = [
   './', './index.html', './css/style.css', './js/config.js', './js/app.js',
   './manifest.webmanifest', './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png'

@@ -536,7 +536,12 @@ function loadGoogle(key) {
   G.loadedKey = key;
   G.promise = new Promise((resolve, reject) => {
     let settled = false;
-    const done = (ok, code) => { if (settled) return; settled = true; ok ? resolve() : reject(rerr(code)); };
+    const done = (ok, code) => {
+      if (settled) return;
+      settled = true;
+      if (ok) resolve();
+      else { G.promise = null; G.loadedKey = null; reject(rerr(code)); }
+    };
     window.gm_authFailure = () => { G.authFailed = true; toast(t('gAuthFail')); };
     const cb = '__rvGoogleReady_' + Math.random().toString(36).slice(2);
     window[cb] = () => { G.loaded = true; done(true); };
