@@ -1076,7 +1076,8 @@
       if (el.i18n) { const m = Object.assign({}, el.i18n); m[lang] = val; el.i18n = m; }
       else el.text = val;
       if (node) node.textContent = val;
-      clearTimeout(txtTimer); txtTimer = setTimeout(() => commit(true), 500);
+      // 타이핑 중에는 히스토리를 쌓지 않고(중간 상태 보존 방지) 로컬 저장만 한다
+      clearTimeout(txtTimer); txtTimer = setTimeout(() => save(), 500);
     });
 
     // keyboard
