@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0b10">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="description" content="플라이컷(FlyCut) — 실내 사진 위에 손가락으로 비행 동선을 그리면 2.5D 입체감 드론 영상으로 만들어 브라우저에서 저장하는 앱. 서버 없이 100% 기기 안에서 처리합니다.">
+<title>플라이컷 FlyCut — 손가락 동선 드론 영상</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
+<link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="./css/style.css?v=1">
+</head>
+<body>
+
+<header id="topbar">
+  <div class="brand">
+    <svg class="logo" viewBox="0 0 32 32" aria-hidden="true">
+      <defs><linearGradient id="fg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff6b3d"/><stop offset="1" stop-color="#ffb03a"/></linearGradient></defs>
+      <path d="M5 11 11 15M27 11 21 15M5 21 11 17M27 21 21 17" stroke="#fff" stroke-width="1.7" stroke-linecap="round" opacity=".8" fill="none"/>
+      <ellipse cx="5.2" cy="10.6" rx="4" ry="1.8" fill="none" stroke="url(#fg)" stroke-width="1.9"/>
+      <ellipse cx="26.8" cy="10.6" rx="4" ry="1.8" fill="none" stroke="url(#fg)" stroke-width="1.9"/>
+      <ellipse cx="5.2" cy="21.4" rx="4" ry="1.8" fill="none" stroke="url(#fg)" stroke-width="1.9"/>
+      <ellipse cx="26.8" cy="21.4" rx="4" ry="1.8" fill="none" stroke="url(#fg)" stroke-width="1.9"/>
+      <rect x="11.5" y="12.4" width="9" height="7.2" rx="2.6" fill="url(#fg)"/>
+      <circle cx="16" cy="16" r="2.1" fill="#1a0d05"/>
+    </svg>
+    <span class="bname" data-i18n="brand">플라이컷</span>
+    <small class="btag" data-i18n="tagline">손가락 동선 드론 영상</small>
+  </div>
+
+  <div class="seg" id="ratioSeg" role="group" aria-label="ratio">
+    <button type="button" data-ratio="9:16">9:16</button>
+    <button type="button" data-ratio="16:9" class="on">16:9</button>
+    <button type="button" data-ratio="1:1">1:1</button>
+  </div>
+
+  <div class="grow"></div>
+
+  <button type="button" class="ibtn lang" id="btnLang" aria-label="language"><span id="langLbl">EN</span></button>
+  <button type="button" class="ibtn primary" id="btnSaveTop" data-i18n-title="save">
+    <svg viewBox="0 0 24 24"><path d="M12 3v11"/><path d="m7.5 10 4.5 4.5L16.5 10"/><path d="M4 17v2.5A1.5 1.5 0 0 0 5.5 21h13a1.5 1.5 0 0 0 1.5-1.5V17"/></svg>
+    <span class="lbl" data-i18n="save">영상 저장</span>
+  </button>
+  <button type="button" class="ibtn only-mobile" id="btnPanel" data-i18n-title="edit">
+    <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+  </button>
+</header>
+
+<main>
+  <div class="stage-wrap">
+    <div class="stage-area" id="stageArea">
+      <div class="stage-box" id="stageBox">
+        <canvas id="gl"></canvas>
+        <canvas id="overlay"></canvas>
+        <div class="hud">
+          <span class="chip" id="photoBadge">1 / 2</span>
+          <span class="chip depth" id="depthBadge">원근 깊이</span>
+        </div>
+        <div class="draw-hint" id="drawHint" data-i18n="drawHint">사진 위에 손가락(마우스)으로 비행 동선을 그려보세요</div>
+        <div id="dropOverlay" data-i18n="dropHere" hidden>여기에 사진을 놓으세요</div>
+      </div>
+    </div>
+
+    <div class="transport">
+      <button type="button" class="tp play" id="btnPlay" data-i18n-title="play">
+        <svg id="icoPlay" viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z" fill="currentColor" stroke="none"/></svg>
+        <svg id="icoPause" viewBox="0 0 24 24" hidden><rect x="6" y="4.5" width="4.2" height="15" rx="1" fill="currentColor" stroke="none"/><rect x="13.8" y="4.5" width="4.2" height="15" rx="1" fill="currentColor" stroke="none"/></svg>
+      </button>
+      <button type="button" class="tp" id="btnRestart" data-i18n-title="restart">
+        <svg viewBox="0 0 24 24"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"/><path d="M4.5 4.5v4.2h4.2"/></svg>
+      </button>
+      <div class="progress" id="progress"><div class="bar" id="progBar"></div><div class="ticks" id="progTicks"></div></div>
+      <span id="timeLbl">0.0 / 0.0s</span>
+      <button type="button" class="tp editmode" id="btnEditMode" hidden><span data-i18n="backToEdit">편집으로</span></button>
+    </div>
+
+    <div class="toolbar">
+      <button type="button" class="tbtn" id="tbAdd" data-i18n-title="addPhoto">
+        <svg viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="2.5"/><circle cx="8.5" cy="10" r="1.7"/><path d="m4 17 5-4.5 4 3.2 3-2.4 4 3.7"/></svg>
+        <span data-i18n="addPhoto">사진 추가</span>
+      </button>
+      <button type="button" class="tbtn" id="tbClear">
+        <svg viewBox="0 0 24 24"><path d="M4 17c4-9 8-9 12 0"/><path d="m16 4 4 4m0-4-4 4"/></svg>
+        <span data-i18n="clearPath" class="short">동선 지우기</span>
+      </button>
+      <button type="button" class="tbtn on" id="tbPath">
+        <svg viewBox="0 0 24 24"><path d="M5 18c3-8 6-8 9-2s5 5 5 0"/><circle cx="5" cy="18" r="1.6" fill="currentColor"/><circle cx="19" cy="16" r="1.6" fill="currentColor"/></svg>
+        <span data-i18n="showPath">동선 보기</span>
+      </button>
+      <button type="button" class="tbtn" id="tbDepth">
+        <svg viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M8 15.5c1.5-5 6.5-5 8 0" opacity=".9"/><path d="M12 8.5v2"/></svg>
+        <span data-i18n="showDepth">깊이맵 보기</span>
+      </button>
+      <button type="button" class="tbtn acc" id="tbAI">
+        <svg viewBox="0 0 24 24"><path d="M12 3.5 13.8 8l4.7.4-3.6 3 1.1 4.6L12 13.5 8 16l1.1-4.6-3.6-3L10.2 8z"/></svg>
+        <span data-i18n="aiBtn">AI 깊이 분석</span>
+      </button>
+      <button type="button" class="tbtn on" id="tbCine">
+        <svg viewBox="0 0 24 24"><rect x="3.5" y="5.5" width="17" height="13" rx="2.5"/><path d="M8 5.5v13M16 5.5v13"/></svg>
+        <span data-i18n="cinematic" class="short">시네마틱 톤 (비네팅)</span>
+      </button>
+    </div>
+  </div>
+
+  <aside id="panel">
+    <div class="panel-head">
+      <span data-i18n="panelTitle">편집 패널</span>
+      <button type="button" id="panelClose" aria-label="close">✕</button>
+    </div>
+    <div class="panel-body">
+
+      <section class="sec">
+        <h3 data-i18n="secPhotos">사진 (최대 6장)</h3>
+        <div id="photoList" class="plist"></div>
+        <button type="button" class="btn wide" id="btnAdd">+ <span data-i18n="addPhoto">사진 추가</span></button>
+      </section>
+
+      <section class="sec">
+        <h3 data-i18n="secPresets">추천 동선</h3>
+        <div class="preset-grid" id="presetGrid"></div>
+      </section>
+
+      <section class="sec">
+        <h3 data-i18n="secFlight">비행 효과</h3>
+        <label class="row range"><span data-i18n="parallax">입체감 (2.5D)</span><input type="range" id="rParallax" min="0" max="100" step="1" value="60"><b id="vParallax">60%</b></label>
+        <label class="row range"><span data-i18n="zoom">줌 강도</span><input type="range" id="rZoom" min="0" max="100" step="1" value="45"><b id="vZoom">45%</b></label>
+        <label class="row range"><span data-i18n="bank">FPV 기울기 (뱅킹)</span><input type="range" id="rBank" min="0" max="100" step="1" value="50"><b id="vBank">50%</b></label>
+        <label class="row range"><span data-i18n="duration">재생 시간</span><input type="range" id="rDur" min="2" max="8" step="0.5" value="4"><b id="vDur">4.0s</b></label>
+        <label class="switch"><input type="checkbox" id="chkCine" checked><span data-i18n="cinematic">시네마틱 톤 (비네팅)</span></label>
+        <label class="switch"><input type="checkbox" id="chkShowDepth"><span data-i18n="showDepth">깊이맵 보기</span></label>
+        <label class="switch"><input type="checkbox" id="chkShowPath" checked><span data-i18n="showPath">동선 보기</span></label>
+      </section>
+
+      <section class="sec">
+        <h3 data-i18n="secAI">AI 깊이 분석</h3>
+        <button type="button" class="wide ai" id="btnAI">
+          <svg viewBox="0 0 24 24"><path d="M12 3.5 13.8 8l4.7.4-3.6 3 1.1 4.6L12 13.5 8 16l1.1-4.6-3.6-3L10.2 8z"/></svg>
+          <span id="aiBtnLbl">AI 깊이 분석</span>
+        </button>
+        <div class="aiprog"><div class="aibar" id="aiBar"></div></div>
+        <p class="aistat" id="aiStatus"></p>
+        <p class="hint" data-i18n="aiDesc">Depth Anything V2 Small (INT8 · 27MB)을 이 브라우저에서만 실행합니다. 처음 한 번만 내려받고 이후에는 캐시에서 불러옵니다. 현재 선택한 사진에 적용됩니다.</p>
+      </section>
+
+      <section class="sec">
+        <h3 data-i18n="secExport">영상 저장</h3>
+        <div class="row resrow">
+          <span class="lblsm" data-i18n="resLabel">해상도</span>
+          <div class="seg sm" id="resSeg" role="group" aria-label="resolution">
+            <button type="button" data-res="720" class="on">720p</button>
+            <button type="button" data-res="1080">1080p</button>
+          </div>
+        </div>
+        <button type="button" class="wide primary" id="btnSave"><span data-i18n="exportBtn">영상 저장</span></button>
+        <p class="hint" data-i18n="exportHint">누르면 처음부터 끝까지 실시간으로 그려 저장합니다. 브라우저가 MP4 녹화를 지원하면 MP4, 아니면 WebM으로 저장됩니다(확장자는 실제 형식 그대로).</p>
+      </section>
+
+      <p class="privacy"><span data-i18n="privacy">사진과 영상은 이 브라우저 안에서만 처리됩니다. 서버로 전송되지 않습니다.</span><br><span data-i18n="honest">2.5D 원근 합성이라 벽 뒤로 돌아 들어가는 실제 3D 회전은 아닙니다.</span></p>
+    </div>
+  </aside>
+</main>
+
+<div id="dim" class="dim" hidden></div>
+
+<div id="exportModal" class="modal" hidden>
+  <div class="ex-card">
+    <div class="ex-head"><b id="exTitle">영상 저장</b><button type="button" id="exClose" aria-label="close">✕</button></div>
+    <div id="exProgress">
+      <div class="ex-pct" id="exPct">0%</div>
+      <div class="ex-barwrap"><div class="ex-bar" id="exBar"></div></div>
+      <p class="ex-note" id="exNote"></p>
+    </div>
+    <div id="exResult" hidden>
+      <video id="exVideo" controls playsinline loop muted></video>
+      <p class="ex-meta" id="exMeta"></p>
+      <div class="btnrow">
+        <a class="btn primary wide" id="exDownload" download data-i18n="downloadAgain">다시 다운로드</a>
+        <button type="button" class="btn wide" id="exDone" data-i18n="close">닫기</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast" hidden></div>
+<input type="file" id="fileInput" accept="image/*" multiple hidden>
+
+<script src="./vendor/ort.wasm.min.js"></script>
+<script type="module" src="./js/app.js?v=1"></script>
+</body>
+</html>
