@@ -296,7 +296,10 @@
   function fitScale() {
     const sc = $('#stageScroll'), { sw, sh, totalW } = dims();
     const aw = Math.max(120, sc.clientWidth - 48), ah = Math.max(120, sc.clientHeight - 48);
-    return Math.min(aw / totalW, ah / sh, 1);
+    const kAll = Math.min(aw / totalW, ah / sh, 1);
+    if (kAll >= 0.26) return kAll;
+    // 좌으면 한 장을 화면 폭에 맞춰 편집 가능하게
+    return Math.max(kAll, Math.min((aw / sw) * 0.98, ah / sh, 1));
   }
   function getK() { return st.zoom === 'fit' ? fitScale() : st.zoom / 100; }
 

@@ -16,39 +16,42 @@
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
-<link rel="stylesheet" href="./css/style.css?v=3">
+<link rel="stylesheet" href="./css/style.css?v=4">
 </head>
 <body>
 
 <header id="topbar">
-  <div class="brand">
-    <svg class="logo" viewBox="0 0 32 32" aria-hidden="true">
-      <rect x="2.5" y="7" width="16" height="18" rx="3.4" fill="none" stroke="url(#lgA)" stroke-width="2.4"/>
-      <rect x="13.5" y="7" width="16" height="18" rx="3.4" fill="none" stroke="url(#lgA)" stroke-width="2.4" opacity=".55"/>
-      <path d="M16 5v22" stroke="#fff" stroke-width="1.6" stroke-dasharray="2.4 2.6" opacity=".9"/>
-      <defs><linearGradient id="lgA" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0" stop-color="#ff6b3d"/><stop offset="1" stop-color="#ffb03a"/>
-      </linearGradient></defs>
-    </svg>
-    <span class="bname" data-i18n="brand">이음컷</span>
-    <small class="btag" data-i18n="tagline">이음새 없는 캐러셀</small>
-  </div>
+  <div class="hgroup a">
+    <div class="brand">
+      <svg class="logo" viewBox="0 0 32 32" aria-hidden="true">
+        <rect x="2.5" y="7" width="16" height="18" rx="3.4" fill="none" stroke="url(#lgA)" stroke-width="2.4"/>
+        <rect x="13.5" y="7" width="16" height="18" rx="3.4" fill="none" stroke="url(#lgA)" stroke-width="2.4" opacity=".55"/>
+        <path d="M16 5v22" stroke="#fff" stroke-width="1.6" stroke-dasharray="2.4 2.6" opacity=".9"/>
+        <defs><linearGradient id="lgA" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#ff6b3d"/><stop offset="1" stop-color="#ffb03a"/>
+        </linearGradient></defs>
+      </svg>
+      <span class="bname" data-i18n="brand">이음컷</span>
+      <small class="btag" data-i18n="tagline">이음새 없는 캐러셀</small>
+    </div>
 
-  <div class="seg" id="ratioSeg" role="group" aria-label="ratio">
-    <button type="button" data-ratio="4:5" class="on">4:5</button>
-    <button type="button" data-ratio="9:16">9:16</button>
-    <button type="button" data-ratio="1:1">1:1</button>
-  </div>
+    <div class="seg" id="ratioSeg" role="group" aria-label="ratio">
+      <button type="button" data-ratio="4:5" class="on">4:5</button>
+      <button type="button" data-ratio="9:16">9:16</button>
+      <button type="button" data-ratio="1:1">1:1</button>
+    </div>
 
-  <div class="stepper" title="slides">
-    <button type="button" id="slideMinus" aria-label="minus">−</button>
-    <span id="slideCount">3</span>
-    <button type="button" id="slidePlus" aria-label="plus">+</button>
+    <div class="stepper" title="slides">
+      <button type="button" id="slideMinus" aria-label="minus">−</button>
+      <span id="slideCount">3</span>
+      <button type="button" id="slidePlus" aria-label="plus">+</button>
+    </div>
   </div>
 
   <div class="grow"></div>
 
-  <button type="button" class="ibtn" id="btnUndo" data-i18n-title="undo" title="실행 취소" aria-label="undo">
+  <div class="hgroup b">
+    <button type="button" class="ibtn" id="btnUndo" data-i18n-title="undo" title="실행 취소" aria-label="undo">
     <svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h9a6 6 0 0 1 0 12h-3"/></svg>
   </button>
   <button type="button" class="ibtn" id="btnRedo" data-i18n-title="redo" title="다시 실행" aria-label="redo">
@@ -58,15 +61,16 @@
   <button type="button" class="ibtn act" id="btnPreview" data-i18n-title="preview" title="미리보기" aria-label="preview">
     <svg viewBox="0 0 24 24"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="2.6"/></svg>
     <span class="lbl" data-i18n="preview">미리보기</span>
-  </button>
-  <button type="button" class="ibtn primary" id="btnZip" data-i18n-title="saveAll" title="PNG 저장" aria-label="save">
-    <svg viewBox="0 0 24 24"><path d="M12 3v11"/><path d="m7.5 10 4.5 4.5L16.5 10"/><path d="M4 17v2.5A1.5 1.5 0 0 0 5.5 21h13a1.5 1.5 0 0 0 1.5-1.5V17"/></svg>
-    <span class="lbl" data-i18n="saveAll">PNG 저장</span>
-  </button>
-  <button type="button" class="ibtn only-mobile" id="btnPanel" aria-label="panel">
-    <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
-    <span class="lbl" data-i18n="edit">편집</span>
-  </button>
+    </button>
+    <button type="button" class="ibtn primary" id="btnZip" data-i18n-title="saveAll" title="PNG 저장" aria-label="save">
+      <svg viewBox="0 0 24 24"><path d="M12 3v11"/><path d="m7.5 10 4.5 4.5L16.5 10"/><path d="M4 17v2.5A1.5 1.5 0 0 0 5.5 21h13a1.5 1.5 0 0 0 1.5-1.5V17"/></svg>
+      <span class="lbl" data-i18n="saveAll">PNG 저장</span>
+    </button>
+    <button type="button" class="ibtn only-mobile" id="btnPanel" aria-label="panel">
+      <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+      <span class="lbl" data-i18n="edit">편집</span>
+    </button>
+  </div>
 </header>
 
 <main>
@@ -185,7 +189,7 @@
 <div id="toast" class="toast" hidden></div>
 <input type="file" id="fileInput" accept="image/*" multiple hidden>
 
-<script src="./vendor/jszip.min.js?v=3"></script>
-<script src="./js/app.js?v=3"></script>
+<script src="./vendor/jszip.min.js?v=4"></script>
+<script src="./js/app.js?v=4"></script>
 </body>
 </html>
