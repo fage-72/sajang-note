@@ -177,7 +177,7 @@ textarea{width:100%;min-height:64px;resize:vertical;background:#0e0e14;border:1p
   display:flex;flex-direction:column;padding:10px 0 calc(10px + env(safe-area-inset-bottom))}
 .modal-top{display:flex;align-items:center;justify-content:space-between;padding:2px 14px 8px;color:var(--dim);font-weight:800;font-size:13px}
 .modal-top button{color:var(--dim);font-size:18px;padding:6px 10px}
-.pv-stage{flex:1;position:relative;display:flex;align-items:center;justify-content:center;min-height:0;overflow:hidden}
+.pv-stage{flex:1;position:relative;display:flex;align-items:center;justify-content:flex-start;min-height:0;overflow:hidden}
 .pv-track{display:flex;height:100%;align-items:center;gap:0;will-change:transform;touch-action:pan-y;transition:transform .26s cubic-bezier(.3,.8,.3,1)}
 .pv-slide{width:100vw;flex:none;display:flex;align-items:center;justify-content:center;padding:0 6px}
 .pv-track canvas{max-height:calc(100vh - 200px);max-width:92vw;height:auto;width:auto;border-radius:10px;box-shadow:0 10px 50px rgba(0,0,0,.6);flex:none}

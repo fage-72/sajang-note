@@ -964,7 +964,8 @@
     $('#pvCounter').textContent = '…';
     const canvases = await renderSlides(0.7);
     pvCount = canvases.length;
-    track.innerHTML = canvases.map((c) => `<div class="pv-slide">${''}</div>`).join('');
+    const pw = $('#pvStage').clientWidth || window.innerWidth;
+    track.innerHTML = canvases.map(() => `<div class="pv-slide" style="width:${pw}px"></div>`).join('');
     $$('.pv-slide', track).forEach((d, i) => d.appendChild(canvases[i]));
     $('#pvDots').innerHTML = canvases.map((_, i) => `<i data-i="${i}"></i>`).join('');
     pvIdx = 0; setPv(0);
