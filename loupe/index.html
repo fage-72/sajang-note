@@ -1,0 +1,347 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0a0e">
+<meta name="description" content="화면 돋보기 — 다른 앱 화면 위에서도 원하는 곳을 정사각 렌즈로 크게 보는 안드로이드 돋보기 앱. v2.0.1 · 사각 렌즈 · 계정·광고·외부 전송 0건.">
+<title>화면 돋보기 — SajangTip Tools</title>
+<link rel="canonical" href="https://sajangtip.com/loupe/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="SajangTip Tools">
+<meta property="og:title" content="화면 돋보기 — SajangTip Tools">
+<meta property="og:description" content="다른 앱 화면 위에서도 원하는 곳을 사각 렌즈로 크게. v2.0.1 · Android 11 이상 · 무료 다운로드.">
+<meta property="og:url" content="https://sajangtip.com/loupe/">
+<meta property="og:image" content="https://sajangtip.com/loupe/preview.png">
+<meta property="og:locale" content="ko_KR">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="화면 돋보기 — SajangTip Tools">
+<meta name="twitter:description" content="다른 앱 화면 위에서도 원하는 곳을 사각 렌즈로 크게. v2.0.1 · Android 11 이상 · 무료 다운로드.">
+<meta name="twitter:image" content="https://sajangtip.com/loupe/preview.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%94%8D%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+:root{
+  --bg:#0a0a0e; --bg2:#101017; --panel:#14141b; --panel2:#1b1b24; --line:#282833;
+  --txt:#ecebf1; --dim:#a5a3b2; --dim2:#777584;
+  --amber:#ffbe55; --amber2:#ff7a3d;
+  --ok:#5fe3c0;
+  --font:'Pretendard Variable','Pretendard','Noto Sans KR',-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Segoe UI',system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+body{
+  margin:0;color:var(--txt);font-family:var(--font);font-size:16px;line-height:1.6;
+  background:
+    radial-gradient(900px 420px at 50% -140px, rgba(255,138,61,.20), transparent 70%),
+    radial-gradient(700px 380px at 90% 10%, rgba(255,190,85,.07), transparent 70%),
+    var(--bg);
+  -webkit-font-smoothing:antialiased;word-break:keep-all;overflow-wrap:anywhere;
+}
+a{color:inherit}
+img{max-width:100%;height:auto;display:block}
+.wrap{width:100%;max-width:1080px;margin:0 auto;padding:0 20px}
+
+/* ---------- top bar ---------- */
+.top{border-bottom:1px solid var(--line);background:rgba(10,10,14,.72);backdrop-filter:blur(10px);position:sticky;top:0;z-index:20}
+.top .wrap{display:flex;align-items:center;gap:10px;height:56px}
+.brand{display:flex;align-items:center;gap:9px;text-decoration:none;font-weight:800;font-size:15px;letter-spacing:-.2px}
+.brand svg{width:24px;height:24px;flex:none;fill:none;stroke:var(--amber);stroke-width:2;stroke-linecap:round}
+.brand small{font-weight:600;color:var(--dim2);font-size:12px;letter-spacing:0}
+.top .grow{flex:1}
+.top-home{display:inline-flex;align-items:center;gap:5px;text-decoration:none;color:var(--dim);font-size:13px;font-weight:600;padding:7px 11px;border:1px solid var(--line);border-radius:999px;background:var(--panel)}
+.top-home:hover{color:var(--txt);border-color:#3a3a48}
+
+/* ---------- hero ---------- */
+.hero{display:grid;grid-template-columns:1fr;gap:28px;padding:34px 0 10px}
+.pill{display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:700;letter-spacing:.08em;color:var(--amber);background:rgba(255,138,61,.12);border:1px solid rgba(255,138,61,.32);padding:6px 12px;border-radius:999px}
+h1{margin:16px 0 6px;font-size:clamp(40px,11vw,68px);line-height:1.04;font-weight:900;letter-spacing:-.04em}
+h1 .mag{display:inline-block;transform:translateY(-.04em) rotate(-8deg);margin-left:4px;font-size:.86em}
+.ver{margin:0;font-size:15px;font-weight:700;color:var(--amber)}
+.lead{margin:14px 0 0;color:var(--dim);font-size:17px;max-width:34em}
+.lead b{color:var(--txt);font-weight:700}
+
+.cta{display:grid;grid-template-columns:1fr;gap:12px;margin-top:26px;max-width:460px}
+.btn{
+  display:flex;align-items:center;gap:14px;text-decoration:none;border-radius:16px;padding:16px 18px;
+  transition:transform .12s ease, box-shadow .12s ease, border-color .12s ease;
+  border:1px solid transparent;
+}
+.btn:hover{transform:translateY(-1px)}
+.btn:active{transform:translateY(0)}
+.btn .ico{width:40px;height:40px;flex:none;border-radius:12px;display:flex;align-items:center;justify-content:center}
+.btn .ico svg{width:21px;height:21px;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.btn b{display:block;font-size:17px;font-weight:800;letter-spacing:-.01em;line-height:1.3}
+.btn em{display:block;font-style:normal;font-size:12.5px;font-weight:600;margin-top:3px;opacity:.88}
+.btn.primary{background:linear-gradient(135deg,var(--amber),var(--amber2));color:#1c0f04;box-shadow:0 12px 34px rgba(255,122,61,.28)}
+.btn.primary .ico{background:rgba(28,15,4,.14)}
+.btn.primary .ico svg{stroke:#1c0f04}
+.btn.primary:hover{box-shadow:0 16px 40px rgba(255,122,61,.38)}
+.btn.ghost{background:var(--panel);border-color:var(--line);color:var(--txt)}
+.btn.ghost .ico{background:var(--panel2)}
+.btn.ghost .ico svg{stroke:var(--amber)}
+.btn.ghost:hover{border-color:#3f3f4e}
+
+.hints{display:flex;flex-wrap:wrap;gap:6px 16px;margin:16px 0 0;padding:0;list-style:none;color:var(--dim2);font-size:12.5px;font-weight:600}
+.hints li{display:flex;align-items:center;gap:6px}
+.hints li::before{content:"";width:5px;height:5px;border-radius:50%;background:var(--ok);flex:none}
+
+.shot{margin:0;display:flex;justify-content:center}
+.shot img{width:auto;max-width:100%;max-height:640px;border:1px solid #232331;border-radius:20px;box-shadow:0 30px 90px rgba(0,0,0,.55)}
+
+/* ---------- sections ---------- */
+section.block{padding:44px 0 0}
+.sec-title{font-size:13px;font-weight:800;letter-spacing:.1em;color:var(--amber);margin:0 0 6px;text-transform:uppercase}
+.sec-lead{font-size:clamp(22px,4.6vw,30px);font-weight:900;letter-spacing:-.03em;margin:0 0 20px;line-height:1.25}
+
+/* features */
+.fgrid{display:grid;grid-template-columns:1fr;gap:12px}
+.fcard{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:20px 18px 18px}
+.fcard .fi{width:42px;height:42px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,rgba(255,190,85,.18),rgba(255,122,61,.12));border:1px solid rgba(255,138,61,.26);margin-bottom:12px}
+.fcard .fi svg{width:22px;height:22px;fill:none;stroke:var(--amber);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.fcard h3{margin:0 0 5px;font-size:17px;font-weight:800;letter-spacing:-.01em}
+.fcard p{margin:0;color:var(--dim);font-size:14.5px}
+
+/* steps */
+.steps{display:grid;grid-template-columns:1fr;gap:12px;counter-reset:st;padding:0;margin:0;list-style:none}
+.step{position:relative;display:grid;grid-template-columns:44px 1fr;gap:14px;align-items:start;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px 16px}
+.step .num{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:18px;color:#1c0f04;background:linear-gradient(135deg,var(--amber),var(--amber2));flex:none}
+.step h3{margin:6px 0 4px;font-size:16.5px;font-weight:800;letter-spacing:-.01em}
+.step p{margin:0;color:var(--dim);font-size:14.5px}
+.step b{color:var(--txt);font-weight:700}
+.step code{font-family:inherit;background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:1px 6px;font-size:.92em;color:var(--txt);font-weight:700;white-space:nowrap}
+.path{display:block;margin-top:8px;font-size:13.5px;font-weight:700;color:var(--amber);background:rgba(255,138,61,.08);border:1px dashed rgba(255,138,61,.3);border-radius:10px;padding:8px 10px;line-height:1.5}
+.path .ar{color:var(--dim2);font-weight:600;margin:0 4px}
+
+/* info boxes */
+.box{border-radius:18px;padding:20px 18px;margin-top:14px;border:1px solid var(--line);background:var(--panel)}
+.box h3{display:flex;align-items:center;gap:9px;margin:0 0 10px;font-size:16.5px;font-weight:800;letter-spacing:-.01em}
+.box h3 svg{width:20px;height:20px;flex:none;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.box ul{margin:0;padding:0;list-style:none;display:grid;gap:8px}
+.box li{position:relative;padding-left:16px;color:var(--dim);font-size:14.5px}
+.box li::before{content:"";position:absolute;left:0;top:.62em;width:6px;height:6px;border-radius:50%;background:var(--dim2)}
+.box li b{color:var(--txt);font-weight:700}
+.box.note{background:linear-gradient(180deg,rgba(255,190,85,.07),rgba(20,20,27,.6));border-color:rgba(255,138,61,.28)}
+.box.note h3 svg{stroke:var(--amber)}
+.box.note li::before{background:var(--amber)}
+.box.privacy h3 svg{stroke:var(--ok)}
+.box.privacy li::before{background:var(--ok)}
+
+/* file info */
+.fileinfo{margin-top:14px;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:0 18px}
+.fileinfo summary{cursor:pointer;padding:16px 0;font-size:14.5px;font-weight:800;list-style:none;display:flex;align-items:center;gap:8px}
+.fileinfo summary::-webkit-details-marker{display:none}
+.fileinfo summary::after{content:"＋";margin-left:auto;color:var(--amber);font-weight:800}
+.fileinfo[open] summary::after{content:"－"}
+.fileinfo dl{margin:0 0 16px;display:grid;gap:10px}
+.fileinfo dt{font-size:12px;font-weight:800;color:var(--amber);letter-spacing:.03em;margin-bottom:2px}
+.fileinfo dd{margin:0;color:var(--dim);font-size:13px;line-height:1.55}
+.fileinfo dd .hash{display:block;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11.5px;color:var(--txt);word-break:break-all;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:7px 9px;margin-top:5px}
+
+/* footer */
+footer{margin-top:52px;border-top:1px solid var(--line);padding:24px 0 34px;color:var(--dim2);font-size:13px}
+footer .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px}
+footer a.home{display:inline-flex;align-items:center;gap:6px;text-decoration:none;color:var(--txt);font-weight:700;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:8px 14px}
+footer a.home:hover{border-color:#3a3a48}
+footer .copy{margin-left:auto}
+footer .others{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;font-size:12.5px}
+footer .others span{color:var(--dim2);font-weight:700}
+footer .others a{color:var(--dim);text-decoration:none;font-weight:600}
+footer .others a:hover{color:var(--amber)}
+
+@media (min-width:720px){
+  .fgrid{grid-template-columns:1fr 1fr}
+  .steps{grid-template-columns:1fr 1fr}
+}
+@media (min-width:900px){
+  .hero{grid-template-columns:1.08fr .92fr;gap:40px;align-items:center;padding:48px 0 12px}
+  .lead{font-size:18px}
+  .shot img{max-height:600px}
+  .cta{grid-template-columns:1fr}
+}
+@media (max-width:560px){
+  body{font-size:15px}
+  .step{grid-template-columns:40px 1fr;gap:12px;padding:16px 14px}
+  .step .num{width:36px;height:36px;font-size:16px}
+  footer .copy{margin-left:0;width:100%}
+  footer .others{width:100%}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  .btn{transition:none}
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="./">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.6 15.6 4.9 4.9"/></svg>
+      <span>화면 돋보기</span>
+      <small>SajangTip Tools</small>
+    </a>
+    <div class="grow"></div>
+    <a class="top-home" href="https://sajangtip.com/">사장팁 홈 ↗</a>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+
+    <section class="hero" aria-labelledby="title">
+      <div>
+        <span class="pill">SAJANGTIP TOOLS · ANDROID</span>
+        <h1 id="title">화면 돋보기<span class="mag" aria-hidden="true">🔍</span></h1>
+        <p class="ver">v2.0.1 · 사각 렌즈</p>
+        <p class="lead">다른 앱을 보는 중에도 원하는 곳을 <b>사각 렌즈</b>로 크게 볼 수 있는 안드로이드 돋보기 앱입니다. 계정도, 광고도 없이 <b>기기 안에서만</b> 동작합니다.</p>
+
+        <div class="cta">
+          <a class="btn primary" href="./screen-loupe-sajangtip-v2.zip" download>
+            <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 20h16"/></svg></span>
+            <span><b>ZIP으로 받기</b><em>카톡·브라우저 안전 · 약 3.6MB</em></span>
+          </a>
+          <a class="btn ghost" href="./screen-loupe-sajangtip-v2.apk" download>
+            <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M5 20h14"/></svg></span>
+            <span><b>APK 바로 받기</b><em>약 9.5MB</em></span>
+          </a>
+        </div>
+
+        <ul class="hints">
+          <li>Android 11 이상</li>
+          <li>계정 불필요</li>
+          <li>무료</li>
+        </ul>
+      </div>
+
+      <figure class="shot">
+        <img src="./preview.png" width="780" height="1820" alt="화면 돋보기 v2 사각 렌즈 미리보기: 돈 프리미어 메뉴 화면 위에 2.5x 사각 렌즈가 떠 있고, 렌즈 위쪽에 배율 배지, 아래쪽에 손잡이가 있는 모습">
+      </figure>
+    </section>
+
+    <section class="block" aria-labelledby="feat-h">
+      <p class="sec-title">Features</p>
+      <h2 class="sec-lead" id="feat-h">핵심 기능 4가지</h2>
+      <div class="fgrid">
+        <article class="fcard">
+          <div class="fi" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="2"/><rect x="8" y="8" width="8" height="8" rx=".5"/></svg></div>
+          <h3>정사각 렌즈</h3>
+          <p>모서리까지 선명하게! 원이 아닌 사각 렌즈라 네 모서리 픽셀까지 그대로 보여 줍니다.</p>
+        </article>
+        <article class="fcard">
+          <div class="fi" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18"/><path d="m9 6 3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/></svg></div>
+          <h3>드래그 이동 &amp; 2x / 2.5x / 3x / 4x 배율</h3>
+          <p>렌즈를 손가락으로 끌어 원하는 곳에 놓고, 렌즈나 배율 배지를 탭하면 배율이 바뀝니다.</p>
+        </article>
+        <article class="fcard">
+          <div class="fi" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="m9.4 9.4 5.2 5.2M14.6 9.4l-5.2 5.2"/></svg></div>
+          <h3>바깥 터치로 즉시 닫기</h3>
+          <p>돋보기 바깥 아무 곳이나 터치하면 바로 닫히고, 가장자리의 🔍 버튼만 남습니다.</p>
+        </article>
+        <article class="fcard">
+          <div class="fi" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 5 6v6c0 4.2 2.9 7.5 7 9 4.1-1.5 7-4.8 7-9V6l-7-3Z"/><path d="m9 12 2.2 2.2L15 10.2"/></svg></div>
+          <h3>계정·광고·외부 전송 0건</h3>
+          <p>기기 내부에서만 처리합니다. 로그인도, 광고도, 화면을 밖으로 보내는 일도 없습니다.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="block" aria-labelledby="steps-h">
+      <p class="sec-title">Install</p>
+      <h2 class="sec-lead" id="steps-h">처음 한 번만, 4단계 설치</h2>
+      <ol class="steps">
+        <li class="step">
+          <span class="num" aria-hidden="true">1</span>
+          <div>
+            <h3>ZIP 압축 풀고 APK 실행</h3>
+            <p>내려받은 ZIP 파일을 풀고 안에 든 APK를 눌러 설치합니다. 안내가 나오면 <b>출처를 알 수 없는 앱 허용</b>을 켜 주세요.</p>
+          </div>
+        </li>
+        <li class="step">
+          <span class="num" aria-hidden="true">2</span>
+          <div>
+            <h3>Play 프로텍트 경고는 <b>무시하고 설치</b></h3>
+            <p>경고가 뜨면 <b>세부정보 더 보기 → 무시하고 설치</b>를 누르면 됩니다. 무료로 직접 배포하는 앱이라 Play 스토어에 등록되지 않아 나오는 안내입니다.</p>
+          </div>
+        </li>
+        <li class="step">
+          <span class="num" aria-hidden="true">3</span>
+          <div>
+            <h3>Android 13 이상이면 <b>제한된 설정 허용</b></h3>
+            <p>아래 순서대로 우측 상단 <code>⋮</code> 메뉴에서 허용해 주세요.</p>
+            <span class="path">설정 <span class="ar">→</span> 애플리케이션 <span class="ar">→</span> 화면 돋보기 <span class="ar">→</span> 우측 상단 <code>⋮</code> <span class="ar">→</span> 제한된 설정 허용</span>
+          </div>
+        </li>
+        <li class="step">
+          <span class="num" aria-hidden="true">4</span>
+          <div>
+            <h3>접근성에서 <b>화면 돋보기 켜기</b></h3>
+            <p>아래 순서대로 켜면 오른쪽 가장자리에 <code>🔍</code> 버튼이 나타납니다. 이제 탭해서 바로 사용하세요!</p>
+            <span class="path">설정 <span class="ar">→</span> 접근성 <span class="ar">→</span> 설치된 앱 <span class="ar">→</span> 화면 돋보기 켜기 <span class="ar">→</span> 오른쪽 가장자리 <code>🔍</code> 버튼</span>
+          </div>
+        </li>
+      </ol>
+
+      <div class="box note">
+        <h3><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2.5 20h19L12 3Z"/><path d="M12 10v4.5"/><circle cx="12" cy="17.3" r=".6" fill="currentColor"/></svg>꼭 확인해 주세요</h3>
+        <ul>
+          <li><b>Android 11(API 30) 이상</b>에서만 동작합니다. 아이폰(iOS)은 지원하지 않습니다.</li>
+          <li><b>이전 개인 서명 버전을 설치</b>하셨던 분은 새 SajangTip 브랜드 키로 서명이 바뀌어 덮어쓰기가 되지 않습니다. 기존 앱을 <b>삭제한 뒤</b> 새로 설치해 주세요. (접근성 설정과 🔍 버튼 위치는 다시 잡아 주셔야 합니다)</li>
+          <li>설치가 안 되거나 경고가 계속되면 1~4단계를 위에서부터 다시 확인해 주세요.</li>
+        </ul>
+      </div>
+
+      <div class="box privacy">
+        <h3><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 5 6v6c0 4.2 2.9 7.5 7 9 4.1-1.5 7-4.8 7-9V6l-7-3Z"/><path d="m9 12 2.2 2.2L15 10.2"/></svg>개인정보 안내</h3>
+        <ul>
+          <li>접근성 권한은 <b>확대할 순간의 화면 캡처에만</b> 사용합니다.</li>
+          <li>캡처한 화면은 기기 메모리에서만 쓰이며, <b>외부 서버로 전송·저장되지 않습니다</b>.</li>
+          <li>계정 로그인, 광고, 사용 기록 수집이 없습니다.</li>
+        </ul>
+      </div>
+
+      <details class="fileinfo">
+        <summary>파일 정보 · v2.0.1 (versionCode 3)</summary>
+        <dl>
+          <div>
+            <dt>ZIP (권장)</dt>
+            <dd>screen-loupe-sajangtip-v2.zip · 3,743,159바이트 (약 3.6MB)
+              <span class="hash">SHA-256 7c1889d9dd9959e31810a49eecae6079df95b6d20cc53ead8e6723fc62c2e6c0</span>
+            </dd>
+          </div>
+          <div>
+            <dt>APK</dt>
+            <dd>screen-loupe-sajangtip-v2.apk · 9,956,646바이트 (약 9.5MB)
+              <span class="hash">SHA-256 0d4f90c83baf1b60442583c1b4ec4dc264fd7af4a4d963925d358c5ca47c8a8f</span>
+            </dd>
+          </div>
+          <div>
+            <dt>빌드</dt>
+            <dd>Android 11(API 30) 이상 · targetSdk 34 · 서명 SajangTip 브랜드 키 (v1·v2·v3)</dd>
+          </div>
+        </dl>
+      </details>
+    </section>
+
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <a class="home" href="https://sajangtip.com/">사장팁 홈으로 ↗</a>
+    <nav class="others" aria-label="다른 사장팁 도구">
+      <span>다른 도구</span>
+      <a href="/roadview/">길뷰</a>
+      <a href="/carousel/">이음컷</a>
+      <a href="/drone/">플라이컷</a>
+      <a href="/realcheck/">RealCheck</a>
+      <a href="/face/">Face View</a>
+      <a href="/fsd/">FSD</a>
+    </nav>
+    <span class="copy">© 2027 SajangTip · 화면 돋보기 v2.0.1</span>
+  </div>
+</footer>
+
+</body>
+</html>
