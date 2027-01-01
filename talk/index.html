@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>TALK · 6개국어 여행회화 — 한국어로 말하면 6개국어로</title>
+<meta name="description" content="한국어로 말하거나 입력하면 일본어·중국어·영어·프랑스어·이탈리아어·스페인어 여행 회화로 알려 주고, 따라 말하기로 연습까지 도와주는 무료 오프라인 PWA. 내장 상황별 회화 70여 문장 + 한글 발음 + 음성 듣기 + 상대에게 크게 보여 주기.">
+<meta name="theme-color" content="#2563eb">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="TALK 회화">
+<meta name="format-detection" content="telephone=no">
+<link rel="stylesheet" href="./css/style.css">
+</head>
+<body data-tab="talk">
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-ico" aria-hidden="true">🗣️</span>
+    <div class="brand-txt">
+      <h1>TALK</h1>
+      <p>6개국어 여행회화</p>
+    </div>
+  </div>
+  <div class="top-actions">
+    <span id="netDot" class="net-dot" title="연결 상태">●</span>
+    <button id="btnSettings" class="icon-btn" type="button" aria-label="설정 열기">⚙️</button>
+  </div>
+</header>
+
+<!-- 6개국어 컴팩트 전환 바 -->
+<div class="langs-wrap" aria-label="언어 선택">
+  <div id="langBar" class="lang-bar" role="tablist" aria-label="번역할 언어"></div>
+</div>
+
+<main id="main">
+  <!-- ───────────── 탭 1: 통역 (음성 퍼스트) ───────────── -->
+  <section id="viewTalk" class="view" aria-label="통역">
+    <section class="card input-card" aria-label="한국어 입력">
+      <form id="inputForm" class="type-row" autocomplete="off">
+        <input id="inputText" type="text" inputmode="text" enterkeyhint="search" maxlength="120" placeholder="한국어로 직접 입력 (예: 화장실 어디예요?)" aria-label="한국어 문장 입력">
+        <button id="btnGo" type="submit" class="go-btn">찾기</button>
+      </form>
+      <p id="micHint" class="hint" hidden></p>
+      <div id="examples" class="examples" aria-label="예시 문장"></div>
+    </section>
+
+    <section id="resultWrap" class="card result-card" aria-live="polite" hidden></section>
+
+    <section class="card explore-card" aria-label="상황별 회화">
+      <div class="explore-head">
+        <h2>상황별 회화</h2>
+        <span id="dbInfo" class="db-info"></span>
+      </div>
+      <div id="catGrid" class="cat-grid"></div>
+      <div id="catPanel" class="cat-panel" hidden>
+        <div class="cat-panel-head">
+          <button id="catBack" class="link-btn" type="button">← 상황 목록</button>
+          <strong id="catTitle"></strong>
+        </div>
+        <ul id="catItems" class="cat-items"></ul>
+      </div>
+    </section>
+
+    <footer class="foot">
+      <p id="engineInfo" class="engine-info"></p>
+      <p class="foot-note">내장 회화는 인터넷 없이도 동작해요 · 브라우저 메뉴의 <b>홈 화면에 추가</b>로 앱처럼 쓰세요 · <span id="netState"></span></p>
+    </footer>
+  </section>
+
+  <!-- ───────────── 탭 2: 상황 연습 ───────────── -->
+  <section id="viewPractice" class="view" hidden aria-label="상황 연습">
+    <section class="card routine-card" id="routineCard"></section>
+    <section class="card explore-card">
+      <div class="explore-head">
+        <h2>상황 롤플레이</h2>
+        <span class="db-info">상황을 고르면 대화 턴으로 연습해요</span>
+      </div>
+      <div id="rpCats" class="cat-grid"></div>
+      <div id="rpPanel" class="rp-panel" hidden></div>
+    </section>
+  </section>
+
+  <!-- ───────────── 탭 3: 저장 ───────────── -->
+  <section id="viewSaved" class="view" hidden aria-label="저장">
+    <section class="card" id="statsCard"></section>
+    <section class="card">
+      <div class="explore-head"><h2>⭐ 즐겨찾기</h2><span id="favInfo" class="db-info"></span></div>
+      <div id="savedFav"></div>
+    </section>
+    <section class="card">
+      <div class="explore-head"><h2>🕘 최근 기록</h2><span class="db-info">최근 20개</span></div>
+      <div id="savedRecent"></div>
+    </section>
+    <section class="card settings-shortcut">
+      <button id="btnSettings2" type="button" class="btn wide-btn">⚙️ 설정 · Gemini 키 · 데이터 관리</button>
+      <p class="foot-note" style="margin-top:8px">이 앱은 운영자 서버가 없어요. Gemini 키는 이 브라우저에만 저장됩니다.</p>
+    </section>
+  </section>
+</main>
+
+<!-- 큼직한 원형 말하기 버튼 (통역 탭) -->
+<button id="fabMic" class="fab-mic" type="button" aria-label="한국어로 말하기" aria-pressed="false">
+  <span class="fab-ico" id="fabIco" aria-hidden="true">🎙️</span>
+  <span class="fab-label" id="fabLabel">말하기</span>
+</button>
+
+<!-- 하단 탭 내비게이션 -->
+<nav class="tabbar" aria-label="주요 화면">
+  <button type="button" class="tab-btn active" data-tab="talk" aria-current="page"><span class="tb-ico" aria-hidden="true">🎙️</span><span>통역</span></button>
+  <button type="button" class="tab-btn" data-tab="practice"><span class="tb-ico" aria-hidden="true">🎓</span><span>상황 연습</span></button>
+  <button type="button" class="tab-btn" data-tab="saved"><span class="tb-ico" aria-hidden="true">⭐</span><span>저장</span></button>
+</nav>
+
+<!-- 쇼카드(상대에게 크게 보여 주기) -->
+<div id="showcard" class="showcard" hidden role="dialog" aria-modal="true" aria-label="상대에게 크게 보여 주기">
+  <div class="showcard-top">
+    <span id="scLang" class="sc-lang"></span>
+    <button id="scClose" class="sc-close" type="button" aria-label="닫기">✕</button>
+  </div>
+  <div class="showcard-body">
+    <div id="scTextWrap" class="sc-text-wrap"><div id="scText" class="sc-text" lang="ja"></div></div>
+    <div id="scPron" class="sc-pron"></div>
+    <div id="scKo" class="sc-ko"></div>
+  </div>
+  <div class="showcard-bottom">
+    <button id="scSpeak" class="sc-speak" type="button">🔊 다시 듣기</button>
+  </div>
+</div>
+
+<!-- 바텀 시트 (즐겨찾기·최근·설정·따라 말하기) -->
+<div id="sheetBackdrop" class="sheet-backdrop" hidden>
+  <div id="sheet" class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+    <div class="sheet-head">
+      <h2 id="sheetTitle"></h2>
+      <button id="sheetClose" class="sc-close" type="button" aria-label="닫기">✕</button>
+    </div>
+    <div id="sheetBody" class="sheet-body"></div>
+  </div>
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script src="./data/01-basics.js"></script>
+<script src="./data/02-airport.js"></script>
+<script src="./data/03-hotel.js"></script>
+<script src="./data/04-dining.js"></script>
+<script src="./data/05-shopping.js"></script>
+<script src="./data/06-transport.js"></script>
+<script src="./data/07-car.js"></script>
+<script src="./data/08-spa.js"></script>
+<script src="./data/09-medical.js"></script>
+<script src="./data/10-emergency.js"></script>
+<script src="./data/roles.js"></script>
+<script src="./js/app.js"></script>
+</body>
+</html>

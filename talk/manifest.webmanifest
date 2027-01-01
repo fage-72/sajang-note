@@ -1,0 +1,20 @@
+{
+  "name": "TALK · 6개국어 여행회화",
+  "short_name": "TALK 회화",
+  "description": "한국어로 말하면 일본어·중국어·영어·프랑스어·이탈리아어·스페인어 여행 회화로 바꿔 주고 따라 말하기로 연습까지 도와주는 무료 오프라인 회화 앱.",
+  "lang": "ko",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f3f6fb",
+  "theme_color": "#2563eb",
+  "categories": ["travel", "education", "utilities"],
+  "icons": [
+    { "src": "./icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/icon-512-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
