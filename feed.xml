@@ -5,8 +5,16 @@
     <link>https://sajangtip.com/</link>
     <description>사장팁은 소상공인과 자영업자가 실제로 쓰는 정부지원사업·세무·매장 운영 정보를 공고문과 1차 자료로 확인해 정리하는 블로그입니다.</description>
     <language>ko</language>
-    <lastBuildDate>Thu, 31 Dec 2026 00:00:00 +0900</lastBuildDate>
+    <lastBuildDate>Fri, 01 Jan 2027 00:00:00 +0900</lastBuildDate>
     <atom:link href="https://sajangtip.com/feed.xml" rel="self" type="application/rss+xml"/>
+    <item>
+      <title>2027년 프리랜서 원천세 3.3%→2.2%: 인적용역 원천징수 계산·신고</title>
+      <link>https://sajangtip.com/posts/freelancer-withholding-2percent-2027.html</link>
+      <guid isPermaLink="true">https://sajangtip.com/posts/freelancer-withholding-2percent-2027.html</guid>
+      <pubDate>Fri, 01 Jan 2027 00:00:00 +0900</pubDate>
+      <category>세무·절세</category>
+      <description>2027년 1월 1일 지급분부터 인적용역 사업소득 원천징수세율이 3%에서 2%로 낮아져 지방소득세를 포함해 3.3%가 2.2%가 됩니다. 100만·300만원 계산 예시, 3%가 유지되는 업종, 1월 11일 원천세 신고와 간이지급명세서 일정, 기한 후 신고 75% 감면까지 정리했습니다.</description>
+    </item>
     <item>
       <title>2027년 소상공인 고용보험료 지원: 1월 1일 접수·등급별 환급액과 창구</title>
       <link>https://sajangtip.com/posts/smallbiz-employment-insurance-2027.html</link>
@@ -158,14 +166,6 @@
       <pubDate>Sun, 13 Dec 2026 00:00:00 +0900</pubDate>
       <category>마케팅·배달</category>
       <description>릴스 한 편에 드는 시간과 비용을 2026년 최저임금으로 계산하고, 광고비를 회수하는 데 필요한 방문 건수, 4주 주제표, 45분을 줄이는 촬영 순서, 협찬 표기·손님 얼굴·음악 주의까지 정리했습니다.</description>
-    </item>
-    <item>
-      <title>2027년 최저임금 10,700원: 소상공인 알바 인건비와 근로계약서 점검</title>
-      <link>https://sajangtip.com/posts/minimum-wage-2027-guide.html</link>
-      <guid isPermaLink="true">https://sajangtip.com/posts/minimum-wage-2027-guide.html</guid>
-      <pubDate>Sat, 12 Dec 2026 00:00:00 +0900</pubDate>
-      <category>창업·매장운영</category>
-      <description>2027년 최저임금(시급 10,700원, 월 2,236,300원) 기준 인건비 인상분, 주휴수당 포함 실질 시급(12,840원), 4대보험 부담 변화를 계산했습니다. 1월 1일 전 근로계약서와 임금대장 점검 포인트를 정리했습니다.</description>
     </item>
   </channel>
 </rss>
