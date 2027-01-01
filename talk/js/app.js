@@ -42,7 +42,11 @@
     model: 'talk.gemini.model',
     cache: 'talk.freecache.v1',
     routine: 'talk.routine.v1',
-    stats: 'talk.stats.v1'
+    stats: 'talk.stats.v1',
+    ttsEngine: 'talk.tts.engine',
+    ttsVoice: 'talk.tts.voice',
+    ttsModel: 'talk.tts.model',
+    ttsModels: 'talk.tts.models'
   };
 
   var store = {
@@ -90,6 +94,42 @@
 
   var voices = [];
   var SR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+
+  // ── TTS 설정 ──
+  var GEMINI_API = 'https://generativelanguage.googleapis.com/v1beta';
+  // Gemini TTS 모델 우선순위 (앞의 것부터 시도, 실패·할당량 초과 시 다음 모델로 자동 폴백).
+  // GET /v1beta/models 로 실제 지원 모델을 한 번 탐색해 캐시하고, 그 목록과 함께 순서를 만든다.
+  var TTS_MODELS = [
+    'gemini-3.8-flash-lite-tts', 'gemini-3.8-flash-tts',
+    'gemini-3.1-flash-tts-preview', 'gemini-2.5-flash-preview-tts',
+    'gemini-2.5-flash-tts', 'gemini-2.5-pro-preview-tts', 'gemini-2.5-pro-tts'
+  ];
+  var TTS_VOICES = [
+    { id: 'Kore', label: 'Kore · 단단하고 차분 (기본)' },
+    { id: 'Zephyr', label: 'Zephyr · 밝고 생기 있게' },
+    { id: 'Puck', label: 'Puck · 쾌활하게' },
+    { id: 'Charon', label: 'Charon · 차분한 안내 톤' },
+    { id: 'Aoede', label: 'Aoede · 산뜻하게' },
+    { id: 'Fenrir', label: 'Fenrir · 활기차게' },
+    { id: 'Leda', label: 'Leda · 젊고 가볍게' },
+    { id: 'Sulafat', label: 'Sulafat · 따뜻하게' },
+    { id: 'Achird', label: 'Achird · 친근하게' },
+    { id: 'Sadaltager', label: 'Sadaltager · 또박또박' }
+  ];
+  // Gemini speechConfig.languageCode 는 BCP-47 (중국어 만다린은 cmn-CN) 값을 받는다.
+  var TTS_BCP = { ja: 'ja-JP', zh: 'cmn-CN', en: 'en-US', fr: 'fr-FR', it: 'it-IT', es: 'es-ES' };
+  var TTS_EN = { ja: 'Japanese', zh: 'Mandarin Chinese', en: 'English', fr: 'French', it: 'Italian', es: 'Spanish' };
+  // Gemini 3.8 TTS 의 speechMetadata.style (짧은 영어 전달 지시 — 원문은 parts[].text 에 그대로)
+  var TTS_STYLE = 'natural, clear, friendly travel-conversation voice';
+  var TTS_TEST = {
+    ja: 'こんにちは。トイレはどこですか？',
+    zh: '你好。洗手间在哪里？',
+    en: 'Hello. Where is the restroom?',
+    fr: 'Bonjour. Où sont les toilettes ?',
+    it: "Ciao. Dov'è il bagno?",
+    es: 'Hola. ¿Dónde está el baño?'
+  };
+  var MAX_TTS_CACHE = 80;
 
   // ───────────────────────── 내장 DB 매칭 ─────────────────────────
   function norm(s) { return String(s || '').toLowerCase().replace(/[^\p{L}\p{N}]/gu, ''); }
@@ -393,7 +433,30 @@
     if (wrap.hidden) return;
     var rect = wrap.getBoundingClientRect();
     // 결과 카드를 6개국어 바 바로 아래에 오도록 올려 준다 (입력 카드는 위로 지나감)
-    var y = Math.max(0, rect.top + window.pageYOffset - 128);
+    var barH = 128;
+    var topY = Math.max(0, rect.top + window.pageYOffset - barH);
+    var y = topY;
+    try {
+      var vh = window.innerHeight || document.documentElement.clientHeight || 800;
+      var wide = !!(window.matchMedia && window.matchMedia('(min-width: 760px)').matches);
+      var actions = wrap.querySelector('.actions');
+      if (!wide && actions) {
+        // 모바일: 하단 플로팅 마이크 버튼(FAB)이 '즐겨찾기 · 복사' 버튼 줄을 가리지 않도록,
+        // 버튼 줄이 FAB 위로 오게 결과 카드를 조금 더 올려서 보여 준다.
+        // (단, 문장 박스가 상단 바 아래로 숨지 않는 선에서만)
+        var aBottom = actions.getBoundingClientRect().bottom + window.pageYOffset;
+        var fabZone = (topY > 120 ? 132 : 176);      // 스크롤 후 FAB(접힌 54px + 아래 여백 66px + 여유)
+        // 문장 박스(.phrase-box)가 상단 바 아래로 숨지 않는 선에서 최대한 더 올린다.
+        var phraseBox = wrap.querySelector('.phrase-box');
+        var maxY = phraseBox ? (phraseBox.getBoundingClientRect().top + window.pageYOffset - barH - 2) : y;
+        if (maxY < y) maxY = y;
+        var want = aBottom - (vh - fabZone);
+        if (want > 0) {
+          var add = Math.min(want, maxY - y);
+          if (add > 0) y = y + add;
+        }
+      }
+    } catch (e) {}
     if (Math.abs(y - window.pageYOffset) > 12) {
       try { window.scrollTo({ top: y, behavior: 'smooth' }); } catch (e) { window.scrollTo(0, y); }
     }
@@ -596,12 +659,12 @@
       '- alt: 같은 뜻의 더 공손하거나 더 캐주얼한 대체 표현 1개 {style: "더 공손하게" 같은 짧은 설명, text, pron}.'
     ].join('\n');
 
-    var url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent?key=' + encodeURIComponent(key);
+    var url = GEMINI_API + '/models/' + encodeURIComponent(model) + ':generateContent';
     var res;
     try {
       res = await fetch(url, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
         body: JSON.stringify({
           contents: [{ role: 'user', parts: [{ text: prompt }] }],
           generationConfig: { temperature: 0.35, responseMimeType: 'application/json', responseSchema: GEMINI_SCHEMA }
@@ -641,42 +704,528 @@
     return 'Gemini 호출에 실패했어요.';
   }
 
-  // ───────────────────────── TTS ─────────────────────────
+  // ───────────────────────── TTS: Gemini TTS 1순위 · 기기 내장 음성 안전 폴백 ─────────────────────────
+  //  1) 저장된 Gemini 키(BYOK · localStorage)로 Gemini TTS 를 호출해 원어민 발음으로 읽는다.
+  //     - Gemini 3.8 TTS: parts[].text(원문 그대로) + speechMetadata.style + speechConfig.languageCode (v1beta)
+  //     - 2.5 / 3.1 preview 계열: "발음 지시 + 원문" 프롬프트, 응답 raw PCM(audio/L16) → WAV 헤더를 붙여 재생
+  //     - 모델은 GET /v1beta/models 로 한 번 탐색해 캐시 + 우선순위 목록으로 자동 폴백
+  //  2) 키 없음·오프라인·API 오류 시: 해당 언어 음성팩이 "있을 때만" 기기 내장 TTS 로 대신 읽는다.
+  //     (음성팩이 없는데 speak 하면 한국어 보이스가 외국어를 억지로 읽으므로 절대 호출하지 않는다)
+  var ttsCache = new Map();          // key: lang|text|voice → { blob, url, model, mime, kind, bytes, dur }
+  var ttsAudio = null;               // 현재 재생 중인 <audio>
+  var ttsAbort = null;               // 진행 중인 Gemini TTS 요청의 AbortController
+  var ttsReq = 0;                    // 연속 탭 시 이전 요청 무효화용 토큰
+  var ttsLoadingBtn = null;
+  var ttsDiscovery = null;           // 진행 중인 모델 탐색 Promise
+  var ttsModelList = null;           // 탐색된 TTS 모델 목록 (메모리)
+  var ttsTestSeq = 0;
+
+  function ttsCacheKey(lang, text, voice) { return lang + '|' + text + '|' + voice; }
+  function getTtsEngine() { var v = store.get(K.ttsEngine, 'gemini'); return v === 'device' ? 'device' : 'gemini'; }
+  function getTtsVoice() {
+    var v = store.get(K.ttsVoice, 'Kore');
+    for (var i = 0; i < TTS_VOICES.length; i++) if (TTS_VOICES[i].id === v) return v;
+    return 'Kore';
+  }
+  function getLastTtsModel() { var v = store.get(K.ttsModel, ''); return typeof v === 'string' ? v : ''; }
+  function setLastTtsModel(m) { if (m && getLastTtsModel() !== m) store.set(K.ttsModel, m); }
+
+  function ttsErrShort(e) {
+    var t = e && e.type;
+    if (t === 'key') return '키 권한 오류';
+    if (t === 'quota') return '무료 한도 초과';
+    if (t === 'model') return 'TTS 모델 없음';
+    if (t === 'network') return '인터넷 연결 실패';
+    if (t === 'bad') return '음성 응답 오류';
+    if (t === 'badreq') return '요청 거부';
+    if (t === 'server') return 'Gemini 서버 오류';
+    return 'Gemini TTS 실패';
+  }
+  function ttsErrDetail(e) {
+    var t = e && e.type;
+    var base;
+    if (t === 'key') base = 'Gemini 키가 거부됐어요 (키 확인·API 사용 설정)';
+    else if (t === 'quota') base = 'Gemini 무료 한도를 초과했어요 (잠시 후 다시)';
+    else if (t === 'model') base = '쓸 수 있는 TTS 모델을 찾지 못했어요';
+    else if (t === 'network') base = '인터넷 연결을 확인해 주세요';
+    else if (t === 'bad') base = '음성 응답을 읽지 못했어요';
+    else if (t === 'badreq') base = '요청이 거부됐어요 (모델 형식 오류)';
+    else if (t === 'server') base = 'Gemini 서버 오류예요 (잠시 후 다시)';
+    else if (t === 'nokey') base = 'Gemini 키가 저장돼 있지 않아요';
+    else base = 'Gemini TTS 연결에 실패했어요';
+    if (e && e.status) base += ' [' + e.status + ']';
+    return base;
+  }
+
+  // ── 오디오 포맷: base64 → bytes → (raw PCM 이면) 표준 44바이트 RIFF/WAVE 헤더 부착 ──
+  function b64ToBytes(b64) {
+    var bin = atob(String(b64 || '').replace(/\s+/g, ''));
+    var n = bin.length;
+    var out = new Uint8Array(n);
+    for (var i = 0; i < n; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+  function pcmToWav(pcm, sampleRate, channels, bitsPerSample) {
+    var sr = sampleRate || 24000;
+    var ch = channels || 1;
+    var bps = bitsPerSample || 16;
+    var blockAlign = ch * (bps / 8);
+    var byteRate = sr * blockAlign;
+    var dataLen = pcm.length;
+    var buf = new ArrayBuffer(44 + dataLen);
+    var dv = new DataView(buf);
+    var u8 = new Uint8Array(buf);
+    function tag(off, s) { for (var i = 0; i < s.length; i++) u8[off + i] = s.charCodeAt(i); }
+    tag(0, 'RIFF');
+    dv.setUint32(4, 36 + dataLen, true);   // RIFF 청크 크기 = 36 + data
+    tag(8, 'WAVE');
+    tag(12, 'fmt ');
+    dv.setUint32(16, 16, true);            // fmt 청크 크기
+    dv.setUint16(20, 1, true);             // 오디오 포맷 = PCM
+    dv.setUint16(22, ch, true);            // 채널 수
+    dv.setUint32(24, sr, true);            // 샘플레이트
+    dv.setUint32(28, byteRate, true);      // 초당 바이트
+    dv.setUint16(32, blockAlign, true);    // 블록 정렬
+    dv.setUint16(34, bps, true);           // 비트 깊이
+    tag(36, 'data');
+    dv.setUint32(40, dataLen, true);       // 데이터 크기
+    u8.set(pcm, 44);
+    return buf;
+  }
+  function parseAudioMime(mime) {
+    var m = String(mime || '').toLowerCase();
+    var info = { kind: 'other', rate: 24000, channels: 1, bits: 16 };
+    var rm = m.match(/rate=(\d+)/);
+    if (rm) { var r = parseInt(rm[1], 10); if (r >= 8000 && r <= 96000) info.rate = r; }
+    var cm = m.match(/channels=(\d+)/);
+    if (cm) { var c = parseInt(cm[1], 10); if (c >= 1 && c <= 8) info.channels = c; }
+    if (/l16|pcm/.test(m)) info.kind = 'pcm';
+    else if (/wav|wave/.test(m)) info.kind = 'wav';
+    else if (/mpeg|mp3/.test(m)) info.kind = 'mp3';
+    return info;
+  }
+  function sniffAudioKind(bytes) {
+    if (bytes.length >= 12 && bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46) return 'wav'; // RIFF
+    if (bytes.length >= 3 && bytes[0] === 0x49 && bytes[1] === 0x44 && bytes[2] === 0x33) return 'mp3';                   // ID3
+    if (bytes.length >= 2 && bytes[0] === 0xff && (bytes[1] & 0xe0) === 0xe0) return 'mp3';
+    return 'pcm';
+  }
+  function wavDuration(bytes) {
+    try {
+      if (bytes.length < 44) return 0;
+      var dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+      var byteRate = dv.getUint32(28, true);
+      var dataLen = dv.getUint32(40, true);
+      if (!byteRate) return 0;
+      return Math.min(dataLen, bytes.length - 44) / byteRate;
+    } catch (e) { return 0; }
+  }
+  function collectInlineAudio(data) {
+    var cand = data && data.candidates && data.candidates[0];
+    var parts = (cand && cand.content && cand.content.parts) || [];
+    var out = [];
+    for (var i = 0; i < parts.length; i++) {
+      var p = parts[i] || {};
+      var inl = p.inlineData || p.inline_data;
+      if (inl && inl.data) out.push({ mime: String(inl.mimeType || inl.mime_type || ''), data: inl.data });
+    }
+    if (!out.length) {
+      var why = (data && data.promptFeedback && data.promptFeedback.blockReason) || (cand && cand.finishReason) || '';
+      throw { type: 'bad', reason: why };
+    }
+    return out;
+  }
+  function decodeAudioResponse(inlines) {
+    var mime = inlines[0].mime;
+    var info = parseAudioMime(mime);
+    var unknown = (info.kind === 'other' && !mime);
+    if (info.kind === 'pcm' || unknown) {
+      // raw 16-bit signed LE PCM → 이어 붙여서 WAV 헤더 씌우기
+      var chunks = [], total = 0, i;
+      for (i = 0; i < inlines.length; i++) { var b = b64ToBytes(inlines[i].data); chunks.push(b); total += b.length; }
+      var merged = new Uint8Array(total), off = 0;
+      for (i = 0; i < chunks.length; i++) { merged.set(chunks[i], off); off += chunks[i].length; }
+      if (unknown) {
+        var sniff = sniffAudioKind(merged);
+        if (sniff === 'wav') return { blob: new Blob([merged], { type: 'audio/wav' }), mime: 'audio/wav', kind: 'wav', bytes: total, dur: wavDuration(merged) };
+        if (sniff === 'mp3') return { blob: new Blob([merged], { type: 'audio/mpeg' }), mime: 'audio/mpeg', kind: 'mp3', bytes: total, dur: 0 };
+      }
+      var wav = pcmToWav(merged, info.rate, info.channels, info.bits);
+      var dur = total / (info.rate * info.channels * (info.bits / 8));
+      return { blob: new Blob([wav], { type: 'audio/wav' }), mime: mime || 'audio/L16', kind: 'pcm→wav', rate: info.rate, bytes: total, dur: dur };
+    }
+    var bytes = b64ToBytes(inlines[0].data);
+    var outMime = info.kind === 'wav' ? 'audio/wav' : (info.kind === 'mp3' ? 'audio/mpeg' : (mime || 'audio/mpeg'));
+    return { blob: new Blob([bytes], { type: outMime }), mime: mime || outMime, kind: info.kind, bytes: bytes.length, dur: info.kind === 'wav' ? wavDuration(bytes) : 0 };
+  }
+
+  // ── Gemini TTS 모델 탐색 · 요청 ──
+  function isNewTtsSchema(model) {
+    var m = /^gemini-(\d+(?:\.\d+)?)/i.exec(String(model || ''));
+    return m ? parseFloat(m[1]) >= 3.8 : false;
+  }
+  function buildTtsModelOrder(found) {
+    var out = [];
+    var lg = getLastTtsModel();
+    if (lg && (!found || found.indexOf(lg) !== -1)) out.push(lg);
+    TTS_MODELS.forEach(function (m) { if (out.indexOf(m) === -1 && (!found || found.indexOf(m) !== -1)) out.push(m); });
+    if (found) found.forEach(function (m) { if (out.indexOf(m) === -1) out.push(m); });
+    if (!out.length) TTS_MODELS.forEach(function (m) { if (out.indexOf(m) === -1) out.push(m); });
+    return out;
+  }
+  function readStoredTtsModels() {
+    var c = store.get(K.ttsModels, null);
+    if (c && Array.isArray(c.list) && c.list.length && (Date.now() - (c.at || 0)) < 7 * 864e5) return c.list;
+    return null;
+  }
+  function getTtsCandidates() { return buildTtsModelOrder(ttsModelList || readStoredTtsModels()); }
+  function discoverTtsModels(key) {
+    if (!key) return Promise.resolve(null);
+    if (ttsDiscovery) return ttsDiscovery;
+    ttsDiscovery = (async function () {
+      try {
+        var found = [];
+        var token = '';
+        for (var page = 0; page < 4; page++) {
+          var url = GEMINI_API + '/models?pageSize=1000' + (token ? '&pageToken=' + encodeURIComponent(token) : '');
+          var res = await fetch(url, { method: 'GET', headers: { 'x-goog-api-key': key } });
+          if (!res.ok) return null;
+          var data = await res.json();
+          var ms = (data && data.models) || [];
+          for (var i = 0; i < ms.length; i++) {
+            var m = ms[i] || {};
+            var nm = String(m.name || '').replace(/^models\//, '');
+            if (!/^gemini/i.test(nm) || nm.toLowerCase().indexOf('tts') === -1) continue;
+            if (Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.indexOf('generateContent') === -1) continue;
+            if (found.indexOf(nm) === -1) found.push(nm);
+          }
+          token = (data && data.nextPageToken) || '';
+          if (!token) break;
+        }
+        if (found.length) {
+          ttsModelList = found;
+          store.set(K.ttsModels, { at: Date.now(), list: found });
+          return found;
+        }
+        return null;
+      } catch (e) { return null; }
+      finally { ttsDiscovery = null; }
+    })();
+    return ttsDiscovery;
+  }
+  function classifyGeminiError(status, bodyText) {
+    var t = String(bodyText || '');
+    if (/API_KEY_INVALID|API key not valid|API key expired|API_KEY_SERVICE_BLOCKED|API_KEY_HTTP_REFERRER_BLOCKED/i.test(t)) return 'key';
+    if (status === 400) return 'badreq';
+    if (status === 401 || status === 403) return /quota|RESOURCE_EXHAUSTED/i.test(t) ? 'quota' : 'key';
+    if (status === 404) return 'model';
+    if (status === 429) return 'quota';
+    if (status >= 500) return 'server';
+    return 'http';
+  }
+  async function geminiTtsModelRequest(model, key, text, L, voice, signal, minimal) {
+    var newSchema = isNewTtsSchema(model);
+    var bcp = TTS_BCP[L.code] || L.bcp;
+    var part;
+    if (newSchema) {
+      // 3.8+: text 는 원문 그대로(딱 읽을 문장만), 전달 방식·언어는 메타데이터로 분리
+      part = { text: String(text) };
+      if (!minimal) part.speechMetadata = { style: TTS_STYLE };
+    } else {
+      // 2.5 / 3.1 preview: "Say ...: " 형식의 발음 지시 프롬프트 + 원문
+      part = { text: 'Say this sentence aloud in a natural native ' + (TTS_EN[L.code] || L.name) + " speaker's pronunciation, clear and at a natural conversational pace. Say only the sentence: \"" + String(text) + '"' };
+    }
+    var speechCfg = { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice || 'Kore' } } };
+    if (!minimal) speechCfg.languageCode = bcp;
+    var body = {
+      contents: [{ role: 'user', parts: [part] }],
+      generationConfig: { responseModalities: ['AUDIO'], speechConfig: speechCfg }
+    };
+    var url = GEMINI_API + '/models/' + encodeURIComponent(model) + ':generateContent';
+    var res;
+    try {
+      var opts = { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify(body) };
+      if (signal) opts.signal = signal;
+      res = await fetch(url, opts);
+    } catch (e) {
+      if (e && e.name === 'AbortError') throw { type: 'abort', name: 'AbortError' };
+      throw { type: 'network' };
+    }
+    if (!res.ok) {
+      var txt = '';
+      try { txt = await res.text(); } catch (e2) {}
+      var cls = classifyGeminiError(res.status, txt);
+      if (cls === 'badreq' && !minimal) return geminiTtsModelRequest(model, key, text, L, voice, signal, true);
+      throw { type: cls, status: res.status, model: model };
+    }
+    var data;
+    try { data = await res.json(); } catch (e3) { throw { type: 'bad', model: model }; }
+    var decoded;
+    try { decoded = decodeAudioResponse(collectInlineAudio(data)); } catch (e4) { e4.model = model; throw e4; }
+    decoded.model = model;
+    return decoded;
+  }
+  async function geminiTtsSynthesize(text, L, voice, signal) {
+    var key = getGeminiKey();
+    if (!key) throw { type: 'nokey' };
+    var models = getTtsCandidates();
+    var lastErr = null;
+    var tries = 0;
+    for (var i = 0; i < models.length && tries < 5; i++) {
+      tries++;
+      try {
+        var r = await geminiTtsModelRequest(models[i], key, text, L, voice, signal, false);
+        setLastTtsModel(models[i]);
+        return r;
+      } catch (e) {
+        if (e && e.type === 'abort') throw e;
+        lastErr = e || { type: 'http' };
+        if (e && (e.type === 'key' || e.type === 'network' || e.type === 'nokey')) throw e;
+        // model / badreq / server / quota → 다음 모델로 자동 폴백 (할당량·모델 지원은 모델별로 다름)
+      }
+    }
+    throw lastErr || { type: 'model' };
+  }
+
+  // ── 오디오 재생·캐시 ──
+  function setBtnLoading(btn) {
+    if (!btn || btn._ttsLabel != null) return;
+    btn._ttsLabel = btn.textContent;
+    btn.textContent = '🔊 불러오는 중…';
+    btn.classList.add('tts-loading');
+    btn.setAttribute('aria-busy', 'true');
+  }
+  function clearBtnLoading(btn) {
+    if (!btn) return;
+    if (btn._ttsLabel != null) { btn.textContent = btn._ttsLabel; btn._ttsLabel = null; }
+    btn.classList.remove('tts-loading');
+    btn.removeAttribute('aria-busy');
+  }
+  function stopAudio() {
+    if (!ttsAudio) return;
+    var a = ttsAudio;
+    ttsAudio = null;
+    try { a.pause(); } catch (e) {}
+    try { a.currentTime = 0; } catch (e) {}
+  }
+  function stopAllSpeech() {
+    ttsReq++;
+    if (ttsAbort) { try { ttsAbort.abort(); } catch (e) {} ttsAbort = null; }
+    stopAudio();
+    try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch (e) {}
+    if (ttsLoadingBtn) { clearBtnLoading(ttsLoadingBtn); ttsLoadingBtn = null; }
+  }
+  function putTtsCache(key, entry) {
+    if (ttsCache.has(key)) {
+      var old = ttsCache.get(key);
+      ttsCache.delete(key);
+      if (old && old.url && (!entry || old.url !== entry.url) && (!ttsAudio || ttsAudio.src !== old.url)) {
+        try { URL.revokeObjectURL(old.url); } catch (e) {}
+      }
+    }
+    ttsCache.set(key, entry);
+    while (ttsCache.size > MAX_TTS_CACHE) {
+      var firstKey = ttsCache.keys().next().value;
+      var oe = ttsCache.get(firstKey);
+      ttsCache.delete(firstKey);
+      if (oe && oe.url && (!ttsAudio || ttsAudio.src !== oe.url)) { try { URL.revokeObjectURL(oe.url); } catch (e) {} }
+    }
+  }
+  function playEntry(entry, rate) {
+    stopAudio();
+    try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch (e) {}
+    var a;
+    try { a = new Audio(entry.url); } catch (e) { toast('음성을 재생하지 못했어요'); return; }
+    var r = rate || 1;
+    var applyRate = function () {
+      try {
+        a.playbackRate = r;
+        a.preservesPitch = true;
+        if ('webkitPreservesPitch' in a) a.webkitPreservesPitch = true;
+        if ('mozPreservesPitch' in a) a.mozPreservesPitch = true;
+      } catch (e) {}
+    };
+    try { a.preload = 'auto'; } catch (e) {}
+    applyRate();
+    a.addEventListener('loadedmetadata', applyRate);
+    a.addEventListener('canplay', applyRate);
+    a.addEventListener('ended', function () { if (ttsAudio === a) ttsAudio = null; });
+    ttsAudio = a;
+    var p = null;
+    try { p = a.play(); } catch (e) {}
+    if (p && typeof p.catch === 'function') {
+      p.catch(function (err) {
+        if (err && err.name === 'AbortError') return;
+        if (err && err.name === 'NotAllowedError') { toast('소리를 켜려면 듣기 버튼을 한 번 더 눌러 주세요'); return; }
+        toast('음성을 재생하지 못했어요 · 버튼을 한 번 더 눌러 주세요');
+      });
+    }
+  }
+
+  // ── 기기 내장 TTS (speechSynthesis) — 해당 언어 음성팩이 있을 때만 사용 ──
   function loadVoices() {
     try { voices = ('speechSynthesis' in window) ? (window.speechSynthesis.getVoices() || []) : []; } catch (e) { voices = []; }
   }
+  function setupVoices() {
+    if (!('speechSynthesis' in window)) return;
+    loadVoices();
+    try { window.speechSynthesis.addEventListener('voiceschanged', loadVoices); } catch (e) {}
+    try { window.speechSynthesis.onvoiceschanged = loadVoices; } catch (e) {}
+    // 일부 안드로이드 브라우저는 voiceschanged를 늦게(또는 한 번도) 보내지 않아 몇 번 더 확인한다.
+    setTimeout(loadVoices, 300); setTimeout(loadVoices, 1200); setTimeout(loadVoices, 3000);
+  }
+  function voiceScore(v, exact) {
+    var name = String(v.name || '').toLowerCase();
+    var s = exact ? 4 : 0;
+    if (name.indexOf('google') !== -1) s += 6;
+    if (name.indexOf('natural') !== -1) s += 6;
+    if (name.indexOf('neural') !== -1) s += 5;
+    if (name.indexOf('online') !== -1) s += 4;
+    if (name.indexOf('premium') !== -1) s += 3;
+    if (name.indexOf('enhanced') !== -1) s += 3;
+    if (v.localService === false) s += 4;      // 원격(온라인) 음성이 더 자연스러운 경우가 많다
+    if (name.indexOf('espeak') !== -1) s -= 6;
+    if (name.indexOf('compact') !== -1) s -= 2;
+    return s;
+  }
   function pickVoice(L) {
     if (!voices.length) loadVoices();
-    var want = L.bcp.toLowerCase();
-    var i, v;
-    for (i = 0; i < voices.length; i++) {
-      v = voices[i];
-      if (String(v.lang || '').toLowerCase().replace('_', '-') === want) return v;
+    if (!voices.length) return null;
+    var want = String(L.bcp || '').toLowerCase().replace(/_/g, '-');
+    var vp = String(L.vp || '').toLowerCase();
+    var cands = [];
+    for (var i = 0; i < voices.length; i++) {
+      var v = voices[i];
+      var vl = String(v.lang || '').toLowerCase().replace(/_/g, '-');
+      if (!vl) continue;
+      if (vl === 'ko' || vl.indexOf('ko-') === 0) continue;            // 한국어 보이스로 외국어를 읽지 않는다
+      var exact = vl === want;
+      var prefix = (vl === vp || vl.indexOf(vp + '-') === 0);
+      if (!exact && !prefix) continue;
+      cands.push({ v: v, score: voiceScore(v, exact) });
     }
-    for (i = 0; i < voices.length; i++) {
-      v = voices[i];
-      if (String(v.lang || '').toLowerCase().replace('_', '-').indexOf(L.vp) === 0) return v;
-    }
-    return null;
+    if (!cands.length) return null;
+    cands.sort(function (a, b) { return b.score - a.score; });
+    return cands[0].v;
   }
-  function speak(text, langCode, rate) {
-    if (!text) return;
-    if (!('speechSynthesis' in window)) { toast('이 브라우저는 음성 읽기를 지원하지 않아요'); return; }
-    var L = LB[langCode] || LB.ja;
+  function speakDevice(text, L, rate) {
+    if (!('speechSynthesis' in window)) { toast('이 브라우저는 음성 읽기를 지원하지 않아요'); return false; }
+    var v = pickVoice(L);
+    if (!v) {
+      toast('이 기기에 ' + L.name + ' 음성팩이 없어요 · ⚙️ 설정(Gemini TTS 키) 또는 기기 설정 > 일반 > 텍스트 음성 변환');
+      return false;
+    }
     try { window.speechSynthesis.cancel(); } catch (e) {}
     var u;
-    try { u = new SpeechSynthesisUtterance(text); } catch (e) { toast('음성 재생을 시작하지 못했어요'); return; }
+    try { u = new SpeechSynthesisUtterance(text); } catch (e) { toast('음성 재생을 시작하지 못했어요'); return false; }
     u.lang = L.bcp;
     u.rate = rate || 1;
-    var v = pickVoice(L);
-    if (v) u.voice = v;
+    u.voice = v;
     u.onerror = function (e) {
       if (!e || e.error === 'canceled' || e.error === 'interrupted') return;
-      if (!v) toast(L.name + ' 음성팩이 없어요 · 기기 설정 > 텍스트 음성 변환');
-      else toast('음성을 재생하지 못했어요 · 기기 TTS 설정을 확인해 주세요');
+      toast('기기 음성을 재생하지 못했어요 · 기기 TTS 설정을 확인해 주세요');
     };
-    try { window.speechSynthesis.speak(u); } catch (e) { toast('음성 재생에 실패했어요'); }
-    if (!v) toast('이 기기에 ' + L.name + ' 음성팩이 없어요 · 기기 설정 > 텍스트 음성 변환');
+    try { window.speechSynthesis.speak(u); return true; }
+    catch (e) { toast('음성 재생에 실패했어요'); return false; }
+  }
+
+  // ── 듣기 진입점 ──
+  function speak(text, langCode, rate, btn) {
+    if (!text) return;
+    var L = LB[langCode] || LB.ja;
+    rate = rate || 1;
+    stopAllSpeech();
+    var myReq = ttsReq;
+    if (getTtsEngine() === 'gemini' && getGeminiKey() && typeof fetch === 'function') {
+      speakGemini(text, L, rate, btn, myReq);
+    } else {
+      speakDevice(text, L, rate);
+    }
+  }
+  async function speakGemini(text, L, rate, btn, myReq) {
+    var voice = getTtsVoice();
+    var ck = ttsCacheKey(L.code, text, voice);
+    var hit = ttsCache.get(ck);
+    if (hit) { playEntry(hit, rate); return; }          // 캐시된 문장은 API 호출 없이 즉시 재생
+    setBtnLoading(btn);
+    ttsLoadingBtn = btn || null;
+    var ctrl = null;
+    try { ctrl = new AbortController(); } catch (e) {}
+    ttsAbort = ctrl;
+    try {
+      var res = await geminiTtsSynthesize(text, L, voice, ctrl ? ctrl.signal : null);
+      if (myReq !== ttsReq) return;
+      var entry = { blob: res.blob, url: URL.createObjectURL(res.blob), model: res.model, mime: res.mime, kind: res.kind, bytes: res.bytes, dur: res.dur || 0, at: Date.now() };
+      putTtsCache(ck, entry);
+      clearBtnLoading(btn);
+      if (ttsLoadingBtn === btn) ttsLoadingBtn = null;
+      playEntry(entry, rate);
+    } catch (err) {
+      if (myReq !== ttsReq) return;
+      if (err && err.type === 'abort') return;
+      clearBtnLoading(btn);
+      if (ttsLoadingBtn === btn) ttsLoadingBtn = null;
+      var v = pickVoice(L);
+      if (v) {
+        toast('AI 음성 실패(' + ttsErrShort(err) + ') · 기기 음성으로 읽어요');
+        speakDevice(text, L, rate);
+      } else {
+        toast('AI 음성 실패(' + ttsErrShort(err) + ') · 이 기기에 ' + L.name + ' 음성팩도 없어요 · ⚙️ 설정 확인');
+      }
+    } finally {
+      if (ttsAbort === ctrl) ttsAbort = null;
+    }
+  }
+
+  // ── ⚙️ 설정: 음성 엔진·보이스 선택 & 테스트 듣기 ──
+  function updateTtsEngineUI() {
+    var segs = document.querySelectorAll('#sheetBody [data-tts-engine]');
+    for (var i = 0; i < segs.length; i++) {
+      segs[i].setAttribute('aria-pressed', segs[i].getAttribute('data-tts-engine') === getTtsEngine() ? 'true' : 'false');
+    }
+  }
+  function setTtsTestMsg(cls, text) {
+    var el = $('#ttsTestMsg');
+    if (!el) return;
+    el.className = 'tts-test-msg ' + cls;
+    el.textContent = text;
+  }
+  async function runTtsTest() {
+    var btn = $('#setTtsTest');
+    if (!btn) return;
+    var seq = ++ttsTestSeq;
+    var key = getGeminiKey();
+    if (!key) { setTtsTestMsg('warn', '⚠️ 먼저 아래 Gemini API 키를 저장해 주세요'); return; }
+    var L = LB[S.lang] || LB.ja;
+    var text = TTS_TEST[L.code] || TTS_TEST.ja;
+    var voice = getTtsVoice();
+    var oldLabel = btn.textContent;
+    btn.textContent = '⏳ 만드는 중…';
+    btn.disabled = true;
+    setTtsTestMsg('load', '⏳ Gemini TTS로 ' + L.name + ' 음성을 만드는 중…');
+    stopAllSpeech();
+    try {
+      var res = await geminiTtsSynthesize(text, L, voice, null);
+      if (seq !== ttsTestSeq) return;
+      var entry = { blob: res.blob, url: URL.createObjectURL(res.blob), model: res.model, mime: res.mime, kind: res.kind, bytes: res.bytes, dur: res.dur || 0, at: Date.now() };
+      putTtsCache(ttsCacheKey(L.code, text, voice), entry);   // 같은 문장은 이후 듣기에서 재사용
+      playEntry(entry, 1.0);
+      var durTxt = res.dur ? ' · ' + res.dur.toFixed(1) + '초' : '';
+      setTtsTestMsg('ok', '✅ 성공 · 모델 ' + res.model + ' · ' + res.kind + durTxt);
+      refreshTtsTestHint();
+    } catch (e) {
+      if (seq !== ttsTestSeq) return;
+      setTtsTestMsg('err', '❌ 실패 · ' + ttsErrDetail(e));
+    } finally {
+      if (seq === ttsTestSeq) { btn.disabled = false; btn.textContent = oldLabel; }
+    }
+  }
+  function refreshTtsTestHint() {
+    var hint = $('#ttsTestHint');
+    if (!hint) return;
+    var L = LB[S.lang] || LB.ja;
+    var ttsNow = getLastTtsModel();
+    hint.innerHTML = '지금 고른 언어(' + esc(L.name) + ')로 「' + esc(TTS_TEST[L.code] || TTS_TEST.ja) + '」를 실제로 만들어 재생해 봐요.' + (ttsNow ? ' · 최근 성공 모델 <b>' + esc(ttsNow) + '</b>' : '');
   }
 
   // ───────────────────────── 음성 인식: 통역 (한국어) ─────────────────────────
@@ -977,8 +1526,8 @@
     if (a === 'mic') startPracticeRec();
     else if (a === 'done') manualComplete();
     else if (a === 'next') practiceNext();
-    else if (a === 'listen') speak(PR.target.text, PR.target.lang, 1);
-    else if (a === 'slow') speak(PR.target.text, PR.target.lang, 0.7);
+    else if (a === 'listen') speak(PR.target.text, PR.target.lang, 1, b);
+    else if (a === 'slow') speak(PR.target.text, PR.target.lang, 0.7, b);
     else if (a === 'close') closeSheet();
   }
 
@@ -1289,11 +1838,37 @@
   function settingsHTML() {
     var hasKey = !!getGeminiKey();
     var cacheN = Object.keys(freeCache).length;
+    var eng = getTtsEngine();
+    var L = LB[S.lang] || LB.ja;
+    var ttsNow = getLastTtsModel();
     return '' +
+      '<div class="field">' +
+        '<label>🔊 음성 듣기 엔진</label>' +
+        '<div class="seg" role="group" aria-label="음성 엔진 선택">' +
+          '<button type="button" class="seg-btn" data-tts-engine="gemini" aria-pressed="' + (eng === 'gemini' ? 'true' : 'false') + '"><b>✨ 고품질 AI 음성</b><small>Gemini TTS (기본)</small></button>' +
+          '<button type="button" class="seg-btn" data-tts-engine="device" aria-pressed="' + (eng === 'device' ? 'true' : 'false') + '"><b>📱 기기 내장 음성</b><small>브라우저 TTS</small></button>' +
+        '</div>' +
+        '<div class="sub">AI 음성은 아래에 저장한 <b>Gemini 키</b>로 6개 언어 원어민 발음(일본어·중국어·영어·프랑스어·이탈리아어·스페인어)을 만들어요. 키가 없거나 인터넷이 안 되면 <b>이 기기에 해당 언어 음성팩이 있을 때만</b> 기기 음성으로 대신 읽어요.</div>' +
+      '</div>' +
+      '<div class="field">' +
+        '<label for="setTtsVoice">🗣 원어민 음성 고르기 <span class="sub" style="font-weight:600">(Gemini TTS)</span></label>' +
+        '<select id="setTtsVoice">' + TTS_VOICES.map(function (v) {
+          return '<option value="' + v.id + '"' + (v.id === getTtsVoice() ? ' selected' : '') + '>' + esc(v.label) + '</option>';
+        }).join('') + '</select>' +
+        '<div class="sub">Google 공식 프리빌트 보이스 10가지예요 (기본 <b>Kore</b>).</div>' +
+      '</div>' +
+      '<div class="field">' +
+        '<div class="tts-test-row">' +
+          '<button type="button" class="btn primary" id="setTtsTest">🔊 테스트 듣기</button>' +
+          '<span id="ttsTestMsg" class="tts-test-msg" role="status" aria-live="polite"></span>' +
+        '</div>' +
+        '<div class="sub" id="ttsTestHint">지금 고른 언어(' + esc(L.name) + ')로 「' + esc(TTS_TEST[L.code] || TTS_TEST.ja) + '」를 실제로 만들어 재생해 봐요.' + (ttsNow ? ' · 최근 성공 모델 <b>' + esc(ttsNow) + '</b>' : '') + '</div>' +
+      '</div>' +
+      '<div class="sep"></div>' +
       '<div class="field">' +
         '<label for="setKey">✨ Gemini API 키 &nbsp;<span class="state-pill ' + (hasKey ? 'on' : 'off') + '">' + (hasKey ? '등록됨' : '미등록') + '</span></label>' +
         '<input id="setKey" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="' + (hasKey ? '저장됨 · 바꾸려면 새 키를 입력하세요' : 'AIza… (선택 입력 · 비워 두면 사용 안 함)') + '">' +
-        '<div class="sub">Google AI Studio에서 무료로 받은 키를 넣으면 자유 한국어 문장이 <b>자연스러운 현지 회화체 + 한글 발음 + 핵심 단어 + 다른 표현</b>으로 업그레이드돼요. 키는 <b>이 브라우저(localStorage)에만</b> 저장되고 다른 곳으로 보내지 않아요(브라우저에서 Google로만 전송).</div>' +
+        '<div class="sub">Google AI Studio에서 무료로 받은 키는 ① 자유 한국어 문장을 <b>자연스러운 현지 회화체 + 한글 발음 + 핵심 단어 + 다른 표현</b>으로 다듬고, ② <b>원어민 AI 음성(Gemini TTS)</b>을 만드는 데 함께 쓰여요. 키는 <b>이 브라우저(localStorage)에만</b> 저장되고 다른 곳으로 보내지 않아요(브라우저에서 Google로만 전송).</div>' +
         '<div class="row" style="margin-top:8px">' +
           '<button type="button" class="btn primary" id="setSave">저장</button>' +
           '<button type="button" class="btn danger" id="setDel">키 삭제</button>' +
@@ -1301,27 +1876,46 @@
         '</div>' +
       '</div>' +
       '<div class="field">' +
-        '<label for="setModel">Gemini 모델 이름</label>' +
+        '<label for="setModel">Gemini 모델 이름 <span class="sub" style="font-weight:600">(회화 번역용)</span></label>' +
         '<input id="setModel" type="text" autocomplete="off" spellcheck="false" value="' + esc(getGeminiModel()) + '" placeholder="gemini-2.5-flash">' +
-        '<div class="sub">기본값은 <b>gemini-2.5-flash</b>. 다른 무료 모델로 바꾸고 싶을 때만 바꾸세요.</div>' +
+        '<div class="sub">기본값은 <b>gemini-2.5-flash</b>. 다른 무료 모델로 바꾸고 싶을 때만 바꾸세요. (음성은 TTS 모델을 자동으로 골라요)</div>' +
       '</div>' +
       '<div class="sep"></div>' +
       '<div class="kv"><span>내장 회화</span><b>' + CATS.length + '가지 상황 · ' + TOTAL + '문장</b></div>' +
       '<div class="kv"><span>자유 번역 캐시</span><b>' + cacheN + '건</b></div>' +
       '<div class="kv"><span>즐겨찾기</span><b>' + favs.length + '개</b></div>' +
+      '<div class="kv"><span>음성 캐시(메모리)</span><b>' + ttsCache.size + '문장</b></div>' +
       '<div class="row" style="margin-top:10px">' +
         '<button type="button" class="btn" id="setClearCache">번역 캐시 비우기</button>' +
         '<button type="button" class="btn danger" id="setClearAll">즐겨찾기·최근 기록 지우기</button>' +
       '</div>' +
-      '<p class="note" style="margin-top:14px">이 앱은 운영자 서버가 없어요. 내장 회화 ' + TOTAL + '문장은 오프라인에서도 동작하고, 자유 문장은 ① Gemini 키(등록 시) → ② 무료 MyMemory 번역 → ③ 실패 시 내장 유사 문장 안내 순서로 처리해요. 🔊 음성 듣기는 기기 내장 TTS(Web Speech API)를 사용해요.</p>';
+      '<p class="note" style="margin-top:14px">이 앱은 운영자 서버가 없어요. 내장 회화 ' + TOTAL + '문장은 오프라인에서도 동작하고, 자유 문장은 ① Gemini 키(등록 시) → ② 무료 MyMemory 번역 → ③ 실패 시 내장 유사 문장 안내 순서로 처리해요. 🔊 듣기는 ① Gemini TTS(저장한 키 · 원어민 AI 음성) → ② 실패·오프라인 시 해당 언어 음성팩이 있을 때만 기기 내장 TTS 순서예요.</p>';
   }
   function bindSettings() {
     var save = $('#setSave'), del = $('#setDel'), cc = $('#setClearCache'), ca = $('#setClearAll');
+    // 음성 엔진 토글 (고품질 AI 음성 ↔ 기기 내장 음성)
+    var segs = document.querySelectorAll('#sheetBody [data-tts-engine]');
+    for (var si = 0; si < segs.length; si++) {
+      segs[si].addEventListener('click', function () {
+        store.set(K.ttsEngine, this.getAttribute('data-tts-engine') === 'device' ? 'device' : 'gemini');
+        updateTtsEngineUI();
+        updateEngineInfo();
+        toast(getTtsEngine() === 'device' ? '기기 내장 음성으로 설정했어요' : '고품질 AI 음성(Gemini TTS)으로 설정했어요');
+      });
+    }
+    var tv = $('#setTtsVoice');
+    if (tv) tv.addEventListener('change', function () { store.set(K.ttsVoice, this.value); });
+    var tt = $('#setTtsTest');
+    if (tt) tt.addEventListener('click', runTtsTest);
     if (save) save.addEventListener('click', function () {
       var k = ($('#setKey').value || '').trim();
       var m = ($('#setModel').value || '').trim();
       if (m) store.set(K.model, m);
-      if (k) { store.set(K.key, k); toast('Gemini 키를 이 브라우저에 저장했어요'); }
+      if (k) {
+        store.set(K.key, k);
+        toast('Gemini 키를 이 브라우저에 저장했어요');
+        if (!readStoredTtsModels()) { try { discoverTtsModels(k); } catch (e) {} }
+      }
       else if (!getGeminiKey()) toast('키를 입력해 주세요');
       else toast('모델 설정을 저장했어요');
       updateEngineInfo();
@@ -1467,9 +2061,14 @@
   function updateEngineInfo() {
     var el = $('#engineInfo');
     if (!el) return;
-    el.textContent = getGeminiKey()
+    var tr = getGeminiKey()
       ? '자유 문장: ✨ Gemini AI 맞춤 회화 (내 키 사용 중)'
       : '자유 문장: 무료 번역(MyMemory) · ⚙️ 설정에서 Gemini 키를 넣으면 AI 맞춤 회화';
+    var tts;
+    if (getTtsEngine() === 'device') tts = '🔊 기기 내장 음성';
+    else if (getGeminiKey()) tts = '🔊 원어민 AI 음성(Gemini TTS)';
+    else tts = '🔊 기기 음성 · Gemini 키를 넣으면 원어민 AI 음성';
+    el.textContent = tr + ' · ' + tts;
   }
   function updateNetState() {
     var el = $('#netState'); if (!el) return;
@@ -1520,8 +2119,8 @@
       var btn = ev.target.closest('[data-act]'); if (!btn) return;
       var act = btn.getAttribute('data-act');
       var r = S.result;
-      if (act === 'speak' && r) speak(r.text, r.lang, 1.0);
-      else if (act === 'slow' && r) speak(r.text, r.lang, 0.7);
+      if (act === 'speak' && r) speak(r.text, r.lang, 1.0, btn);
+      else if (act === 'slow' && r) speak(r.text, r.lang, 0.7, btn);
       else if (act === 'show') showCard(r);
       else if (act === 'practice') practiceFromResult();
       else if (act === 'fav') toggleFav();
@@ -1561,12 +2160,13 @@
         renderRp(); return;
       }
       if (ev.target.closest('[data-rpsay]')) {
-        var which = ev.target.closest('[data-rpsay]').getAttribute('data-rpsay');
-        if (which === 'other') { var op = role[S.lang]; speak(op[0], S.lang, 1.0); }
-        else { var tr = it.tr[S.lang]; speak(tr[0], S.lang, 1.0); }
+        var sayEl = ev.target.closest('[data-rpsay]');
+        var which = sayEl.getAttribute('data-rpsay');
+        if (which === 'other') { var op = role[S.lang]; speak(op[0], S.lang, 1.0, sayEl); }
+        else { var tr = it.tr[S.lang]; speak(tr[0], S.lang, 1.0, sayEl); }
         return;
       }
-      if (ev.target.closest('[data-rpslow]')) { var tr2 = it.tr[S.lang]; speak(tr2[0], S.lang, 0.7); return; }
+      if (ev.target.closest('[data-rpslow]')) { var tr2 = it.tr[S.lang]; speak(tr2[0], S.lang, 0.7, ev.target.closest('[data-rpslow]')); return; }
       if (ev.target.closest('[data-rpshow]')) { var tr3 = it.tr[S.lang]; showCard({ text: tr3[0], pron: tr3[1], ko: it.ko, lang: S.lang }); return; }
       if (ev.target.closest('[data-rpprac]')) { openPractice(roleTarget(it, S.lang), 'role'); return; }
     });
@@ -1578,8 +2178,8 @@
 
     // 쇼카드
     $('#scClose').addEventListener('click', closeShowcard);
-    $('#scSpeak').addEventListener('click', function () { if (S.card) speak(S.card.text, S.card.lang, 1.0); });
-    $('#scTextWrap').addEventListener('click', function () { if (S.card) speak(S.card.text, S.card.lang, 1.0); });
+    $('#scSpeak').addEventListener('click', function () { if (S.card) speak(S.card.text, S.card.lang, 1.0, this); });
+    $('#scTextWrap').addEventListener('click', function () { if (S.card) speak(S.card.text, S.card.lang, 1.0, $('#scSpeak')); });
     window.addEventListener('resize', function () { if (!$('#showcard').hidden) fitShowcardText(); });
 
     // 시트
@@ -1610,14 +2210,15 @@
     window.addEventListener('scroll', function () {
       document.body.classList.toggle('scrolled', (window.pageYOffset || 0) > 120);
     }, { passive: true });
-    if ('speechSynthesis' in window) {
-      try { window.speechSynthesis.addEventListener('voiceschanged', loadVoices); } catch (e) {}
-    }
   }
 
   // ───────────────────────── 시작 ─────────────────────────
   function init() {
-    loadVoices();
+    setupVoices();
+    // Gemini 키가 있고 TTS 모델 목록 캐시가 없으면 백그라운드로 한 번 탐색해 둔다 (실패해도 우선순위 목록으로 동작)
+    if (getGeminiKey() && !readStoredTtsModels()) {
+      try { discoverTtsModels(getGeminiKey()); } catch (e) {}
+    }
     renderLangBar();
     renderExamples();
     renderCatGrid();
