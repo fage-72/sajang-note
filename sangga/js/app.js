@@ -49,6 +49,45 @@
     return Math.floor(b64.length * 3 / 4) - pad;
   }
 
+  /* ===================== 전국 위치 검색 (roadview-proxy Worker · 0원 프록시) =====================
+   * 카카오 REST 키는 Worker(roadview-proxy.shootjh.workers.dev) 비밀값에만 있고,
+   * 브라우저는 키 없이 /geocode?q= 로 주소·역·장소를 조회한다. (실패·한도 초과 시 빈 배열로 조용히 폴백) */
+  var GEO_BASE = 'https://roadview-proxy.shootjh.workers.dev/geocode?q=';
+  var ROADVIEW_BASE = 'https://sajangtip.com/roadview/';
+  var geoCache = {};
+  function geoLookup(q) {
+    q = String(q == null ? '' : q).trim().replace(/\s+/g, ' ');
+    if (q.length < 2) return Promise.resolve([]);
+    if (geoCache[q]) return geoCache[q];
+    var p = fetch(GEO_BASE + encodeURIComponent(q), { headers: { 'Accept': 'application/json' }, mode: 'cors' })
+      .then(function (r) { if (!r.ok) throw new Error('http_' + r.status); return r.json(); })
+      .then(function (d) {
+        var out = [];
+        ((d && d.results) || []).forEach(function (r) {
+          var lat = parseFloat(r.lat), lng = parseFloat(r.lng);
+          if (!isFinite(lat) || !isFinite(lng)) return;
+          out.push({
+            name: String(r.name || r.address || '').trim(),
+            address: String(r.address || r.roadAddress || '').trim(),
+            roadAddress: String(r.roadAddress || '').trim(),
+            lat: lat, lng: lng,
+            kind: r.kind === 'address' ? 'address' : 'place'
+          });
+        });
+        return out;
+      })
+      .catch(function () { geoCache[q] = null; return []; });
+    geoCache[q] = p;
+    return p;
+  }
+  function haversineM(a, b) {
+    var R = 6371000, rad = Math.PI / 180;
+    var dLat = (b.lat - a.lat) * rad, dLng = (b.lng - a.lng) * rad;
+    var la1 = a.lat * rad, la2 = b.lat * rad;
+    var h = Math.sin(dLat / 2) * Math.sin(dLat / 2) + Math.cos(la1) * Math.cos(la2) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
+    return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)));
+  }
+
   /* ===================== listing field helpers ===================== */
   function pyeongOf(areaM2) { return Math.round((num(areaM2) / PYEONG) * 10) / 10; }
   function areaText(l, unit) {
@@ -157,21 +196,28 @@
 
   /* ===================== remote listing normalization ===================== */
   function detectDong(address) {
+    address = String(address || '');
     for (var i = 0; i < D.DISTRICTS.length; i++) {
-      if (String(address || '').indexOf(D.DISTRICTS[i].name) >= 0) return D.DISTRICTS[i].name;
+      if (D.DISTRICTS[i].dong && address.indexOf(D.DISTRICTS[i].dong) >= 0) return D.DISTRICTS[i].dong;
     }
-    var m = String(address || '').match(/([가-힣]{1,4}동)/);
-    return m ? m[1] : '기타';
+    var m = address.match(/([가-힣0-9]{1,5}(?:동|가))(?:\s|$|[,\d])/) || address.match(/([가-힣]{1,4}동)/);
+    if (m) return m[1];
+    var g = address.match(/([가-힣]+구)/);
+    return g ? g[1] : '기타';
   }
   function detectRegion(address) {
     address = String(address || '');
-    for (var i = 0; i < D.DISTRICTS.length; i++) {
-      if (address.indexOf(D.DISTRICTS[i].name) >= 0) return D.DISTRICTS[i].gu + ' ' + D.DISTRICTS[i].name;
-    }
-    var m = address.match(/([가-힣]+구)\s*([가-힣]+동)/);
-    if (m) return m[1] + ' ' + m[2];
+    var g = address.match(/([가-힣]+구)/);
     var d = detectDong(address);
+    if (g && d && d !== '기타' && d !== g[1]) return g[1] + ' ' + d;
+    if (g) return g[1];
     return (d && d !== '기타') ? d : '';
+  }
+  function guOf(l) {
+    if (!l) return '';
+    var s = String(l.region || '') + ' ' + String(l.address || '');
+    var m = s.match(/([가-힣]+구)/);
+    return m ? m[1] : '';
   }
   function normalizeRemote(raw) {
     var l = {};
@@ -235,6 +281,10 @@
     unit: readJSON(K.unit, '평') === '㎡' ? '㎡' : '평',
     sort: 'latest',
     boundsOnly: false,
+    zone: 'all',
+    place: null,          // 위치 검색으로 고른 장소 { name, address, lat, lng, kind }
+    placeAutoBounds: false,
+    boundsBeforePlace: false,
     favs: readJSON(K.favs, []),
     filtered: [],
     selectedId: null,
@@ -331,6 +381,7 @@
   var markerRefs = {};
   var pickMap = null, pickMarker = null;
   var locateLayer = null;
+  var searchPinLayer = null, searchMarker = null;
 
   /* ===================== toast ===================== */
   var toastTimer = null;
@@ -384,6 +435,25 @@
   function optVal(o) { return typeof o === 'object' ? String(o.v) : o; }
   function optLabel(o) { return typeof o === 'object' ? o.l : o; }
 
+  /* ----- 지역(권역) 셀렉터 ----- */
+  function zoneById(id) {
+    var zs = D.ZONES || [];
+    for (var i = 0; i < zs.length; i++) if (zs[i].id === id) return zs[i];
+    return null;
+  }
+  function buildZoneSelect() {
+    var el = $('#zoneSelect');
+    if (!el) return;
+    var zs = D.ZONES || [];
+    el.innerHTML = zs.map(function (z) { return '<option value="' + esc(z.id) + '">' + esc(z.label) + '</option>'; }).join('');
+    el.value = state.zone || 'all';
+    updateZoneUI();
+  }
+  function updateZoneUI() {
+    var el = $('#zoneSelect');
+    if (el) el.classList.toggle('is-filtered', !!(state.zone && state.zone !== 'all'));
+  }
+
   function buildFilterBar() {
     var html = '';
     FILTER_GROUPS.forEach(function (g, gi) {
@@ -409,21 +479,31 @@
     state.q = '';
     state.deal = '전체'; state.industry = '전체'; state.premium = '전체'; state.floor = '전체';
     state.depositMax = 0; state.monthlyMax = 0; state.boundsOnly = false;
+    state.zone = 'all';
+    clearSearchPlace(true);
     var si = $('#searchInput'); if (si) si.value = '';
+    var zs = $('#zoneSelect'); if (zs) zs.value = 'all';
     var bb = $('#btnBounds'); if (bb) bb.setAttribute('aria-pressed', 'false');
+    updateZoneUI();
     updateFilterBarUI();
   }
 
   /* ===================== filtering ===================== */
   function stationTextFor(l) {
+    if (!l) return '';
+    if (l.dong && D.STATION_BY_DONG && D.STATION_BY_DONG[l.dong]) return D.STATION_BY_DONG[l.dong];
     for (var i = 0; i < D.DISTRICTS.length; i++) {
-      if (D.DISTRICTS[i].name === l.dong) return D.DISTRICTS[i].station || '';
+      if (D.DISTRICTS[i].dong === l.dong) return D.DISTRICTS[i].station || '';
     }
     return '';
   }
-  function computeFiltered() {
+  function computeFiltered(ignoreBounds) {
     var tokens = state.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
     var list = allListings().filter(function (l) {
+      if (state.zone && state.zone !== 'all') {
+        var z = zoneById(state.zone);
+        if (z && z.gus && z.gus.indexOf(guOf(l)) < 0) return false;
+      }
       if (state.deal !== '전체' && dealBucket(l) !== state.deal) return false;
       if (state.industry !== '전체' && l.industry !== state.industry) return false;
       var p = num(l.premium);
@@ -447,7 +527,7 @@
       }
       return true;
     });
-    if (state.boundsOnly && map && mapReady) {
+    if (!ignoreBounds && state.boundsOnly && map && mapReady) {
       var b = map.getBounds();
       list = list.filter(function (l) { return b.contains([l.lat, l.lng]); });
     }
@@ -563,7 +643,9 @@
       attribution: '&copy; OpenStreetMap contributors'
     }).addTo(map);
     pinLayer = L.layerGroup().addTo(map);
-    map.setView([37.497, 127.065], 13);
+    searchPinLayer = L.layerGroup().addTo(map);
+    // 초기 화면: 서울 전역이 한눈에 들어오도록 (데스크톱 ~줌11 · 모바일 ~줌10)
+    map.setView([37.545, 126.985], isMobile() ? 10 : 11);
     mapReady = true;
 
     map.on('zoomend', function () {
@@ -593,13 +675,16 @@
 
   function addPin(l) {
     var label = pinLabel(l);
-    var classes = ['pin'];
-    if (isSale(l)) classes.push('sale');
-    else if (num(l.premium) === 0) classes.push('nopremium');
-    if (l.isFeatured) classes.push('featured');
-    if (l.status === 'done') classes.push('done');
-    if (state.selectedId === l.id) classes.push('selected');
-    var html = '<div class="' + classes.join(' ') + '" role="button" tabindex="0" aria-label="' + esc(l.title + ' ' + label) + '">' + esc(label) + '</div>';
+    var cls = ['pin'];
+    if (isSale(l)) cls.push('sale');
+    else if (num(l.premium) === 0) cls.push('nopremium');
+    if (l.isFeatured) cls.push('featured');
+    if (l.status === 'done') cls.push('done');
+    if (state.selectedId === l.id) cls.push('selected');
+    // 서울 전역처럼 넓게 볼 때(줌 11 이하)는 일반 매물을 작은 점으로 — 대표 실매물·모음 핀만 라벨 표시
+    var far = !!(map && map.getZoom() <= 11);
+    if (far && !l.isFeatured) cls.push('dot');
+    var html = '<div class="' + cls.join(' ') + '" role="button" tabindex="0" aria-label="' + esc(l.title + ' ' + label) + '">' + (far && !l.isFeatured ? '' : esc(label)) + '</div>';
     var icon = L.divIcon({ className: 'pin-wrap', html: html, iconSize: [0, 0], iconAnchor: [0, 0] });
     var baseZ = l.isFeatured ? 500 : 0;
     var m = L.marker([l.lat, l.lng], { icon: icon, keyboard: false, riseOnHover: true, zIndexOffset: baseZ });
@@ -625,7 +710,8 @@
     group.forEach(function (g) { lat += g.l.lat; lng += g.l.lng; ids.push(g.l.id); });
     lat /= group.length; lng /= group.length;
     var selectedInside = ids.indexOf(state.selectedId) >= 0;
-    var html = '<div class="pin cluster' + (selectedInside ? ' selected' : '') + '" role="button" tabindex="0" aria-label="매물 ' + group.length + '개 모음">' + group.length + '개</div>';
+    var farC = !!(map && map.getZoom() <= 11);
+    var html = '<div class="pin cluster' + (farC ? ' far' : '') + (selectedInside ? ' selected' : '') + '" role="button" tabindex="0" aria-label="매물 ' + group.length + '개 모음">' + group.length + '개</div>';
     var icon = L.divIcon({ className: 'pin-wrap', html: html, iconSize: [0, 0], iconAnchor: [0, 0] });
     var m = L.marker([lat, lng], { icon: icon, keyboard: false, riseOnHover: true });
     function zoomInto() {
@@ -688,6 +774,228 @@
     map.fitBounds(b, { padding: isMobile() ? [30, 30] : [56, 56], maxZoom: 15, animate: false });
   }
 
+  /* 서울 전역 기본 보기 · 권역(zone)으로 이동 */
+  function fitSeoul(animate) {
+    if (!map || !window.L) return;
+    var b = L.latLngBounds(D.SEOUL_BOUNDS[0], D.SEOUL_BOUNDS[1]);
+    var pad = isMobile() ? [6, 10] : [16, 16];
+    if (animate && map.flyToBounds) map.flyToBounds(b, { padding: pad, duration: 0.6 });
+    else map.fitBounds(b, { padding: pad, animate: false });
+  }
+  function flyToZone(zoneId, animate) {
+    var z = zoneById(zoneId);
+    if (!map || !window.L || !z || !z.bounds) return;
+    var b = L.latLngBounds(z.bounds[0], z.bounds[1]);
+    var pad = isMobile() ? [10, 14] : [26, 26];
+    if (animate && map.flyToBounds) map.flyToBounds(b, { padding: pad, duration: 0.7 });
+    else map.fitBounds(b, { padding: pad, animate: false });
+  }
+
+  /* 임시 '검색 위치' 마커 (지우기 가능) */
+  function setSearchPlaceMarker(place) {
+    if (!map || !window.L) return;
+    if (searchPinLayer) searchPinLayer.clearLayers();
+    searchMarker = null;
+    if (!place) return;
+    var html = '<div class="search-pin"><span class="sp-ic" aria-hidden="true">📍</span><span class="sp-txt">검색 위치: ' + esc(place.name) + '</span>' +
+      '<button type="button" class="sp-x" aria-label="검색 위치 지우기">✕</button></div>';
+    var icon = L.divIcon({ className: 'search-pin-wrap', html: html, iconSize: [0, 0], iconAnchor: [0, 0] });
+    searchMarker = L.marker([place.lat, place.lng], { icon: icon, keyboard: false, zIndexOffset: 1600 });
+    searchMarker.addTo(searchPinLayer || map);
+    var el = searchMarker.getElement();
+    var btn = el ? el.querySelector('.sp-x') : null;
+    if (btn) btn.addEventListener('click', function (ev) {
+      L.DomEvent.stopPropagation(ev);
+      clearSearchPlace(false);
+      applyFilters();
+    });
+  }
+  function clearSearchPlace(keepInput) {
+    if (!state.place && !searchMarker) {
+      if (!keepInput) { var i0 = $('#searchInput'); if (i0) i0.value = ''; }
+      return;
+    }
+    state.place = null;
+    if (searchPinLayer) searchPinLayer.clearLayers();
+    searchMarker = null;
+    if (state.placeAutoBounds) {
+      state.boundsOnly = state.boundsBeforePlace;
+      state.placeAutoBounds = false;
+      var bb = $('#btnBounds'); if (bb) bb.setAttribute('aria-pressed', String(state.boundsOnly));
+    }
+    if (!keepInput) {
+      var inp = $('#searchInput'); if (inp) inp.value = '';
+      state.q = '';
+    }
+  }
+  function selectSearchPlace(place) {
+    if (!place || !map) return;
+    closeSearchSuggest();
+    var inp = $('#searchInput');
+    if (inp) inp.value = place.name;
+    // 장소 선택은 키워드 필터 대신 '지도 이동 + 주변 매물 보기'로 처리
+    state.q = '';
+    state.place = place;
+    setSearchPlaceMarker(place);
+    var zoom = place.kind === 'address' ? 16 : 15;
+    var fired = false;
+    function afterMove() {
+      if (fired) return;
+      fired = true;
+      var base = computeFiltered(true);
+      var b = map.getBounds();
+      var n = base.filter(function (l) { return b.contains([l.lat, l.lng]); }).length;
+      var bb = $('#btnBounds');
+      if (n > 0) {
+        if (!state.placeAutoBounds) { state.boundsBeforePlace = state.boundsOnly; state.placeAutoBounds = true; }
+        state.boundsOnly = true;
+        if (bb) bb.setAttribute('aria-pressed', 'true');
+        applyFilters();
+        toast('주변 매물 ' + n + '건을 표시합니다');
+      } else {
+        if (state.placeAutoBounds) { state.boundsOnly = state.boundsBeforePlace; state.placeAutoBounds = false; }
+        if (bb) bb.setAttribute('aria-pressed', String(state.boundsOnly));
+        applyFilters();
+        toast('주변 매물 0건 · 전체 ' + base.length + '건 보기 가능');
+      }
+    }
+    map.once('moveend', afterMove);
+    setTimeout(afterMove, 1100);
+    if (map.flyTo) map.flyTo([place.lat, place.lng], zoom, { duration: 0.65 });
+    else map.setView([place.lat, place.lng], zoom);
+  }
+
+  /* ===================== 메인 검색바 · 전국 주소·역명 자동완성 ===================== */
+  var suggest = { q: '', items: [], active: -1, loading: false, shown: false, token: 0, timer: null };
+  var searchKeyTimer = null;
+
+  function closeSearchSuggest() {
+    suggest.shown = false;
+    suggest.active = -1;
+    var el = $('#searchSuggest');
+    if (el) { el.hidden = true; el.innerHTML = ''; }
+  }
+  function suggestKindLabel(it) {
+    if (it.kind === 'address') return '주소';
+    return /역/.test(it.name) ? '역·장소' : '장소';
+  }
+  function renderSearchSuggest() {
+    var el = $('#searchSuggest');
+    if (!el) return;
+    var q = suggest.q;
+    if (!suggest.shown || q.length < 2) { el.hidden = true; el.innerHTML = ''; return; }
+    var items = suggest.items || [];
+    var goTxt = suggest.loading
+      ? "위치 이동 — '" + esc(q) + "' 찾는 중…"
+      : (items.length ? '위치 이동 — ' + esc(items[0].name) : "위치 이동 — '" + esc(q) + "'");
+    var html = '<button type="button" class="ss-go" data-ss-go="1"' + ((suggest.loading || !items.length) ? ' disabled' : '') + '>' +
+      '<span class="ss-go-ic" aria-hidden="true">📍</span><span class="ss-go-txt">' + goTxt + '</span></button>';
+    if (suggest.loading && !items.length) {
+      html += '<div class="ss-empty">전국 주소·역명을 찾는 중…</div>';
+    } else if (!items.length) {
+      html += '<div class="ss-empty">위치 검색 결과가 없어요 · 입력한 단어로 매물을 검색합니다</div>';
+    } else {
+      html += '<div class="ss-list">' + items.map(function (it, i) {
+        var sub = it.address || it.roadAddress || '';
+        return '<button type="button" class="ss-item' + (suggest.active === i ? ' active' : '') + '" role="option" data-ss-idx="' + i + '">' +
+          '<span class="ss-ic" aria-hidden="true">' + (it.kind === 'address' ? '🏢' : '📍') + '</span>' +
+          '<span class="ss-txt"><b>' + esc(it.name) + '</b>' + (sub && sub !== it.name ? '<small>' + esc(sub) + '</small>' : '') + '</span>' +
+          '<span class="ss-kind">' + suggestKindLabel(it) + '</span>' +
+        '</button>';
+      }).join('') + '</div>';
+    }
+    el.innerHTML = html;
+    el.hidden = false;
+  }
+  function runSuggest(q) {
+    q = String(q || '').trim();
+    if (q.length < 2) { closeSearchSuggest(); return; }
+    var my = ++suggest.token;
+    suggest.q = q;
+    suggest.shown = true;
+    suggest.loading = true;
+    suggest.active = -1;
+    suggest.items = [];
+    renderSearchSuggest();
+    geoLookup(q).then(function (res) {
+      if (my !== suggest.token) return;
+      suggest.loading = false;
+      suggest.items = (res || []).slice(0, 8);
+      if (suggest.shown) renderSearchSuggest();
+    });
+  }
+  function scheduleSuggest(q) {
+    clearTimeout(suggest.timer);
+    q = String(q || '').trim();
+    if (q.length < 2) { suggest.token++; suggest.loading = false; closeSearchSuggest(); return; }
+    suggest.timer = setTimeout(function () { runSuggest(q); }, 250);
+  }
+  function moveSuggest(delta) {
+    var n = (suggest.items || []).length;
+    if (!suggest.shown || !n) return;
+    if (suggest.active < 0) suggest.active = delta > 0 ? 0 : n - 1;
+    else suggest.active = (suggest.active + delta + n) % n;
+    renderSearchSuggest();
+    var act = document.querySelector('#searchSuggest .ss-item.active');
+    if (act && act.scrollIntoView) act.scrollIntoView({ block: 'nearest' });
+  }
+  function handleSearchEnter() {
+    var inp = $('#searchInput');
+    var q = inp ? inp.value.trim() : '';
+    if (suggest.shown && suggest.q === q) {
+      if (suggest.items && suggest.items.length) {
+        var idx = suggest.active >= 0 ? suggest.active : 0;
+        selectSearchPlace(suggest.items[idx]);
+        return;
+      }
+      if (suggest.loading) return; // 결과가 오면 다시 Enter
+      closeSearchSuggest();
+      state.q = q;
+      applyFilters();
+      return;
+    }
+    if (q.length < 2) { state.q = q; applyFilters(); return; }
+    // 드롭다운이 닫혀 있으면 바로 조회해서 첫 결과로 이동
+    var my = ++suggest.token;
+    suggest.q = q; suggest.shown = true; suggest.loading = true; suggest.items = []; suggest.active = -1;
+    renderSearchSuggest();
+    geoLookup(q).then(function (res) {
+      if (my !== suggest.token) return;
+      suggest.loading = false;
+      suggest.items = (res || []).slice(0, 8);
+      if (suggest.items.length) selectSearchPlace(suggest.items[0]);
+      else {
+        closeSearchSuggest();
+        state.q = q;
+        applyFilters();
+        toast('위치 검색 결과가 없어 키워드로 매물을 검색했습니다');
+      }
+    });
+  }
+  function onSearchInputChanged(v) {
+    v = String(v || '');
+    var q = v.trim();
+    if (!q) {
+      clearTimeout(suggest.timer);
+      suggest.token++;
+      suggest.loading = false;
+      closeSearchSuggest();
+      if (state.place) clearSearchPlace(true);
+      state.q = '';
+      applyFilters();
+      return;
+    }
+    // 장소를 고른 뒤 다시 입력을 시작하면 선택 표시·주변 고정을 해제하고 키워드 검색으로 전환
+    if (state.place && v !== state.place.name) {
+      clearSearchPlace(true);
+      state.q = q;
+      applyFilters();
+    }
+    clearTimeout(searchKeyTimer);
+    searchKeyTimer = setTimeout(function () { state.q = v; applyFilters(); }, 160);
+    scheduleSuggest(q);
+  }
+
   function selectListing(id, fromMap) {
     var l = findListing(id);
     if (!l) return;
@@ -737,6 +1045,136 @@
     if (!l.phone) return '직거래 문의하기';
     return (phoneIsAnsim(l) ? '안심번호 보기' : '연락처 보기') + ' · 직거래 문의';
   }
+  /* ===================== 길뷰 거리뷰 연동 (sajangtip.com/roadview) =====================
+   * 길뷰는 ?mode=kakao&from=주소·장소&to=주소·장소&t=walk&view=roadview 로 열면
+   * 두 지점 사이의 짧은 산책 경로를 따라 로드뷰를 바로 띄운다. (좌표 문자열은 지오코딩되지 않음)
+   * 매물 좌표 주변의 공개 주소·도로명·역 같은 지명만 사용하고, 상호·상세 번지·전화번호는 넘기지 않는다. */
+  var rvPlanCache = {};
+  function rvKeyOf(l) { return l.id + '|' + num(l.lat) + ',' + num(l.lng) + '|' + String(l.address || ''); }
+  function rvTokens(l) {
+    var raw = String(l.address || '');
+    var cityM = raw.match(/(서울|부산|대구|인천|광주|대전|울산|세종|경기|강원|충북|충남|전북|전남|경북|경남|제주)/);
+    var guM = raw.match(/([가-힣]+(?:구|시|군))/);
+    var dongM = raw.match(/([가-힣]{1,4}동)/);
+    var dong = '';
+    if (dongM) dong = dongM[1];
+    else if (l.dong && l.dong !== '기타' && /(동|가)$/.test(l.dong)) dong = l.dong;
+    var tokens = raw.split(/[\s·(),\[\]]+/).filter(Boolean);
+    var road = '';
+    tokens.forEach(function (t) {
+      if (/^[가-힣0-9]{3,12}(로|길)$/.test(t) && t.length > road.length) road = t;
+    });
+    var landmarks = [];
+    tokens.forEach(function (t) {
+      if (!/^[가-힣]{2,12}(역|병원|대학교|공원|시장|백화점|아울렛|타워|광장|몰|대교)$/.test(t)) return;
+      if (t === dong || t === road || landmarks.indexOf(t) >= 0) return;
+      landmarks.push(t);
+    });
+    return { raw: raw, city: cityM ? cityM[1] : '', gu: guM ? guM[1] : '', dong: dong, road: road, landmarks: landmarks };
+  }
+  function rvCandidates(l) {
+    var t = rvTokens(l);
+    var out = [], seen = {};
+    function add(q, kind) {
+      q = String(q || '').trim().replace(/\s+/g, ' ');
+      if (q.length < 2 || seen[q]) return;
+      seen[q] = 1;
+      out.push({ q: q, kind: kind });
+    }
+    var clean = t.raw.trim();
+    if (clean && clean.length <= 46 && !/[·()]/.test(clean) && !/일대/.test(clean) && /\d/.test(clean)) add(clean, 'full');
+    if (t.road) add([t.city, t.gu, t.road].filter(Boolean).join(' '), 'road');
+    if (t.dong) add([t.city, t.gu, t.dong].filter(Boolean).join(' '), 'dong');
+    t.landmarks.forEach(function (lm) { add(lm, 'landmark'); });
+    if (t.gu) add([t.city, t.gu].filter(Boolean).join(' '), 'gu');
+    return out;
+  }
+  function defaultRoadviewUrl(l) {
+    var t = rvTokens(l);
+    var dongQ = [t.city, t.gu, t.dong].filter(Boolean).join(' ');
+    var roadQ = [t.city, t.gu, t.road].filter(Boolean).join(' ');
+    var to = roadQ || dongQ || String(l.address || '').split(/[·,(]/)[0].trim() || t.city || '서울';
+    var from = dongQ || t.gu || t.city || to;
+    if (from === to) from = roadQ && roadQ !== to ? roadQ : (t.gu || t.city || '서울');
+    if (from === to) return ROADVIEW_BASE;
+    return ROADVIEW_BASE + '?mode=kakao&from=' + encodeURIComponent(from) + '&to=' + encodeURIComponent(to) + '&t=walk&step=50&view=roadview';
+  }
+  function resolveRoadview(l) {
+    var cands = rvCandidates(l);
+    if (!cands.length) return Promise.resolve(null);
+    return Promise.all(cands.map(function (c) {
+      return geoLookup(c.q).then(function (res) { return { c: c, res: res || [] }; });
+    })).then(function (pairs) {
+      var listing = { lat: num(l.lat), lng: num(l.lng) };
+      var anchors = [];
+      function pushAnchor(q, r, kind) {
+        if (!q || !r) return;
+        for (var i = 0; i < anchors.length; i++) if (anchors[i].q === q) return;
+        anchors.push({ q: q, name: r.name || q, lat: num(r.lat), lng: num(r.lng), dList: haversineM(listing, r), kind: kind || r.kind });
+      }
+      pairs.forEach(function (p) {
+        var r0 = p.res && p.res[0];
+        if (!r0) return;
+        pushAnchor(p.c.q, r0, p.c.kind);
+        // 같은 검색 결과 중 주소형(동 명칭) 결과도 후보로 (가까운 다른 지점 확보)
+        if (p.c.kind === 'dong' || p.c.kind === 'road') {
+          for (var i = 1; i < Math.min(p.res.length, 4); i++) {
+            var r = p.res[i];
+            if (r && r.kind === 'address' && r.name && r.name !== r0.name) pushAnchor(r.name, r, 'addr-sub');
+          }
+        }
+      });
+      var near = anchors.filter(function (a) { return a.dList <= 2500; });
+      if (near.length >= 2) anchors = near;
+      if (!anchors.length) return null;
+      anchors.sort(function (a, b) { return a.dList - b.dList; });
+      var to = anchors[0];
+      var from = null, bestScore = Infinity;
+      for (var i = 1; i < anchors.length; i++) {
+        var d = haversineM(to, anchors[i]);
+        if (d < 45) continue;
+        var score = Math.abs(d - 180);
+        if (d > 600) score += (d - 600) * 2;
+        if (score < bestScore) { bestScore = score; from = anchors[i]; }
+      }
+      if (!from) return null;
+      var dist = Math.round(haversineM(from, to));
+      var step = dist <= 300 ? 25 : (dist <= 800 ? 50 : 100);
+      var url = ROADVIEW_BASE + '?mode=kakao&from=' + encodeURIComponent(from.q) + '&to=' + encodeURIComponent(to.q) +
+        '&t=walk&step=' + step + '&view=roadview';
+      return { url: url, from: from.q, to: to.q, dist: dist, step: step };
+    }).catch(function () { return null; });
+  }
+  function roadviewRowHTML(l) {
+    var lat = num(l.lat), lng = num(l.lng);
+    if (!lat || !lng) return '';
+    var key = rvKeyOf(l);
+    var plan = rvPlanCache[key];
+    var rvUrl = (plan && plan.url) || defaultRoadviewUrl(l);
+    var kakao = 'https://map.kakao.com/link/roadview/' + lat.toFixed(6) + ',' + lng.toFixed(6);
+    return '<div class="rv-row" data-rv-row="1">' +
+      '<a class="rv-btn rv-main" href="' + esc(rvUrl) + '" target="_blank" rel="noopener" aria-label="길뷰 거리뷰 새 창에서 열기"' +
+        (plan ? ' data-rv-ready="1" title="약 ' + plan.dist + 'm 산책 경로 주변 거리뷰"' : ' data-rv-ready="0"') + '>🚶 길뷰 거리뷰</a>' +
+      '<a class="rv-btn" href="' + esc(kakao) + '" target="_blank" rel="noopener" aria-label="카카오맵 거리뷰 새 창에서 열기">카카오맵 거리뷰</a>' +
+      '</div>';
+  }
+  function applyRoadviewPlan(l, plan) {
+    var a = document.querySelector('#detailScroll .rv-main');
+    if (!a) return;
+    a.href = plan.url;
+    a.setAttribute('data-rv-ready', '1');
+    a.title = '약 ' + plan.dist + 'm 산책 경로 주변 거리뷰';
+  }
+  function scheduleRoadview(l) {
+    var key = rvKeyOf(l);
+    if (rvPlanCache[key] && rvPlanCache[key].url) { applyRoadviewPlan(l, rvPlanCache[key]); return; }
+    resolveRoadview(l).then(function (plan) {
+      if (!plan) return;
+      rvPlanCache[key] = plan;
+      if (state.detailId === l.id) applyRoadviewPlan(l, plan);
+    });
+  }
+
   function renderDetail(l) {
     var photos = photosOf(l);
     if (state.galleryIdx >= photos.length) state.galleryIdx = 0;
@@ -800,6 +1238,7 @@
         '<div class="badge-row">' + badges + '</div>' +
         '<h2 id="detailTitle">' + esc(l.title) + '</h2>' +
         '<p class="detail-addr">' + esc(l.address) + '</p>' +
+        roadviewRowHTML(l) +
         saleBanner + metrics + specs +
         '<h3 class="desc-title">매물 설명</h3>' +
         '<p class="desc-text">' + esc(l.description) + '</p>' +
@@ -822,6 +1261,7 @@
     renderDetail(l);
     openOverlay('detailOverlay');
     var sc = $('#detailScroll'); if (sc) sc.scrollTop = 0;
+    scheduleRoadview(l);
     try {
       var u = new URL(location.href);
       u.searchParams.set('id', id);
@@ -1147,7 +1587,7 @@
       return '<button type="button" data-deal="' + esc(t) + '" class="' + (t === regDeal ? 'on' : '') + '">' + esc(t) + '</button>';
     }).join('');
     $('#districtPresets').innerHTML = D.DISTRICTS.map(function (d, i) {
-      return '<button type="button" class="preset" data-idx="' + i + '">' + esc(d.name) + '</button>';
+      return '<button type="button" class="preset" data-idx="' + i + '">' + esc(d.label || d.name || d.dong) + '</button>';
     }).join('');
   }
 
@@ -1205,7 +1645,8 @@
       pickMap.setView([regPick.lat, regPick.lng], 16);
       setPickMarker();
     } else {
-      pickMap.setView([37.497, 127.065], 12);
+      // 기본 보기: 서울 전역 (등록할 위치를 미니맵에서 고른다)
+      pickMap.fitBounds(L.latLngBounds(D.SEOUL_BOUNDS[0], D.SEOUL_BOUNDS[1]), { padding: [4, 4], animate: false });
       if (pickMarker) { pickMap.removeLayer(pickMarker); pickMarker = null; }
     }
   }
@@ -1257,6 +1698,88 @@
     return next();
   }
 
+  /* ----- STEP 2 주소 검색 (전국 주소·역명 自動완성 + 미니맵 핀 이동) ----- */
+  var regAddr = { items: [], token: 0, timer: null, active: -1 };
+  function hideRegAddrSuggest() {
+    var el = $('#regAddrSuggest');
+    if (el) { el.hidden = true; el.innerHTML = ''; }
+    regAddr.items = [];
+    regAddr.active = -1;
+  }
+  function renderRegAddrSuggest(loading) {
+    var el = $('#regAddrSuggest');
+    if (!el) return;
+    if (loading) {
+      el.innerHTML = '<div class="ss-empty">전국 주소·역명을 찾는 중…</div>';
+      el.hidden = false;
+      return;
+    }
+    var items = regAddr.items || [];
+    if (!items.length) {
+      el.innerHTML = '<div class="ss-empty">검색 결과가 없어요 · 주소를 직접 입력하거나 지도를 클릭해 위치를 지정하세요</div>';
+      el.hidden = false;
+      return;
+    }
+    el.innerHTML = items.map(function (it, i) {
+      var sub = it.address || it.roadAddress || '';
+      return '<button type="button" class="ss-item' + (regAddr.active === i ? ' active' : '') + '" role="option" data-addr-idx="' + i + '">' +
+        '<span class="ss-ic" aria-hidden="true">' + (it.kind === 'address' ? '🏢' : '📍') + '</span>' +
+        '<span class="ss-txt"><b>' + esc(it.name) + '</b>' + (sub && sub !== it.name ? '<small>' + esc(sub) + '</small>' : '') + '</span>' +
+        '<span class="ss-kind">' + suggestKindLabel(it) + '</span>' +
+      '</button>';
+    }).join('');
+    el.hidden = false;
+  }
+  function runRegAddrSearch(q, force) {
+    q = String(q || '').trim();
+    var el = $('#regAddrSuggest');
+    if (!el) return;
+    if (q.length < 2) {
+      if (force) {
+        el.innerHTML = '<div class="ss-empty">주소나 역명을 2자 이상 입력해 주세요 (예: 부산 서면역, 홍대입구역)</div>';
+        el.hidden = false;
+      } else hideRegAddrSuggest();
+      return;
+    }
+    var my = ++regAddr.token;
+    renderRegAddrSuggest(true);
+    geoLookup(q).then(function (res) {
+      if (my !== regAddr.token) return;
+      var ov = $('#regOverlay');
+      if (ov && ov.hidden) return;
+      regAddr.items = (res || []).slice(0, 7);
+      regAddr.active = -1;
+      renderRegAddrSuggest(false);
+    });
+  }
+  function pickRegAddress(item) {
+    if (!item) return;
+    var addr = item.roadAddress || item.address || item.name;
+    var inp = $('#regAddress');
+    if (inp) inp.value = addr;
+    regPick = { lat: item.lat, lng: item.lng };
+    $$('.preset').forEach(function (p) { p.classList.remove('on'); });
+    // 가까운 프리셋(1km 이내)이 있으면 해당 칩 강조
+    var bestI = -1, bestD = 1000;
+    D.DISTRICTS.forEach(function (d, i) {
+      var dd = haversineM(regPick, d);
+      if (dd < bestD) { bestD = dd; bestI = i; }
+    });
+    if (bestI >= 0) {
+      var chip = document.querySelector('#districtPresets .preset[data-idx="' + bestI + '"]');
+      if (chip) chip.classList.add('on');
+    }
+    updatePickCoords();
+    hideRegAddrSuggest();
+    if (pickMap) {
+      pickMap.invalidateSize();
+      setPickMarker();
+      pickMap.setView([item.lat, item.lng], 16, { animate: true });
+    }
+    if (regAddr.timer) { clearTimeout(regAddr.timer); regAddr.timer = null; }
+    toast('선택한 위치로 지도를 이동했습니다');
+  }
+
   function openRegModal() {
     if (!A.isVerified()) { openAuthModal(); return; }
     var s = A.getSession();
@@ -1286,6 +1809,7 @@
     $$('.radio-card').forEach(function (c) { c.classList.toggle('on', c.querySelector('input').checked); });
     $$('#regAreaUnit button').forEach(function (x) { x.classList.toggle('active', x.dataset.unit === '㎡'); });
     $$('.preset').forEach(function (p) { p.classList.remove('on'); });
+    hideRegAddrSuggest();
 
     $('#regTitle').textContent = '상가 매물 등록';
     $('#regSub').textContent = s.nameMasked + '님 본인인증 완료 · 등록 즉시 공용 서버에 저장되어 모든 사용자에게 표시됩니다.';
@@ -1960,12 +2484,43 @@
       }
     });
 
-    var searchTimer = null;
-    $('#searchForm').addEventListener('submit', function (e) { e.preventDefault(); });
-    $('#searchInput').addEventListener('input', function (e) {
-      clearTimeout(searchTimer);
-      var v = e.target.value;
-      searchTimer = setTimeout(function () { state.q = v; applyFilters(); }, 160);
+    $('#searchForm').addEventListener('submit', function (e) { e.preventDefault(); handleSearchEnter(); });
+    $('#searchInput').addEventListener('input', function (e) { onSearchInputChanged(e.target.value); });
+    $('#searchInput').addEventListener('focus', function (e) {
+      var v = String(e.target.value || '').trim();
+      if (v.length >= 2 && !(state.place && e.target.value === state.place.name)) {
+        if (suggest.shown && suggest.q === v) { renderSearchSuggest(); return; }
+        if (geoCache[v]) runSuggest(v);
+        else scheduleSuggest(v);
+      }
+    });
+    $('#searchInput').addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') { closeSearchSuggest(); return; }
+      if (e.key === 'ArrowDown') { if (suggest.shown) { e.preventDefault(); moveSuggest(1); } return; }
+      if (e.key === 'ArrowUp') { if (suggest.shown) { e.preventDefault(); moveSuggest(-1); } return; }
+    });
+    $('#searchSuggest').addEventListener('click', function (e) {
+      var go = e.target.closest('[data-ss-go]');
+      if (go) {
+        if (suggest.loading) return;
+        if (suggest.items && suggest.items.length) selectSearchPlace(suggest.items[0]);
+        return;
+      }
+      var it = e.target.closest('.ss-item');
+      if (!it) return;
+      var item = suggest.items && suggest.items[Number(it.dataset.ssIdx)];
+      if (item) selectSearchPlace(item);
+    });
+    var zoneSel = $('#zoneSelect');
+    if (zoneSel) zoneSel.addEventListener('change', function (e) {
+      state.zone = e.target.value || 'all';
+      if (state.place) clearSearchPlace(false);
+      updateZoneUI();
+      if (state.zone === 'all') { fitSeoul(true); }
+      else flyToZone(state.zone, true);
+      applyFilters();
+      var z = zoneById(state.zone);
+      if (z) toast(z.id === 'all' ? '서울 전체 매물을 표시합니다' : z.label + ' 지역 매물만 표시합니다');
     });
 
     $('#filterScroll').addEventListener('click', function (e) {
@@ -1983,7 +2538,7 @@
       }
       applyFilters();
     });
-    $('#btnReset').addEventListener('click', function () { resetFilterState(); applyFilters(); });
+    $('#btnReset').addEventListener('click', function () { resetFilterState(); applyFilters(); if (map) fitSeoul(true); });
 
     $('#unitToggle').addEventListener('click', function (e) {
       var b = e.target.closest('button[data-unit]');
@@ -2014,6 +2569,7 @@
     $('#btnZoomOut').addEventListener('click', function () { if (map) map.zoomOut(); });
     $('#btnBounds').addEventListener('click', function () {
       state.boundsOnly = !state.boundsOnly;
+      state.placeAutoBounds = false;
       $('#btnBounds').setAttribute('aria-pressed', String(state.boundsOnly));
       applyFilters();
       if (state.boundsOnly) toast('현재 지도 영역의 매물만 표시합니다');
@@ -2029,8 +2585,8 @@
         locateLayer = L.circleMarker(ll, { radius: 7, color: '#fff', weight: 3, fillColor: '#2F80ED', fillOpacity: 1 }).addTo(map);
         toast('내 위치로 이동했어요');
       }, function () {
-        map.setView([37.4836, 127.0835], 15);
-        toast('위치 권한이 없어 일원동으로 이동했어요');
+        fitSeoul(true);
+        toast('위치 권한이 없어 서울 전체로 이동했어요');
       }, { timeout: 6000 });
     });
 
@@ -2060,6 +2616,12 @@
       if (lg) { e.preventDefault(); openLegalModal(lg.dataset.legal); return; }
       var pr = e.target.closest('[data-open-pricing]');
       if (pr) { e.preventDefault(); openPricingModal(pr.dataset.openPricing); return; }
+    });
+    // 검색 제안 드로업: 바깥 클릭 시 닫기
+    document.addEventListener('click', function (e) {
+      if (!suggest.shown) return;
+      if (e.target && e.target.closest && e.target.closest('#searchForm')) return;
+      closeSearchSuggest();
     });
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape' && overlayStack.length) closeOverlay(overlayStack[overlayStack.length - 1]);
@@ -2236,12 +2798,56 @@
       var d = D.DISTRICTS[Number(b.dataset.idx)];
       if (!d) return;
       var addr = $('#regAddress');
-      var base = '서울 ' + d.gu + ' ' + d.name;
+      var base = d.addr || ('서울 ' + d.gu + ' ' + (d.dong || d.name || ''));
       if (!addr.value.trim() || addr.value.trim().indexOf('서울 ') === 0) addr.value = base + ' ';
+      hideRegAddrSuggest();
       regPick = { lat: d.lat + (Math.random() - 0.5) * 0.0016, lng: d.lng + (Math.random() - 0.5) * 0.0016 };
       $$('.preset').forEach(function (p) { p.classList.toggle('on', p === b); });
       updatePickCoords();
       if (pickMap) { pickMap.setView([regPick.lat, regPick.lng], 15); setPickMarker(); }
+    });
+    // STEP 2 주소 입력·주소 검색 버튼·드로업 선택
+    var regAddrInput = $('#regAddress');
+    if (regAddrInput) {
+      regAddrInput.addEventListener('input', function (e) {
+        var v = e.target.value;
+        clearTimeout(regAddr.timer);
+        regAddr.timer = setTimeout(function () { runRegAddrSearch(v, false); }, 250);
+      });
+      regAddrInput.addEventListener('keydown', function (e) {
+        var el = $('#regAddrSuggest');
+        var open = el && !el.hidden;
+        if (!open) return;
+        if (e.key === 'ArrowDown' && regAddr.items.length) {
+          e.preventDefault();
+          regAddr.active = (regAddr.active + 1) % regAddr.items.length;
+          renderRegAddrSuggest(false);
+        } else if (e.key === 'ArrowUp' && regAddr.items.length) {
+          e.preventDefault();
+          regAddr.active = (regAddr.active - 1 + regAddr.items.length) % regAddr.items.length;
+          renderRegAddrSuggest(false);
+        } else if (e.key === 'Escape') {
+          e.preventDefault();
+          hideRegAddrSuggest();
+        } else if (e.key === 'Enter') {
+          e.preventDefault();
+          if (regAddr.items.length) pickRegAddress(regAddr.items[regAddr.active >= 0 ? regAddr.active : 0]);
+          else hideRegAddrSuggest();
+        }
+      });
+    }
+    var addrBtn = $('#btnAddrSearch');
+    if (addrBtn) addrBtn.addEventListener('click', function () {
+      var inp = $('#regAddress');
+      runRegAddrSearch(inp ? inp.value : '', true);
+      if (inp) inp.focus();
+    });
+    var regSug = $('#regAddrSuggest');
+    if (regSug) regSug.addEventListener('click', function (e) {
+      var it = e.target.closest('.ss-item');
+      if (!it) return;
+      var item = regAddr.items[Number(it.dataset.addrIdx)];
+      if (item) pickRegAddress(item);
     });
     $('#regPhotos').addEventListener('change', function (e) {
       var files = Array.prototype.slice.call(e.target.files || []);
@@ -2308,6 +2914,7 @@
   /* ===================== init ===================== */
   function init() {
     buildMethodGrid();
+    buildZoneSelect();
     buildFilterBar();
     buildRegSelects();
     updateAuthUI();
@@ -2317,7 +2924,7 @@
     bindEvents();
     initMap();
     applyFilters();
-    fitAll();
+    fitSeoul(false);
     updateNetNote();
 
     var qid = null;
@@ -2355,8 +2962,21 @@
         selectedId: state.selectedId,
         detailId: state.detailId,
         unit: state.unit,
+        zone: state.zone,
+        place: state.place ? { name: state.place.name, lat: state.place.lat, lng: state.place.lng, kind: state.place.kind } : null,
+        boundsOnly: state.boundsOnly,
+        regPick: regPick ? { lat: regPick.lat, lng: regPick.lng } : null,
+        regAddress: ($('#regAddress') || {}).value || '',
         verified: A.isVerified()
       };
+    },
+    geocode: function (q) { return geoLookup(q); },
+    roadviewPlan: function (id) {
+      var l = findListing(id);
+      if (!l) return Promise.resolve(null);
+      var key = rvKeyOf(l);
+      if (rvPlanCache[key]) return Promise.resolve(rvPlanCache[key]);
+      return resolveRoadview(l).then(function (plan) { if (plan) rvPlanCache[key] = plan; return plan; });
     },
     refresh: function () { return refreshRemote(); }
   };

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>상가온 — 상가 직거래 (임대·양도·매매)</title>
-<meta name="description" content="상가온은 임대인·임차인이 본인인증 후 직접 광고하는 상가 전용 직거래 플랫폼입니다. 일원동·개포동·역삼동·논현동·삼성동·문정동·성수동 상가 임대·양도·매매 매물을 지도에서 한눈에.">
+<meta name="description" content="상가온은 임대인·임차인이 본인인증 후 직접 광고하는 상가 전용 직거래 플랫폼입니다. 서울 전역(강남·서초·송파·마포·용산·종로·성동·광진·영등포·강서·관악·노원) 상가 임대·양도·매매 매물을 지도에서 한눈에.">
 <meta name="theme-color" content="#FF7A00">
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="css/style.css?v=3">
+<link rel="stylesheet" href="css/style.css?v=4">
 </head>
 <body>
 
@@ -27,7 +27,8 @@
 
   <form class="search" id="searchForm" role="search" autocomplete="off">
     <svg class="search-ic" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.6-3.6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-    <input id="searchInput" type="search" placeholder="지역·지하철·업종·키워드 검색 (예: 일원동 카페)" aria-label="매물 검색" enterkeyhint="search">
+    <input id="searchInput" type="search" placeholder="전국 주소·역명·지역·업종 검색 (예: 강남역, 부산 서면역)" aria-label="매물·위치 검색" enterkeyhint="search">
+    <div class="search-suggest" id="searchSuggest" hidden role="listbox" aria-label="위치 검색 제안"></div>
   </form>
 
   <div class="top-actions">
@@ -39,6 +40,7 @@
 </header>
 
 <div class="filterbar" id="filterBar">
+  <select id="zoneSelect" class="zone-select" aria-label="지역 선택"></select>
   <div class="filters-scroll" id="filterScroll" aria-label="매물 필터"></div>
   <div class="filter-side">
     <span class="result-count"><b id="resultCount">0</b>개 매물</span>
@@ -171,7 +173,13 @@
 
         <section class="fsec">
           <h3>위치</h3>
-          <label class="field"><span>주소</span><input id="regAddress" type="text" placeholder="예: 서울 강남구 일원동 680-12" autocomplete="off"></label>
+          <div class="field addr-field"><span>주소</span>
+            <div class="addr-row">
+              <input id="regAddress" type="text" placeholder="예: 서울 강남구 일원동 680-12 · 또는 주소·역명 검색" autocomplete="off">
+              <button type="button" class="btn ghost sm addr-search-btn" id="btnAddrSearch">주소 검색</button>
+            </div>
+            <div class="addr-suggest" id="regAddrSuggest" hidden role="listbox" aria-label="주소 검색 결과"></div>
+          </div>
           <div class="presets" id="districtPresets"></div>
           <div class="pick-map-wrap">
             <div id="pickMap" class="pick-map"></div>
@@ -303,9 +311,9 @@
 <noscript><p style="padding:24px;text-align:center">상가온을 이용하려면 JavaScript를 켜 주세요.</p></noscript>
 
 <script src="vendor/leaflet/leaflet.js"></script>
-<script src="js/data.js?v=2"></script>
+<script src="js/data.js?v=4"></script>
 <script src="js/api.js?v=3"></script>
 <script src="js/auth-provider.js?v=2"></script>
-<script src="js/app.js?v=3"></script>
+<script src="js/app.js?v=4"></script>
 </body>
 </html>
