@@ -15,7 +15,7 @@ window.CLUB_CONFIG = {
   naverCafeUrl: "",
 
   // ③ 스레드 Threads (일상 실전 기록)
-  threadsUrl: "",
+  threadsUrl: "https://www.threads.com/@alotofgoodman",
 
   // ④ 문의·신청 받을 이메일 (바꾸지 않아도 됩니다)
   contactEmail: "shootjh@gmail.com",
