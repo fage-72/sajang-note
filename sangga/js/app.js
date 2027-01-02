@@ -2503,7 +2503,15 @@
       }
     });
     $('#searchInput').addEventListener('keydown', function (e) {
-      if (e.key === 'Escape') { closeSearchSuggest(); return; }
+      if (e.key === 'Escape') {
+        closeSearchSuggest();
+        // Chromium은 type=search 입력에서 Esc를 누르면 값을 지운다 → 키워드 필터·선택 위치도 함께 해제
+        setTimeout(function () {
+          var inp = $('#searchInput');
+          if (inp && !inp.value && (state.q || state.place)) onSearchInputChanged('');
+        }, 0);
+        return;
+      }
       if (e.key === 'ArrowDown') { if (suggest.shown) { e.preventDefault(); moveSuggest(1); } return; }
       if (e.key === 'ArrowUp') { if (suggest.shown) { e.preventDefault(); moveSuggest(-1); } return; }
     });
