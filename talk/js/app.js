@@ -78,7 +78,6 @@
     sel: null,
     listening: false,
     loadingMsg: '',
-    notice: '',
     cat: null,
     rp: null,           // {cat, idx}
     sheet: null,
@@ -228,7 +227,6 @@
       S.status = 'ready';
       renderResult();
     } else if (S.input && (S.status === 'ready' || S.status === 'error' || S.status === 'loading')) {
-      S.notice = '';
       runFree(S.input);
     }
   }
@@ -240,14 +238,11 @@
       return '<button type="button" class="ex-chip" data-ex="' + esc(t) + '">' + esc(t) + '</button>';
     }).join('');
   }
-  function updateDbInfo() {
-    $('#dbInfo').textContent = CATS.length + '가지 상황 · ' + TOTAL + '문장';
-  }
   function catGridHTML(attrName) {
     return CATS.map(function (c) {
       return '<button type="button" class="cat-btn" ' + attrName + '="' + c.id + '">' +
         '<span class="cat-emoji" aria-hidden="true">' + c.emoji + '</span>' +
-        '<span><span class="cat-name">' + esc(c.name) + '</span><span class="cat-count">' + c.items.length + '문장</span></span></button>';
+        '<span class="cat-name">' + esc(c.name) + '</span></button>';
     }).join('');
   }
   function renderCatGrid() {
@@ -268,7 +263,7 @@
       return '<li><button type="button" class="cat-item" data-item="' + it.id + '">' +
         '<span class="ci-ko">' + esc(it.ko) + '</span>' +
         '<span class="ci-tr" lang="' + L.bcp + '">' + chip(S.lang) + ' ' + esc(tr[0]) + '</span>' +
-        '<span class="ci-pron">🗣 ' + esc(tr[1] || '발음은 듣기로 확인') + '</span>' +
+        (tr[1] ? '<span class="ci-pron">' + esc(tr[1]) + '</span>' : '') +
         '</button></li>';
     }).join('');
   }
@@ -291,98 +286,64 @@
   function resultHTML(r) {
     var L = LB[r.lang] || LB.ja;
     var isDb = r.source === 'db';
-    var badge, note;
-    if (isDb) {
-      badge = '<span class="badge db">✅ 오프라인 검증 회화</span>';
-      note = '<p class="note">내장 회화 DB에서 찾은 검증 문장이에요. 인터넷 없이도 바로 쓸 수 있어요.</p>';
-    } else if (r.source === 'gemini') {
-      badge = '<span class="badge gm">✨ AI 맞춤 회화 · Gemini</span>';
-      note = '<p class="note">내 Google AI Studio(Gemini) 키로 만든 맞춤 회화예요 · 키는 이 브라우저에만 저장됩니다.</p>';
-    } else {
-      badge = '<span class="badge mm">🔄 자동 직역 · 무료 API</span>';
-      note = '<p class="note warn">무료 자동 번역(MyMemory)이라 직역투일 수 있어요. 한글 발음은 제공되지 않으니 🔊 듣기로 확인하세요 · 하루 무료 한도가 있어요. ⚙️ 설정에서 무료 Gemini 키를 넣으면 발음·핵심 단어까지 정확해져요.</p>';
-    }
-    if (S.notice) note += '<p class="note warn">' + esc(S.notice) + '</p>';
 
-    var cat = isDb && CAT_BY[r.cat] ? '<span class="badge soft">' + CAT_BY[r.cat].emoji + ' ' + esc(CAT_BY[r.cat].name) + '</span>' : '';
-    var srcLine = '';
-    if (isDb && r.input && norm(r.input) !== norm(r.ko)) {
-      srcLine = '<p class="src-input">말한 문장: <b>' + esc(r.input) + '</b></p>';
-    } else if (!isDb) {
-      srcLine = '<p class="src-input">한국어 원문: <b>' + esc(r.ko) + '</b></p>';
-    }
-
-    var pronHTML = r.pron
-      ? '<div class="pron-row"><span class="pron-label">한글 발음</span><span class="pron">' + esc(r.pron) + '</span></div>'
-      : '<div class="pron-row"><span class="pron-label">한글 발음</span><span class="pron none">표기 없음 · 🔊 듣기로 확인하세요</span></div>';
-
-    var meaningHTML = r.meaning ? '<p class="meaning"><b>뜻 · 의도</b> &nbsp;' + esc(r.meaning) + '</p>' : '';
+    var srcLine = '<p class="src-input">' + esc(r.ko || r.input || '') + '</p>';
+    var pronHTML = r.pron ? '<div class="pron">' + esc(r.pron) + '</div>' : '';
+    var meaningHTML = r.meaning ? '<p class="meaning">' + esc(r.meaning) + '</p>' : '';
     var nuanceHTML = r.nuance ? '<p class="nuance">💡 ' + esc(r.nuance) + '</p>' : '';
 
     var keysHTML = '';
     if (r.keys && r.keys.length) {
-      keysHTML = '<div class="keys-wrap"><span class="keys-title">핵심 명사·동사</span><ul class="keys">' + r.keys.map(function (k) {
+      keysHTML = '<div class="keys-wrap"><span class="keys-title">단어</span><ul class="keys">' + r.keys.map(function (k) {
         return '<li><span class="k-word" lang="' + L.bcp + '">' + esc(k.word) + '</span>' +
           (k.pron ? '<span class="k-pron">' + esc(k.pron) + '</span>' : '') +
-          '<span class="k-eq">=</span><span class="k-ko">' + esc(k.ko) + '</span></li>';
+          '<span class="k-ko">' + esc(k.ko) + '</span></li>';
       }).join('') + '</ul></div>';
     }
 
     var altHTML = '';
     if (r.alt && r.alt.text) {
-      altHTML = '<div class="alt-box"><div class="alt-style">다른 표현 · ' + esc(r.alt.style || '') + '</div>' +
+      altHTML = '<div class="alt-box"><div class="alt-style">' + esc(r.alt.style || '다른 표현') + '</div>' +
         '<div class="alt-text" lang="' + L.bcp + '">' + esc(r.alt.text) + '</div>' +
-        (r.alt.pron ? '<div class="alt-pron">🗣 ' + esc(r.alt.pron) + '</div>' : '') + '</div>';
+        (r.alt.pron ? '<div class="alt-pron">' + esc(r.alt.pron) + '</div>' : '') + '</div>';
     }
 
     var fav = isFavResult(r);
     var aiBtn = (isDb && getGeminiKey())
-      ? '<button type="button" class="act ai" data-act="ai">✨ AI로 더 자연스럽게 다듬기 (Gemini)</button>' : '';
+      ? '<button type="button" class="act ai" data-act="ai">✨ AI로 더 자연스럽게</button>' : '';
 
-    // 다른 후보
-    var cands = S.cands.filter(function (c) { return !(isDb && c.item.id === r.sid); }).slice(0, 3);
-    var candsHTML = '';
-    if (cands.length) {
-      candsHTML = '<div class="cands"><p class="cands-title">' + (isDb ? '비슷한 다른 문장' : '내장 회화에서 비슷한 문장') + '</p>' + cands.map(function (c) {
-        var tr = c.item.tr[r.lang] || ['', ''];
-        return '<button type="button" class="cand" data-cand="' + c.item.id + '">' +
-          '<span class="c-emoji" aria-hidden="true">' + CAT_BY[c.item._cat].emoji + '</span>' +
-          '<span class="c-main"><span class="c-ko">' + esc(c.item.ko) + '</span><span class="c-sub" lang="' + L.bcp + '">' + esc(tr[0]) + '</span></span>' +
-          '<span class="c-go">보기 ›</span></button>';
-      }).join('') + '</div>';
-    }
-
-    // 같은 상황 다음 문장 / 오늘의 루틴
+    // 같은 상황 다음 문장
     var nextHTML = '';
-    if (isDb) {
+    if (isDb && CAT_BY[r.cat]) {
       var c2 = CAT_BY[r.cat];
       var i2 = -1;
       for (var k2 = 0; k2 < c2.items.length; k2++) if (c2.items[k2].id === r.sid) i2 = k2;
       var nx = c2.items[i2 + 1];
-      nextHTML = '<div class="next-row">' +
-        (nx ? '<button type="button" class="next-btn" data-next="' + nx.id + '">➡️ 같은 상황 다음 문장</button>' : '') +
-        '<button type="button" class="next-btn" data-act="routine">🎓 오늘의 5문장 루틴으로 연습</button></div>';
+      if (nx) nextHTML = '<div class="next-row"><button type="button" class="next-btn" data-next="' + nx.id + '">다음 문장 →</button></div>';
     }
 
     return '' +
-      '<div class="badge-row">' + badge + cat + '</div>' +
       srcLine +
       '<div class="phrase-box">' +
-        '<div class="phrase-lang">' + chip(r.lang) + ' ' + esc(L.name) + ' · ' + esc(L.native) + '</div>' +
+        '<div class="phrase-lang">' + chip(r.lang) + '<span>' + esc(L.name) + ' · ' + esc(L.native) + '</span></div>' +
         '<p class="phrase" lang="' + L.bcp + '">' + esc(r.text) + '</p>' +
-        pronHTML +
+        pronHTML + meaningHTML +
       '</div>' +
-      meaningHTML + nuanceHTML + keysHTML + altHTML +
+      nuanceHTML + keysHTML + altHTML +
       '<div class="actions">' +
-        '<button type="button" class="act primary" data-act="speak">🔊 듣기</button>' +
-        '<button type="button" class="act practice" data-act="practice">🎙️ 따라 말하기 연습</button>' +
-        '<button type="button" class="act" data-act="slow">🐢 천천히</button>' +
-        '<button type="button" class="act" data-act="show">📱 크게 보여주기</button>' +
-        '<button type="button" class="act' + (fav ? ' on' : '') + '" data-act="fav">' + (fav ? '⭐ 즐겨찾기됨' : '☆ 즐겨찾기') + '</button>' +
-        '<button type="button" class="act" data-act="copy">📋 복사</button>' +
+        '<div class="actions-main">' +
+          '<button type="button" class="act primary" data-act="speak">🔊 듣기</button>' +
+          '<button type="button" class="act practice" data-act="practice">🎙️ 따라 말하기</button>' +
+        '</div>' +
+        '<div class="actions-sub">' +
+          '<button type="button" class="act sub" data-act="slow">🐢 천천히</button>' +
+          '<button type="button" class="act sub" data-act="show">보여주기</button>' +
+          '<button type="button" class="act sub' + (fav ? ' on' : '') + '" data-act="fav" aria-label="' + (fav ? '즐겨찾기 해제' : '즐겨찾기') + '">' + (fav ? '★' : '☆') + '</button>' +
+          '<button type="button" class="act sub" data-act="copy">복사</button>' +
+        '</div>' +
         aiBtn +
       '</div>' +
-      note + nextHTML + candsHTML;
+      nextHTML;
   }
 
   function renderResult() {
@@ -390,74 +351,72 @@
     if (S.status === 'idle') { wrap.hidden = true; wrap.innerHTML = ''; return; }
     wrap.hidden = false;
     if (S.status === 'loading') {
-      var c2 = S.cands.length ? '<div class="cands"><p class="cands-title">내장 회화에서 비슷한 문장</p>' + S.cands.slice(0, 3).map(function (c) {
+      var c2 = S.cands.length ? '<div class="cands"><p class="cands-title">이런 문장은 어때요?</p>' + S.cands.slice(0, 3).map(function (c) {
         var tr = c.item.tr[S.lang] || ['', ''];
         return '<button type="button" class="cand" data-cand="' + c.item.id + '">' +
           '<span class="c-emoji" aria-hidden="true">' + CAT_BY[c.item._cat].emoji + '</span>' +
           '<span class="c-main"><span class="c-ko">' + esc(c.item.ko) + '</span><span class="c-sub">' + esc(tr[0]) + '</span></span>' +
           '<span class="c-go">보기 ›</span></button>';
       }).join('') + '</div>' : '';
-      wrap.innerHTML = '<div class="badge-row"><span class="badge soft">⏳ 번역 중</span></div>' +
-        '<div class="loading"><span class="spinner" aria-hidden="true"></span><span>' + esc(S.loadingMsg || '회화를 찾고 있어요…') + '</span></div>' +
-        '<p class="src-input">한국어: <b>' + esc(S.input) + '</b></p>' + c2;
+      wrap.innerHTML = '<div class="loading"><span class="spinner" aria-hidden="true"></span><span>' + esc(S.loadingMsg || '찾는 중…') + '</span></div>' +
+        '<p class="src-input">' + esc(S.input) + '</p>' + c2;
       return;
     }
     if (S.status === 'error') {
       var r = S.result || {};
-      var msg;
-      if (r.errType === 'quota') msg = '무료 번역(MyMemory)의 오늘 사용 한도를 다 썼어요. 내일 다시 시도하거나, ⚙️ 설정에서 무료 Gemini 키를 넣으면 바로 번역돼요.';
-      else if (r.errType === 'network') msg = '인터넷에 연결하지 못했어요. 내장 회화는 오프라인에서도 그대로 쓸 수 있어요.';
-      else msg = '무료 번역에서 결과를 받지 못했어요. 잠시 후 다시 시도하거나, ⚙️ 설정에서 무료 Gemini 키를 넣어 보세요.';
-      var cands = S.cands.length ? '<div class="cands"><p class="cands-title">대신 내장 회화에서 비슷한 문장을 찾아봤어요</p>' + S.cands.slice(0, 4).map(function (c) {
+      var msg, sub;
+      if (r.errType === 'quota') { msg = '무료 번역 한도 초과'; sub = '잠시 후 다시 시도해 주세요'; }
+      else if (r.errType === 'network') { msg = '네트워크 오류'; sub = '인터넷 연결을 확인해 주세요'; }
+      else { msg = '번역하지 못했어요'; sub = '잠시 후 다시 시도해 주세요'; }
+      var cands = S.cands.length ? '<div class="cands"><p class="cands-title">대신 이런 문장은 어때요?</p>' + S.cands.slice(0, 4).map(function (c) {
         var tr = c.item.tr[S.lang] || ['', ''];
         return '<button type="button" class="cand" data-cand="' + c.item.id + '">' +
           '<span class="c-emoji" aria-hidden="true">' + CAT_BY[c.item._cat].emoji + '</span>' +
           '<span class="c-main"><span class="c-ko">' + esc(c.item.ko) + '</span><span class="c-sub">' + esc(tr[0]) + '</span></span>' +
           '<span class="c-go">보기 ›</span></button>';
-      }).join('') + '</div>'
-        : '<p class="note info">비슷한 내장 문장도 찾지 못했어요. 아래 <b>상황별 회화</b>에서 직접 찾아보세요.</p>';
-      wrap.innerHTML = '<div class="badge-row"><span class="badge err">⚠️ 번역 엔진 연결 실패</span></div>' +
-        (S.notice ? '<p class="note warn">' + esc(S.notice) + '</p>' : '') +
-        '<p class="src-input">한국어 원문: <b>' + esc(S.input) + '</b></p>' +
-        '<p class="note err">' + esc(msg) + '</p>' +
-        '<div class="actions"><button type="button" class="act primary" data-act="settings">⚙️ 설정 열기 (Gemini 키)</button></div>' +
-        cands;
+      }).join('') + '</div>' : '';
+      wrap.innerHTML = '<p class="src-input">' + esc(S.input) + '</p>' +
+        '<div class="err-line"><b>' + esc(msg) + '</b><span>' + esc(sub) + '</span></div>' + cands;
       return;
     }
     if (!S.result) { wrap.hidden = true; wrap.innerHTML = ''; return; }
     wrap.innerHTML = resultHTML(S.result);
   }
 
+  function stickyBottom() {
+    var w = $('#langsWrap');
+    if (!w) return 100;
+    return Math.max(0, w.getBoundingClientRect().bottom);
+  }
+
   function scrollToResult() {
     var wrap = $('#resultWrap');
     if (wrap.hidden) return;
+    var head = stickyBottom();
     var rect = wrap.getBoundingClientRect();
     // 결과 카드를 6개국어 바 바로 아래에 오도록 올려 준다 (입력 카드는 위로 지나감)
-    var barH = 128;
-    var topY = Math.max(0, rect.top + window.pageYOffset - barH);
-    var y = topY;
+    var y = Math.max(0, rect.top + window.pageYOffset - head - 6);
     try {
       var vh = window.innerHeight || document.documentElement.clientHeight || 800;
       var wide = !!(window.matchMedia && window.matchMedia('(min-width: 760px)').matches);
       var actions = wrap.querySelector('.actions');
       if (!wide && actions) {
-        // 모바일: 하단 플로팅 마이크 버튼(FAB)이 '즐겨찾기 · 복사' 버튼 줄을 가리지 않도록,
-        // 버튼 줄이 FAB 위로 오게 결과 카드를 조금 더 올려서 보여 준다.
-        // (단, 문장 박스가 상단 바 아래로 숨지 않는 선에서만)
+        // 모바일: 하단 플로팅 마이크 버튼(FAB)이 버튼 줄을 가리지 않도록,
+        // 버튼 줄 밑단이 FAB 위로 오게 결과 카드를 조금 더 올린다.
+        // (문장이 언어 바 아래로 숨지 않는 선에서만)
         var aBottom = actions.getBoundingClientRect().bottom + window.pageYOffset;
-        var fabZone = (topY > 120 ? 132 : 176);      // 스크롤 후 FAB(접힌 54px + 아래 여백 66px + 여유)
-        // 문장 박스(.phrase-box)가 상단 바 아래로 숨지 않는 선에서 최대한 더 올린다.
-        var phraseBox = wrap.querySelector('.phrase-box');
-        var maxY = phraseBox ? (phraseBox.getBoundingClientRect().top + window.pageYOffset - barH - 2) : y;
+        var ph = wrap.querySelector('.phrase') || wrap.querySelector('.phrase-box');
+        var maxY = ph ? (ph.getBoundingClientRect().top + window.pageYOffset - head - 8) : y;
         if (maxY < y) maxY = y;
-        var want = aBottom - (vh - fabZone);
-        if (want > 0) {
-          var add = Math.min(want, maxY - y);
-          if (add > 0) y = y + add;
-        }
+        var zoneSmall = 66 + 54 + 12;   // 스크롤 후 접힌 FAB: 아래 여유 66 + 높이 54 + 틈
+        var zoneBig = 72 + 84 + 12;     // 맨 위(펼친 FAB): 아래 여유 72 + 높이 84 + 틈
+        var wantSmall = aBottom - (vh - zoneSmall);
+        var wantBig = aBottom - (vh - zoneBig);
+        var target = (wantSmall > 120) ? wantSmall : wantBig;   // wantSmall>120 이면 스크롤 후 FAB가 접힌다
+        if (target > y) y = Math.min(target, maxY);
       }
     } catch (e) {}
-    if (Math.abs(y - window.pageYOffset) > 12) {
+    if (Math.abs(y - window.pageYOffset) > 10) {
       try { window.scrollTo({ top: y, behavior: 'smooth' }); } catch (e) { window.scrollTo(0, y); }
     }
   }
@@ -470,7 +429,6 @@
     if (!q) { toast('한국어 문장을 말하거나 입력해 주세요'); return; }
     if (S.tab !== 'talk') setTab('talk');
     S.input = q;
-    S.notice = '';
     setInputValue(q);
     S.cands = matchDb(q);
     if (S.cands.length && S.cands[0].score >= THRESHOLD) {
@@ -534,7 +492,7 @@
     S.cands = (S.cands && norm(S.input) === norm(text)) ? S.cands : matchDb(text);
     S.status = 'loading';
     S.result = null;
-    S.loadingMsg = getGeminiKey() ? '✨ Gemini AI가 맞춤 회화를 만드는 중…' : '무료 번역으로 회화를 만드는 중…';
+    S.loadingMsg = getGeminiKey() ? 'AI 번역 중…' : '번역 중…';
     renderResult();
 
     var cached = getFreeCache(lang, text);
@@ -552,20 +510,21 @@
           setFreeCache(lang, text, g);
           applyFreeResult(g, text, lang);
           return;
-        } catch (e) { geminiErr = e || { type: 'http' }; }
+        } catch (e) { geminiErr = e || { type: 'http' }; if (geminiErr.type === 'key') recordKeyDiag(geminiErr, 'translate'); }
       }
       try {
         var m = await callMyMemory(text, lang);
         if (mySeq !== S.seq) return;
-        if (geminiErr) S.notice = geminiErrMsg(geminiErr) + ' 대신 무료 번역(MyMemory)으로 보여 드려요.';
+        if (geminiErr) toast('AI 번역 실패 · 기본 번역으로 보여요');
         setFreeCache(lang, text, m);
         applyFreeResult(m, text, lang);
       } catch (e2) {
         if (mySeq !== S.seq) return;
-        if (geminiErr) S.notice = geminiErrMsg(geminiErr);
         S.status = 'error';
-        S.result = { source: 'error', input: text, ko: text, lang: lang, errType: (e2 && e2.type) || 'network' };
+        var et = (e2 && e2.type) || 'network';
+        S.result = { source: 'error', input: text, ko: text, lang: lang, errType: et };
         renderResult();
+        toast(et === 'quota' ? '무료 번역 한도 초과' : et === 'network' ? '네트워크 오류' : '번역하지 못했어요');
       }
     })();
   }
@@ -576,17 +535,17 @@
     var lang = S.lang;
     var prev = S.result;
     var mySeq = ++S.seq;
-    S.loadingMsg = '✨ Gemini가 더 자연스러운 표현을 만드는 중…';
+    S.loadingMsg = 'AI가 다듬는 중…';
     S.status = 'loading';
     renderResult();
     try {
       var r = await callGemini(text, lang);
       if (mySeq !== S.seq) return;
-      S.notice = '';
       setFreeCache(lang, text, r);
       applyFreeResult(r, text, lang);
     } catch (e) {
       if (mySeq !== S.seq) return;
+      if (e && e.type === 'key') recordKeyDiag(e, 'translate');
       S.result = prev;
       S.status = 'ready';
       renderResult();
@@ -673,10 +632,13 @@
     } catch (e) { throw { type: 'network' }; }
 
     if (!res.ok) {
-      if (res.status === 400 || res.status === 401 || res.status === 403) throw { type: 'key', status: res.status };
-      if (res.status === 404) throw { type: 'model' };
-      if (res.status === 429) throw { type: 'quota' };
-      throw { type: 'http', status: res.status };
+      var etxt = '';
+      try { etxt = await res.text(); } catch (e2) {}
+      var reason = extractGoogleReason(etxt);
+      if (res.status === 400 || res.status === 401 || res.status === 403) throw { type: 'key', status: res.status, reason: reason };
+      if (res.status === 404) throw { type: 'model', status: res.status, reason: reason };
+      if (res.status === 429) throw { type: 'quota', status: res.status, reason: reason };
+      throw { type: 'http', status: res.status, reason: reason };
     }
     var data;
     try { data = await res.json(); } catch (e) { throw { type: 'bad' }; }
@@ -692,16 +654,91 @@
       return { ko: String(k.ko || ''), word: String(k.word || ''), pron: String(k.pron || '') };
     }) : [];
     var alt = (obj.alt && obj.alt.text) ? { style: String(obj.alt.style || '다른 표현'), text: String(obj.alt.text), pron: String(obj.alt.pron || '') } : null;
+    clearKeyDiag();
     return { src: 'gemini', text: String(obj.text), pron: String(obj.pron || ''), meaning: String(obj.meaning || ''), nuance: String(obj.nuance || ''), keys: keys, alt: alt };
   }
 
   function geminiErrMsg(e) {
     var t = e && e.type;
-    if (t === 'key') return 'Gemini 키가 올바르지 않거나 권한이 없어요. ⚙️ 설정에서 키를 확인해 주세요.';
-    if (t === 'model') return 'Gemini 모델 이름을 찾을 수 없어요. ⚙️ 설정에서 모델명을 확인해 주세요.';
-    if (t === 'quota') return 'Gemini 무료 한도를 초과했어요. 잠시 후 다시 시도해 주세요.';
-    if (t === 'network') return 'Gemini에 연결하지 못했어요. 인터넷 연결을 확인해 주세요.';
-    return 'Gemini 호출에 실패했어요.';
+    if (t === 'key') return 'Gemini 키 오류 · 설정에서 확인';
+    if (t === 'model') return 'Gemini 모델을 찾을 수 없어요';
+    if (t === 'quota') return 'Gemini 무료 한도 초과';
+    if (t === 'network') return '네트워크 오류';
+    return 'AI 번역 실패';
+  }
+
+  // ───────────────────────── Gemini 키 오류 진단 ─────────────────────────
+  //  Google이 돌려준 '원인 코드'(API_KEY_INVALID 등)와 HTTP 상태만 기억한다. 키 값은 저장·표시하지 않는다.
+  var KEYDIAG_K = 'talk.keydiag.v1';
+  var lastDiag = store.get(KEYDIAG_K, null);
+  if (!lastDiag || typeof lastDiag !== 'object') lastDiag = null;
+  var REASON_RE = /^[A-Z][A-Z0-9_]{2,48}$/;
+
+  function extractGoogleReason(bodyText) {
+    var t = String(bodyText || '');
+    var obj = null;
+    try { obj = JSON.parse(t); } catch (e) {}
+    var err = obj && obj.error;
+    if (err) {
+      var dets = err.details || [];
+      for (var i = 0; i < dets.length; i++) {
+        var r = dets[i] && dets[i].reason;
+        if (typeof r === 'string' && REASON_RE.test(r)) return r;
+      }
+    }
+    var m = t.match(/"reason"\s*:\s*"([A-Z][A-Z0-9_]{2,48})"/);
+    if (m) return m[1];
+    m = t.match(/\b(API_KEY_[A-Z_]{2,40})\b/);
+    if (m) return m[1];
+    return '';
+  }
+  function diagHint(code) {
+    switch (code) {
+      case 'API_KEY_INVALID': return 'AI Studio에서 새 키를 만들어 넣어 주세요';
+      case 'API_KEY_EXPIRED': return '키가 만료됐어요 · AI Studio에서 새 키를 만들어 넣어 주세요';
+      case 'API_KEY_HTTP_REFERRER_BLOCKED': return '키의 도메인 제한을 해제해 주세요';
+      case 'API_KEY_SITE_NOT_ALLOWED': return '키의 사이트 제한을 해제해 주세요';
+      case 'API_KEY_SERVICE_BLOCKED':
+      case 'API_KEY_APIKEY_SERVICE_BLOCKED': return '키에서 Generative Language API 사용을 설정해 주세요';
+      case 'API_KEY_ANDROID_APP_BLOCKED':
+      case 'API_KEY_IOS_APP_BLOCKED':
+      case 'API_KEY_IP_ADDRESS_BLOCKED': return '키 제한을 해제하거나 새 키를 만들어 넣어 주세요';
+      case 'PERMISSION_DENIED': return 'AI Studio에서 새 키를 만들어 넣어 주세요';
+      case 'RESOURCE_EXHAUSTED': return '무료 한도를 초과했어요 · 잠시 후 다시 시도해 주세요';
+      default: return 'AI Studio에서 새 키를 만들거나 키 제한을 확인해 주세요';
+    }
+  }
+  function diagCode(d) {
+    if (!d) return '';
+    return d.code || ('HTTP ' + (d.http || '?'));
+  }
+  function keyDiagLine(d) {
+    if (!d) return '';
+    var code = diagCode(d);
+    var httpTxt = (d.code && d.http) ? (' · HTTP ' + d.http) : '';
+    return '⚠️ 키 오류 · ' + code + httpTxt + ' — ' + diagHint(code);
+  }
+  function updateKeyDiagUI() {
+    var el = $('#keyDiag');
+    if (!el) return;
+    var line = keyDiagLine(lastDiag);
+    el.textContent = line;
+    el.hidden = !line;
+  }
+  function recordKeyDiag(err, where) {
+    if (!err) return;
+    var code = (err.reason && REASON_RE.test(String(err.reason))) ? String(err.reason) : '';
+    var http = err.status || 0;
+    if (!code && !http) return;
+    lastDiag = { code: code, http: http, where: where || '', at: Date.now() };
+    store.set(KEYDIAG_K, lastDiag);
+    updateKeyDiagUI();
+  }
+  function clearKeyDiag() {
+    if (!lastDiag) return;
+    lastDiag = null;
+    store.del(KEYDIAG_K);
+    updateKeyDiagUI();
   }
 
   // ───────────────────────── TTS: Gemini TTS 1순위 · 기기 내장 음성 안전 폴백 ─────────────────────────
@@ -889,7 +926,12 @@
         for (var page = 0; page < 4; page++) {
           var url = GEMINI_API + '/models?pageSize=1000' + (token ? '&pageToken=' + encodeURIComponent(token) : '');
           var res = await fetch(url, { method: 'GET', headers: { 'x-goog-api-key': key } });
-          if (!res.ok) return null;
+          if (!res.ok) {
+            var etxt = '';
+            try { etxt = await res.text(); } catch (e0) {}
+            if (res.status === 400 || res.status === 401 || res.status === 403) recordKeyDiag({ status: res.status, reason: extractGoogleReason(etxt) }, 'tts');
+            return null;
+          }
           var data = await res.json();
           var ms = (data && data.models) || [];
           for (var i = 0; i < ms.length; i++) {
@@ -905,6 +947,7 @@
         if (found.length) {
           ttsModelList = found;
           store.set(K.ttsModels, { at: Date.now(), list: found });
+          clearKeyDiag();
           return found;
         }
         return null;
@@ -956,7 +999,7 @@
       try { txt = await res.text(); } catch (e2) {}
       var cls = classifyGeminiError(res.status, txt);
       if (cls === 'badreq' && !minimal) return geminiTtsModelRequest(model, key, text, L, voice, signal, true);
-      throw { type: cls, status: res.status, model: model };
+      throw { type: cls, status: res.status, model: model, reason: extractGoogleReason(txt) };
     }
     var data;
     try { data = await res.json(); } catch (e3) { throw { type: 'bad', model: model }; }
@@ -976,6 +1019,7 @@
       try {
         var r = await geminiTtsModelRequest(models[i], key, text, L, voice, signal, false);
         setLastTtsModel(models[i]);
+        clearKeyDiag();
         return r;
       } catch (e) {
         if (e && e.type === 'abort') throw e;
@@ -1112,7 +1156,7 @@
     if (!('speechSynthesis' in window)) { toast('이 브라우저는 음성 읽기를 지원하지 않아요'); return false; }
     var v = pickVoice(L);
     if (!v) {
-      toast('이 기기에 ' + L.name + ' 음성팩이 없어요 · ⚙️ 설정(Gemini TTS 키) 또는 기기 설정 > 일반 > 텍스트 음성 변환');
+      toast('이 기기에 ' + L.name + ' 음성팩이 없어요');
       return false;
     }
     try { window.speechSynthesis.cancel(); } catch (e) {}
@@ -1165,12 +1209,13 @@
       if (err && err.type === 'abort') return;
       clearBtnLoading(btn);
       if (ttsLoadingBtn === btn) ttsLoadingBtn = null;
+      if (err && err.type === 'key') recordKeyDiag(err, 'tts');
       var v = pickVoice(L);
       if (v) {
-        toast('AI 음성 실패(' + ttsErrShort(err) + ') · 기기 음성으로 읽어요');
+        toast('AI 음성 실패 · 기기 음성으로 읽어요');
         speakDevice(text, L, rate);
       } else {
-        toast('AI 음성 실패(' + ttsErrShort(err) + ') · 이 기기에 ' + L.name + ' 음성팩도 없어요 · ⚙️ 설정 확인');
+        toast('AI 음성 실패 · ' + ttsErrShort(err));
       }
     } finally {
       if (ttsAbort === ctrl) ttsAbort = null;
@@ -1195,14 +1240,14 @@
     if (!btn) return;
     var seq = ++ttsTestSeq;
     var key = getGeminiKey();
-    if (!key) { setTtsTestMsg('warn', '⚠️ 먼저 아래 Gemini API 키를 저장해 주세요'); return; }
+    if (!key) { setTtsTestMsg('warn', '먼저 아래 Gemini 키를 저장해 주세요'); return; }
     var L = LB[S.lang] || LB.ja;
     var text = TTS_TEST[L.code] || TTS_TEST.ja;
     var voice = getTtsVoice();
     var oldLabel = btn.textContent;
     btn.textContent = '⏳ 만드는 중…';
     btn.disabled = true;
-    setTtsTestMsg('load', '⏳ Gemini TTS로 ' + L.name + ' 음성을 만드는 중…');
+    setTtsTestMsg('load', '⏳ ' + L.name + ' 음성 만드는 중…');
     stopAllSpeech();
     try {
       var res = await geminiTtsSynthesize(text, L, voice, null);
@@ -1211,21 +1256,23 @@
       putTtsCache(ttsCacheKey(L.code, text, voice), entry);   // 같은 문장은 이후 듣기에서 재사용
       playEntry(entry, 1.0);
       var durTxt = res.dur ? ' · ' + res.dur.toFixed(1) + '초' : '';
-      setTtsTestMsg('ok', '✅ 성공 · 모델 ' + res.model + ' · ' + res.kind + durTxt);
-      refreshTtsTestHint();
+      setTtsTestMsg('ok', '✅ 성공 · ' + res.model + durTxt);
     } catch (e) {
       if (seq !== ttsTestSeq) return;
-      setTtsTestMsg('err', '❌ 실패 · ' + ttsErrDetail(e));
+      if (e && e.type === 'key') recordKeyDiag(e, 'test');
+      setTtsTestMsg('err', '❌ ' + ttsErrLine(e));
     } finally {
       if (seq === ttsTestSeq) { btn.disabled = false; btn.textContent = oldLabel; }
     }
   }
-  function refreshTtsTestHint() {
-    var hint = $('#ttsTestHint');
-    if (!hint) return;
-    var L = LB[S.lang] || LB.ja;
-    var ttsNow = getLastTtsModel();
-    hint.innerHTML = '지금 고른 언어(' + esc(L.name) + ')로 「' + esc(TTS_TEST[L.code] || TTS_TEST.ja) + '」를 실제로 만들어 재생해 봐요.' + (ttsNow ? ' · 최근 성공 모델 <b>' + esc(ttsNow) + '</b>' : '');
+
+  // 설정의 1줄 상태 문구: 키 오류면 Google 원인 코드만 그대로 보여 준다 (키 값은 절대 표시하지 않음, 안내는 아래 #keyDiag)
+  function ttsErrLine(e) {
+    if (e && e.type === 'key') {
+      var code = (e.reason && REASON_RE.test(String(e.reason))) ? String(e.reason) : ('HTTP ' + (e.status || '?'));
+      return code + ((e.reason && e.status) ? (' · HTTP ' + e.status) : '');
+    }
+    return ttsErrDetail(e);
   }
 
   // ───────────────────────── 음성 인식: 통역 (한국어) ─────────────────────────
@@ -1238,12 +1285,17 @@
     if (!msg) { h.hidden = true; h.textContent = ''; return; }
     h.hidden = false; h.textContent = msg;
   }
+  var MIC_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5V21"/></svg>';
+  var STOP_SVG = '<svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><rect x="7" y="7" width="10" height="10" rx="2.5"/></svg>';
+  var KB_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="12" rx="2.5"/><path d="M7 10h.01M10.5 10h.01M14 10h.01M17 10h.01M8 14h8"/></svg>';
   function updateMicUI() {
     var btn = $('#fabMic');
     if (!btn) return;
+    var uns = !!btn.dataset.unsupported;
     btn.classList.toggle('listening', !!S.listening);
-    $('#fabIco').textContent = S.listening ? '⏹️' : '🎙️';
-    $('#fabLabel').textContent = S.listening ? '듣는 중' : '말하기';
+    var ico = $('#fabIco');
+    if (ico) ico.innerHTML = S.listening ? STOP_SVG : (uns ? KB_SVG : MIC_SVG);
+    $('#fabLabel').textContent = S.listening ? '듣는 중' : (uns ? '직접 입력' : '말하기');
     btn.setAttribute('aria-pressed', S.listening ? 'true' : 'false');
     btn.setAttribute('aria-label', S.listening ? '듣는 중 — 탭하여 멈춤' : '한국어로 말하기');
   }
@@ -1252,9 +1304,7 @@
       var b = $('#fabMic');
       b.classList.add('unsupported');
       b.dataset.unsupported = '1';
-      $('#fabIco').textContent = '⌨️';
-      $('#fabLabel').textContent = '직접 입력';
-      showHint('이 브라우저(기기)는 음성 인식을 지원하지 않아요. 아래 입력창에 한국어로 직접 입력하면 똑같이 6개국어 회화를 찾아 드려요. (안드로이드 크롬·삼성 인터넷에서 음성 입력 가능)');
+      showHint('이 브라우저는 음성 인식을 지원하지 않아요. 아래에 직접 입력해 주세요.');
     }
   }
   function startListening() {
@@ -1757,7 +1807,6 @@
       setTab('talk');
       S.input = entry.input;
       setInputValue(entry.input);
-      S.notice = '';
       if (entry.text) {
         S.cands = matchDb(entry.input);
         S.seq++;
@@ -1839,57 +1888,49 @@
     var hasKey = !!getGeminiKey();
     var cacheN = Object.keys(freeCache).length;
     var eng = getTtsEngine();
-    var L = LB[S.lang] || LB.ja;
-    var ttsNow = getLastTtsModel();
+    var diagLine = keyDiagLine(lastDiag);
     return '' +
       '<div class="field">' +
-        '<label>🔊 음성 듣기 엔진</label>' +
+        '<label>🔊 음성 듣기</label>' +
         '<div class="seg" role="group" aria-label="음성 엔진 선택">' +
-          '<button type="button" class="seg-btn" data-tts-engine="gemini" aria-pressed="' + (eng === 'gemini' ? 'true' : 'false') + '"><b>✨ 고품질 AI 음성</b><small>Gemini TTS (기본)</small></button>' +
-          '<button type="button" class="seg-btn" data-tts-engine="device" aria-pressed="' + (eng === 'device' ? 'true' : 'false') + '"><b>📱 기기 내장 음성</b><small>브라우저 TTS</small></button>' +
+          '<button type="button" class="seg-btn" data-tts-engine="gemini" aria-pressed="' + (eng === 'gemini' ? 'true' : 'false') + '"><b>AI 음성</b><small>원어민 발음</small></button>' +
+          '<button type="button" class="seg-btn" data-tts-engine="device" aria-pressed="' + (eng === 'device' ? 'true' : 'false') + '"><b>기기 음성</b><small>기본 TTS</small></button>' +
         '</div>' +
-        '<div class="sub">AI 음성은 아래에 저장한 <b>Gemini 키</b>로 6개 언어 원어민 발음(일본어·중국어·영어·프랑스어·이탈리아어·스페인어)을 만들어요. 키가 없거나 인터넷이 안 되면 <b>이 기기에 해당 언어 음성팩이 있을 때만</b> 기기 음성으로 대신 읽어요.</div>' +
       '</div>' +
       '<div class="field">' +
-        '<label for="setTtsVoice">🗣 원어민 음성 고르기 <span class="sub" style="font-weight:600">(Gemini TTS)</span></label>' +
+        '<label for="setTtsVoice">목소리</label>' +
         '<select id="setTtsVoice">' + TTS_VOICES.map(function (v) {
           return '<option value="' + v.id + '"' + (v.id === getTtsVoice() ? ' selected' : '') + '>' + esc(v.label) + '</option>';
         }).join('') + '</select>' +
-        '<div class="sub">Google 공식 프리빌트 보이스 10가지예요 (기본 <b>Kore</b>).</div>' +
       '</div>' +
       '<div class="field">' +
-        '<div class="tts-test-row">' +
-          '<button type="button" class="btn primary" id="setTtsTest">🔊 테스트 듣기</button>' +
-          '<span id="ttsTestMsg" class="tts-test-msg" role="status" aria-live="polite"></span>' +
-        '</div>' +
-        '<div class="sub" id="ttsTestHint">지금 고른 언어(' + esc(L.name) + ')로 「' + esc(TTS_TEST[L.code] || TTS_TEST.ja) + '」를 실제로 만들어 재생해 봐요.' + (ttsNow ? ' · 최근 성공 모델 <b>' + esc(ttsNow) + '</b>' : '') + '</div>' +
+        '<button type="button" class="btn primary" id="setTtsTest">🔊 테스트 듣기</button>' +
+        '<div id="ttsTestMsg" class="tts-test-msg" role="status" aria-live="polite"></div>' +
       '</div>' +
       '<div class="sep"></div>' +
       '<div class="field">' +
         '<label for="setKey">✨ Gemini API 키 &nbsp;<span class="state-pill ' + (hasKey ? 'on' : 'off') + '">' + (hasKey ? '등록됨' : '미등록') + '</span></label>' +
-        '<input id="setKey" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="' + (hasKey ? '저장됨 · 바꾸려면 새 키를 입력하세요' : 'AIza… (선택 입력 · 비워 두면 사용 안 함)') + '">' +
-        '<div class="sub">Google AI Studio에서 무료로 받은 키는 ① 자유 한국어 문장을 <b>자연스러운 현지 회화체 + 한글 발음 + 핵심 단어 + 다른 표현</b>으로 다듬고, ② <b>원어민 AI 음성(Gemini TTS)</b>을 만드는 데 함께 쓰여요. 키는 <b>이 브라우저(localStorage)에만</b> 저장되고 다른 곳으로 보내지 않아요(브라우저에서 Google로만 전송).</div>' +
-        '<div class="row" style="margin-top:8px">' +
+        '<input id="setKey" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="' + (hasKey ? '저장됨 · 바꾸려면 새 키를 입력' : 'AIza… (선택 입력)') + '">' +
+        '<div class="sub">이 브라우저에만 저장돼요 · AI 번역과 음성에 함께 써요.</div>' +
+        '<div class="row" style="margin-top:4px">' +
           '<button type="button" class="btn primary" id="setSave">저장</button>' +
           '<button type="button" class="btn danger" id="setDel">키 삭제</button>' +
-          '<a class="btn" style="display:inline-flex;align-items:center;text-decoration:none" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">AI Studio 키 받기 ↗</a>' +
+          '<a class="btn" style="display:inline-flex;align-items:center;text-decoration:none" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">키 발급 ↗</a>' +
         '</div>' +
+        '<div id="keyDiag" class="diag" role="status"' + (diagLine ? '' : ' hidden') + '>' + esc(diagLine) + '</div>' +
       '</div>' +
       '<div class="field">' +
-        '<label for="setModel">Gemini 모델 이름 <span class="sub" style="font-weight:600">(회화 번역용)</span></label>' +
+        '<label for="setModel">모델</label>' +
         '<input id="setModel" type="text" autocomplete="off" spellcheck="false" value="' + esc(getGeminiModel()) + '" placeholder="gemini-2.5-flash">' +
-        '<div class="sub">기본값은 <b>gemini-2.5-flash</b>. 다른 무료 모델로 바꾸고 싶을 때만 바꾸세요. (음성은 TTS 모델을 자동으로 골라요)</div>' +
       '</div>' +
       '<div class="sep"></div>' +
       '<div class="kv"><span>내장 회화</span><b>' + CATS.length + '가지 상황 · ' + TOTAL + '문장</b></div>' +
       '<div class="kv"><span>자유 번역 캐시</span><b>' + cacheN + '건</b></div>' +
       '<div class="kv"><span>즐겨찾기</span><b>' + favs.length + '개</b></div>' +
-      '<div class="kv"><span>음성 캐시(메모리)</span><b>' + ttsCache.size + '문장</b></div>' +
       '<div class="row" style="margin-top:10px">' +
         '<button type="button" class="btn" id="setClearCache">번역 캐시 비우기</button>' +
         '<button type="button" class="btn danger" id="setClearAll">즐겨찾기·최근 기록 지우기</button>' +
-      '</div>' +
-      '<p class="note" style="margin-top:14px">이 앱은 운영자 서버가 없어요. 내장 회화 ' + TOTAL + '문장은 오프라인에서도 동작하고, 자유 문장은 ① Gemini 키(등록 시) → ② 무료 MyMemory 번역 → ③ 실패 시 내장 유사 문장 안내 순서로 처리해요. 🔊 듣기는 ① Gemini TTS(저장한 키 · 원어민 AI 음성) → ② 실패·오프라인 시 해당 언어 음성팩이 있을 때만 기기 내장 TTS 순서예요.</p>';
+      '</div>';
   }
   function bindSettings() {
     var save = $('#setSave'), del = $('#setDel'), cc = $('#setClearCache'), ca = $('#setClearAll');
@@ -1899,8 +1940,7 @@
       segs[si].addEventListener('click', function () {
         store.set(K.ttsEngine, this.getAttribute('data-tts-engine') === 'device' ? 'device' : 'gemini');
         updateTtsEngineUI();
-        updateEngineInfo();
-        toast(getTtsEngine() === 'device' ? '기기 내장 음성으로 설정했어요' : '고품질 AI 음성(Gemini TTS)으로 설정했어요');
+        toast(getTtsEngine() === 'device' ? '기기 음성으로 설정했어요' : 'AI 음성으로 설정했어요');
       });
     }
     var tv = $('#setTtsVoice');
@@ -1913,19 +1953,19 @@
       if (m) store.set(K.model, m);
       if (k) {
         store.set(K.key, k);
+        clearKeyDiag();
         toast('Gemini 키를 이 브라우저에 저장했어요');
         if (!readStoredTtsModels()) { try { discoverTtsModels(k); } catch (e) {} }
       }
       else if (!getGeminiKey()) toast('키를 입력해 주세요');
       else toast('모델 설정을 저장했어요');
-      updateEngineInfo();
       renderSheet('settings');
       if (S.status === 'ready') renderResult();
     });
     if (del) del.addEventListener('click', function () {
       store.del(K.key);
+      clearKeyDiag();
       toast('Gemini 키를 삭제했어요');
-      updateEngineInfo();
       renderSheet('settings');
       if (S.status === 'ready') renderResult();
     });
@@ -2058,22 +2098,8 @@
       toast('📋 복사했어요');
     } catch (e) { toast('복사하지 못했어요. 길게 눌러 직접 복사해 주세요'); }
   }
-  function updateEngineInfo() {
-    var el = $('#engineInfo');
-    if (!el) return;
-    var tr = getGeminiKey()
-      ? '자유 문장: ✨ Gemini AI 맞춤 회화 (내 키 사용 중)'
-      : '자유 문장: 무료 번역(MyMemory) · ⚙️ 설정에서 Gemini 키를 넣으면 AI 맞춤 회화';
-    var tts;
-    if (getTtsEngine() === 'device') tts = '🔊 기기 내장 음성';
-    else if (getGeminiKey()) tts = '🔊 원어민 AI 음성(Gemini TTS)';
-    else tts = '🔊 기기 음성 · Gemini 키를 넣으면 원어민 AI 음성';
-    el.textContent = tr + ' · ' + tts;
-  }
   function updateNetState() {
-    var el = $('#netState'); if (!el) return;
     var off = navigator.onLine === false;
-    el.textContent = off ? '지금 오프라인 — 내장 회화는 그대로 사용 가능' : '온라인';
     var dot = $('#netDot'); if (dot) dot.classList.toggle('off', off);
   }
 
@@ -2107,13 +2133,13 @@
       var cand = ev.target.closest('[data-cand]');
       if (cand) {
         var it = ITEM_BY[cand.getAttribute('data-cand')];
-        if (it) { S.notice = ''; selectSentence(it, S.input, true); }
+        if (it) { selectSentence(it, S.input, true); }
         return;
       }
       var nx = ev.target.closest('[data-next]');
       if (nx) {
         var n2 = ITEM_BY[nx.getAttribute('data-next')];
-        if (n2) { S.notice = ''; selectSentence(n2, n2.ko, true); }
+        if (n2) { selectSentence(n2, n2.ko, true); }
         return;
       }
       var btn = ev.target.closest('[data-act]'); if (!btn) return;
@@ -2139,7 +2165,7 @@
     $('#catItems').addEventListener('click', function (ev) {
       var b = ev.target.closest('[data-item]'); if (!b) return;
       var it = ITEM_BY[b.getAttribute('data-item')]; if (!it) return;
-      S.input = it.ko; S.notice = ''; setInputValue(it.ko);
+      S.input = it.ko; setInputValue(it.ko);
       S.cands = [];
       selectSentence(it, it.ko, true);
     });
@@ -2222,8 +2248,6 @@
     renderLangBar();
     renderExamples();
     renderCatGrid();
-    updateDbInfo();
-    updateEngineInfo();
     updateNetState();
     setupMic();
     updateMicUI();

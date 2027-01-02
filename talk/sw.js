@@ -1,7 +1,7 @@
 /* TALK · 6개국어 여행회화 — service worker (scope: /talk/, 같은 오리진만 · 네트워크 우선 + 오프라인 폴백) */
-const CACHE = 'talk-v2';
+const CACHE = 'talk-v3';
 const ASSETS = [
-  './', './index.html', './css/style.css?v=2', './js/app.js?v=2',
+  './', './index.html', './css/style.css?v=3', './js/app.js?v=3',
   './data/01-basics.js', './data/02-airport.js', './data/03-hotel.js', './data/04-dining.js',
   './data/05-shopping.js', './data/06-transport.js', './data/07-car.js', './data/08-spa.js',
   './data/09-medical.js', './data/10-emergency.js', './data/roles.js',
