@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>INTERPRET · 2인 실시간 통역</title>
+<meta name="description" content="마주 앉아 버튼을 누르고 말하면 상대 언어로 바로 번역해 음성으로 들려주는 2인 실시간 통역. 8개 언어, 한국어↔외국어는 물론 외국어↔외국어도 가능.">
+<meta name="theme-color" content="#0f172a">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="INTERPRET">
+<meta name="format-detection" content="telephone=no">
+<link rel="stylesheet" href="./css/style.css?v=1">
+</head>
+<body>
+<main id="app" class="app">
+
+  <!-- ───────── 위쪽: 상대방 (상대 언어) ───────── -->
+  <section id="panelTop" class="panel panel-top" aria-label="상대방">
+    <div class="panel-inner">
+      <div class="panel-head">
+        <div class="lang-wrap">
+          <span id="flagTop" class="flag" aria-hidden="true"></span>
+          <select id="langTop" class="lang-pill" aria-label="상대방 언어"></select>
+        </div>
+        <div class="head-btns">
+          <button id="kbTop" class="icon-btn" type="button" aria-label="직접 입력" aria-pressed="false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="12" rx="2.5"/><path d="M7 10h.01M10.5 10h.01M14 10h.01M17 10h.01M8 14h8"/></svg>
+          </button>
+          <button id="playTop" class="icon-btn" type="button" aria-label="다시 듣기">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6"/><path d="M18 6.5a7.5 7.5 0 0 1 0 11"/></svg>
+          </button>
+        </div>
+      </div>
+      <div id="textTop" class="text-box is-empty" aria-live="polite">
+        <span class="watermark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5h16v10.5H10.5L6 19.5V16H4z"/><path d="M8 9.5h8M8 12.5h5"/></svg></span>
+        <div id="bigTop" class="big-text"></div>
+        <div id="subTop" class="sub-text"></div>
+      </div>
+      <div class="mic-row">
+        <button id="micTop" class="mic-btn" type="button" aria-label="상대방 말하기" aria-pressed="false">
+          <span class="mic-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5V21"/></svg></span>
+          <span class="mic-label">말하기</span>
+        </button>
+      </div>
+      <form id="typeFormTop" class="type-form" autocomplete="off" hidden>
+        <input id="typeInputTop" class="type-input" type="text" enterkeyhint="send" maxlength="300" aria-label="상대방 언어로 직접 입력">
+        <button class="type-send" type="submit">보내기</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- ───────── 가운데 조작 바 ───────── -->
+  <div id="centerBar" class="center-bar" role="toolbar" aria-label="통역 조작">
+    <button id="btnSwap" class="bar-btn" type="button" aria-label="언어 바꾸기" title="언어 바꾸기">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4 3.5 7.5 7 11"/><path d="M3.5 7.5H16a4 4 0 0 1 4 4"/><path d="M17 20l3.5-3.5L17 13"/><path d="M20.5 16.5H8a4 4 0 0 1-4-4"/></svg>
+    </button>
+    <button id="btnFlip" class="bar-btn bar-txt" type="button" aria-label="상대방 화면 180도 뒤집기" aria-pressed="false" title="180° 뒤집기">180°</button>
+    <button id="btnHist" class="bar-btn" type="button" aria-label="통역 기록" title="기록">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1"/><path d="M3.5 4.5v4h4"/><path d="M12 7.5V12l3 2"/></svg>
+    </button>
+    <button id="btnClear" class="bar-btn" type="button" aria-label="지우기" title="지우기">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M9 7V4.8h6V7"/><path d="M6.5 7l.9 12.2a1.5 1.5 0 0 0 1.5 1.3h6.2a1.5 1.5 0 0 0 1.5-1.3L17.5 7"/><path d="M10 11v5.5M14 11v5.5"/></svg>
+    </button>
+    <button id="btnSettings" class="bar-btn" type="button" aria-label="설정" title="설정">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      <span id="keyDot" class="key-dot" hidden aria-hidden="true"></span>
+    </button>
+  </div>
+
+  <!-- ───────── 아래쪽: 나 (내 언어) ───────── -->
+  <section id="panelBottom" class="panel panel-bottom" aria-label="나">
+    <div class="panel-inner">
+      <div class="panel-head">
+        <div class="lang-wrap">
+          <span id="flagBottom" class="flag" aria-hidden="true"></span>
+          <select id="langBottom" class="lang-pill" aria-label="내 언어"></select>
+        </div>
+        <div class="head-btns">
+          <button id="kbBottom" class="icon-btn" type="button" aria-label="직접 입력" aria-pressed="false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="12" rx="2.5"/><path d="M7 10h.01M10.5 10h.01M14 10h.01M17 10h.01M8 14h8"/></svg>
+          </button>
+          <button id="playBottom" class="icon-btn" type="button" aria-label="다시 듣기">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6"/><path d="M18 6.5a7.5 7.5 0 0 1 0 11"/></svg>
+          </button>
+        </div>
+      </div>
+      <div id="textBottom" class="text-box is-empty" aria-live="polite">
+        <span class="watermark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5h16v10.5H10.5L6 19.5V16H4z"/><path d="M8 9.5h8M8 12.5h5"/></svg></span>
+        <div id="bigBottom" class="big-text"></div>
+        <div id="subBottom" class="sub-text"></div>
+      </div>
+      <div class="mic-row">
+        <button id="micBottom" class="mic-btn" type="button" aria-label="내 언어로 말하기" aria-pressed="false">
+          <span class="mic-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5V21"/></svg></span>
+          <span class="mic-label">말하기</span>
+        </button>
+      </div>
+      <form id="typeFormBottom" class="type-form" autocomplete="off" hidden>
+        <input id="typeInputBottom" class="type-input" type="text" enterkeyhint="send" maxlength="300" aria-label="내 언어로 직접 입력">
+        <button class="type-send" type="submit">보내기</button>
+      </form>
+    </div>
+  </section>
+</main>
+
+<!-- 바텀 시트 (기록·설정) -->
+<div id="sheetBackdrop" class="sheet-backdrop" hidden>
+  <div id="sheet" class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+    <div class="sheet-head">
+      <h2 id="sheetTitle"></h2>
+      <button id="sheetClose" class="sheet-close" type="button" aria-label="닫기">✕</button>
+    </div>
+    <div id="sheetBody" class="sheet-body"></div>
+  </div>
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script src="./js/app.js?v=1"></script>
+</body>
+</html>
