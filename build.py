@@ -839,6 +839,15 @@ def build_index(posts: list[dict]) -> str:
       </div>
     </section>
 
+    <section aria-label="사장님 AI 실험실" style="padding:18px 0 0">
+      <div class="wrap">
+        <a href="club/" style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:#eef4ef;border:1px solid #cfe0d5;border-radius:12px;padding:14px 18px;text-decoration:none;color:#143d2d">
+          <span style="flex:0 0 auto;display:inline-flex;align-items:center;background:#1f5c43;color:#fff;font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;letter-spacing:-.01em">NEW · 무료 실전방</span>
+          <span style="flex:1 1 320px;font-size:15px;line-height:1.55;letter-spacing:-.01em"><strong style="font-weight:700">사장님 AI 실험실</strong> — AI로 직원 없이 가게·부업을 굴리는 50대 현역 사장님들의 무료 실전방. 무료 도구 3종과 매장 앱 월 구독(월 1.49만~) 안내 보기 <span style="color:#1f5c43;font-weight:700">→</span></span>
+        </a>
+      </div>
+    </section>
+
     <section class="section">
       <div class="wrap">
         <div class="section-head">
@@ -1182,6 +1191,7 @@ def build_sitemap(posts: list[dict], pages: dict[str, dict]) -> str:
         urls.append((cat_url(slug, True), cat_newest, "0.7", "weekly"))
     for page in pages.values():
         urls.append((f"{SITE_URL}/{page['key']}.html", page["updated"], "0.5", "yearly"))
+    urls.append((f"{SITE_URL}/club/", "2027-01-02", "0.8", "weekly"))
     for post in posts:
         urls.append((post_url(post, True), post["updated"], "0.9", "monthly"))
     rows = "\n".join(
