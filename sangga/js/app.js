@@ -1046,133 +1046,24 @@
     return (phoneIsAnsim(l) ? '안심번호 보기' : '연락처 보기') + ' · 직거래 문의';
   }
   /* ===================== 길뷰 거리뷰 연동 (sajangtip.com/roadview) =====================
-   * 길뷰는 ?mode=kakao&from=주소·장소&to=주소·장소&t=walk&view=roadview 로 열면
-   * 두 지점 사이의 짧은 산책 경로를 따라 로드뷰를 바로 띄운다. (좌표 문자열은 지오코딩되지 않음)
-   * 매물 좌표 주변의 공개 주소·도로명·역 같은 지명만 사용하고, 상호·상세 번지·전화번호는 넘기지 않는다. */
-  var rvPlanCache = {};
-  function rvKeyOf(l) { return l.id + '|' + num(l.lat) + ',' + num(l.lng) + '|' + String(l.address || ''); }
-  function rvTokens(l) {
-    var raw = String(l.address || '');
-    var cityM = raw.match(/(서울|부산|대구|인천|광주|대전|울산|세종|경기|강원|충북|충남|전북|전남|경북|경남|제주)/);
-    var guM = raw.match(/([가-힣]+(?:구|시|군))/);
-    var dongM = raw.match(/([가-힣]{1,4}동)/);
-    var dong = '';
-    if (dongM) dong = dongM[1];
-    else if (l.dong && l.dong !== '기타' && /(동|가)$/.test(l.dong)) dong = l.dong;
-    var tokens = raw.split(/[\s·(),\[\]]+/).filter(Boolean);
-    var road = '';
-    tokens.forEach(function (t) {
-      if (/^[가-힣0-9]{3,12}(로|길)$/.test(t) && t.length > road.length) road = t;
-    });
-    var landmarks = [];
-    tokens.forEach(function (t) {
-      if (!/^[가-힣]{2,12}(역|병원|대학교|공원|시장|백화점|아울렛|타워|광장|몰|대교)$/.test(t)) return;
-      if (t === dong || t === road || landmarks.indexOf(t) >= 0) return;
-      landmarks.push(t);
-    });
-    return { raw: raw, city: cityM ? cityM[1] : '', gu: guM ? guM[1] : '', dong: dong, road: road, landmarks: landmarks };
-  }
-  function rvCandidates(l) {
-    var t = rvTokens(l);
-    var out = [], seen = {};
-    function add(q, kind) {
-      q = String(q || '').trim().replace(/\s+/g, ' ');
-      if (q.length < 2 || seen[q]) return;
-      seen[q] = 1;
-      out.push({ q: q, kind: kind });
-    }
-    var clean = t.raw.trim();
-    if (clean && clean.length <= 46 && !/[·()]/.test(clean) && !/일대/.test(clean) && /\d/.test(clean)) add(clean, 'full');
-    if (t.road) add([t.city, t.gu, t.road].filter(Boolean).join(' '), 'road');
-    if (t.dong) add([t.city, t.gu, t.dong].filter(Boolean).join(' '), 'dong');
-    t.landmarks.forEach(function (lm) { add(lm, 'landmark'); });
-    if (t.gu) add([t.city, t.gu].filter(Boolean).join(' '), 'gu');
-    return out;
-  }
-  function defaultRoadviewUrl(l) {
-    var t = rvTokens(l);
-    var dongQ = [t.city, t.gu, t.dong].filter(Boolean).join(' ');
-    var roadQ = [t.city, t.gu, t.road].filter(Boolean).join(' ');
-    var to = roadQ || dongQ || String(l.address || '').split(/[·,(]/)[0].trim() || t.city || '서울';
-    var from = dongQ || t.gu || t.city || to;
-    if (from === to) from = roadQ && roadQ !== to ? roadQ : (t.gu || t.city || '서울');
-    if (from === to) return ROADVIEW_BASE;
-    return ROADVIEW_BASE + '?mode=kakao&from=' + encodeURIComponent(from) + '&to=' + encodeURIComponent(to) + '&t=walk&step=50&view=roadview';
-  }
-  function resolveRoadview(l) {
-    var cands = rvCandidates(l);
-    if (!cands.length) return Promise.resolve(null);
-    return Promise.all(cands.map(function (c) {
-      return geoLookup(c.q).then(function (res) { return { c: c, res: res || [] }; });
-    })).then(function (pairs) {
-      var listing = { lat: num(l.lat), lng: num(l.lng) };
-      var anchors = [];
-      function pushAnchor(q, r, kind) {
-        if (!q || !r) return;
-        for (var i = 0; i < anchors.length; i++) if (anchors[i].q === q) return;
-        anchors.push({ q: q, name: r.name || q, lat: num(r.lat), lng: num(r.lng), dList: haversineM(listing, r), kind: kind || r.kind });
-      }
-      pairs.forEach(function (p) {
-        var r0 = p.res && p.res[0];
-        if (!r0) return;
-        pushAnchor(p.c.q, r0, p.c.kind);
-        // 같은 검색 결과 중 주소형(동 명칭) 결과도 후보로 (가까운 다른 지점 확보)
-        if (p.c.kind === 'dong' || p.c.kind === 'road') {
-          for (var i = 1; i < Math.min(p.res.length, 4); i++) {
-            var r = p.res[i];
-            if (r && r.kind === 'address' && r.name && r.name !== r0.name) pushAnchor(r.name, r, 'addr-sub');
-          }
-        }
-      });
-      var near = anchors.filter(function (a) { return a.dList <= 2500; });
-      if (near.length >= 2) anchors = near;
-      if (!anchors.length) return null;
-      anchors.sort(function (a, b) { return a.dList - b.dList; });
-      var to = anchors[0];
-      var from = null, bestScore = Infinity;
-      for (var i = 1; i < anchors.length; i++) {
-        var d = haversineM(to, anchors[i]);
-        if (d < 45) continue;
-        var score = Math.abs(d - 180);
-        if (d > 600) score += (d - 600) * 2;
-        if (score < bestScore) { bestScore = score; from = anchors[i]; }
-      }
-      if (!from) return null;
-      var dist = Math.round(haversineM(from, to));
-      var step = dist <= 300 ? 25 : (dist <= 800 ? 50 : 100);
-      var url = ROADVIEW_BASE + '?mode=kakao&from=' + encodeURIComponent(from.q) + '&to=' + encodeURIComponent(to.q) +
-        '&t=walk&step=' + step + '&view=roadview';
-      return { url: url, from: from.q, to: to.q, dist: dist, step: step };
-    }).catch(function () { return null; });
+   * 매물의 정확한 좌표를 길뷰의 "단일 좌표" 모드로 그대로 넘긴다:
+   *   https://sajangtip.com/roadview/?mode=kakao&lat=<lat>&lng=<lng>&view=roadview
+   * 길뷰는 그 좌표에서 가장 가까운 카카오 로드뷰를 멈춘 화면으로 띄우고, 시선(pan)을 좌표 쪽으로 돌린다.
+   * 경로 검색·지오코딩·자동 재생 없음. 좌표 외에 상호·주소·전화번호는 넘기지 않는다. */
+  function roadviewUrlOf(l) {
+    var lat = num(l.lat), lng = num(l.lng);
+    if (!lat || !lng || !isFinite(lat) || !isFinite(lng)) return '';
+    return ROADVIEW_BASE + '?mode=kakao&lat=' + lat.toFixed(6) + '&lng=' + lng.toFixed(6) + '&view=roadview';
   }
   function roadviewRowHTML(l) {
     var lat = num(l.lat), lng = num(l.lng);
-    if (!lat || !lng) return '';
-    var key = rvKeyOf(l);
-    var plan = rvPlanCache[key];
-    var rvUrl = (plan && plan.url) || defaultRoadviewUrl(l);
+    var rvUrl = roadviewUrlOf(l);
+    if (!rvUrl) return '';
     var kakao = 'https://map.kakao.com/link/roadview/' + lat.toFixed(6) + ',' + lng.toFixed(6);
     return '<div class="rv-row" data-rv-row="1">' +
-      '<a class="rv-btn rv-main" href="' + esc(rvUrl) + '" target="_blank" rel="noopener" aria-label="길뷰 거리뷰 새 창에서 열기"' +
-        (plan ? ' data-rv-ready="1" title="약 ' + plan.dist + 'm 산책 경로 주변 거리뷰"' : ' data-rv-ready="0"') + '>🚶 길뷰 거리뷰</a>' +
+      '<a class="rv-btn rv-main" href="' + esc(rvUrl) + '" target="_blank" rel="noopener" aria-label="길뷰 거리뷰 새 창에서 열기" title="매물 좌표의 로드뷰">🚶 길뷰 거리뷰</a>' +
       '<a class="rv-btn" href="' + esc(kakao) + '" target="_blank" rel="noopener" aria-label="카카오맵 거리뷰 새 창에서 열기">카카오맵 거리뷰</a>' +
       '</div>';
-  }
-  function applyRoadviewPlan(l, plan) {
-    var a = document.querySelector('#detailScroll .rv-main');
-    if (!a) return;
-    a.href = plan.url;
-    a.setAttribute('data-rv-ready', '1');
-    a.title = '약 ' + plan.dist + 'm 산책 경로 주변 거리뷰';
-  }
-  function scheduleRoadview(l) {
-    var key = rvKeyOf(l);
-    if (rvPlanCache[key] && rvPlanCache[key].url) { applyRoadviewPlan(l, rvPlanCache[key]); return; }
-    resolveRoadview(l).then(function (plan) {
-      if (!plan) return;
-      rvPlanCache[key] = plan;
-      if (state.detailId === l.id) applyRoadviewPlan(l, plan);
-    });
   }
 
   function renderDetail(l) {
@@ -1261,7 +1152,6 @@
     renderDetail(l);
     openOverlay('detailOverlay');
     var sc = $('#detailScroll'); if (sc) sc.scrollTop = 0;
-    scheduleRoadview(l);
     try {
       var u = new URL(location.href);
       u.searchParams.set('id', id);
@@ -2987,12 +2877,9 @@
       };
     },
     geocode: function (q) { return geoLookup(q); },
-    roadviewPlan: function (id) {
+    roadviewUrl: function (id) {
       var l = findListing(id);
-      if (!l) return Promise.resolve(null);
-      var key = rvKeyOf(l);
-      if (rvPlanCache[key]) return Promise.resolve(rvPlanCache[key]);
-      return resolveRoadview(l).then(function (plan) { if (plan) rvPlanCache[key] = plan; return plan; });
+      return l ? (roadviewUrlOf(l) || null) : null;
     },
     refresh: function () { return refreshRemote(); }
   };

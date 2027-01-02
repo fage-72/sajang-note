@@ -56,6 +56,15 @@ const T = {
     noKeyGoogleD: '해외 모드는 사용자의 Google Maps API 키로 동작합니다. 키는 이 브라우저에만 저장되고 서버로 보내지 않습니다. 키 없이도 아래 ‘데모 미리보기’로 화면 구성을 볼 수 있어요.',
     noPanoT: '이 경로에는 로드뷰 사진이 없어요',
     noPanoD: '촬영되지 않은 구간(공원·건물 안쪽 등)이거나, 경로가 로드뷰 촬영 도로에서 너무 멀리 떨어져 있어요. 다른 이동 수단이나 다른 주소로 다시 시도해 보세요.',
+    pointLoading: '이 위치의 로드뷰를 찾는 중…',
+    pointFinding: '주변 로드뷰 사진을 확인하는 중…',
+    pointDefaultLabel: '매물 주변 위치',
+    pointPin: '이 위치',
+    pointDist: '도로까지 {d}m',
+    pointDistHere: '도로변 바로',
+    openKakaoPoint: '카카오맵 거리뷰 열기',
+    noPanoPointT: '이 위치 주변에는 로드뷰가 없어요',
+    noPanoPointD: '좌표에서 150m 안에 촬영된 도로가 없습니다. 카카오맵 거리뷰로 확인해 보세요.',
     errNoKakaoKeyT: '카카오 JavaScript 키가 아직 연결되지 않았어요',
     errNoKakaoKeyD: '운영 설정(js/config.js)에 카카오 JavaScript 키와 Worker 주소가 필요합니다. 카카오맵에서 같은 경로를 확인해 보세요.',
     errNoRestT: '카카오 REST 키가 Worker에 아직 없어요',
@@ -146,6 +155,15 @@ const T = {
     noKeyGoogleD: 'Global mode uses your own Google Maps API key. It stays in this browser only. You can still try the demo preview below.',
     noPanoT: 'No street-view coverage on this route',
     noPanoD: 'This section has no panoramas (parks, building interiors, or too far from a mapped road). Try another mode or address.',
+    pointLoading: 'Finding the street view for this spot…',
+    pointFinding: 'Checking nearby panoramas…',
+    pointDefaultLabel: 'Location',
+    pointPin: 'This spot',
+    pointDist: '{d}m to the road',
+    pointDistHere: 'At the roadside',
+    openKakaoPoint: 'Open Kakao Map road view',
+    noPanoPointT: 'No street view around this spot',
+    noPanoPointD: 'No panorama was found within 150m of these coordinates. Try Kakao Map road view instead.',
     errNoKakaoKeyT: 'Kakao JavaScript key is not connected yet',
     errNoKakaoKeyD: 'js/config.js needs the Kakao JavaScript key and Worker URL. Try the route in Kakao Map meanwhile.',
     errNoRestT: 'Kakao REST key is not on the Worker yet',
@@ -227,8 +245,10 @@ const S = {
   workerConfigured: null,
   demo: null,
   view: 'split',
+  point: null,      // single-point mode (?lat=&lng=): { lat, lng, label } | null
+  pointMeta: null,  // { panoLat, panoLng, dist, heading } after the panorama loads
 };
-const K = { ready: false, sdkPromise: null, map: null, roadview: null, rvClient: null, overlays: null, curOverlay: null, lastPano: null, pendingPan: null };
+const K = { ready: false, sdkPromise: null, map: null, roadview: null, rvClient: null, overlays: null, curOverlay: null, pointOverlay: null, lastPano: null, pendingPan: null };
 const G = { loadedKey: null, loaded: false, promise: null, map: null, pano: null, overlays: null, curMarker: null, lastPano: null, svService: null, authFailed: false };
 
 const $ = (id) => document.getElementById(id);
@@ -369,7 +389,7 @@ function renderViewerMsg() {
   const type = S.msgType;
   if (!type) { el.hidden = true; el.innerHTML = ''; return; }
   el.hidden = false;
-  const fb = `<a class="lnk" href="${esc(fallbackHref(S.mode))}" target="_blank" rel="noopener">${esc(S.mode === 'kakao' ? t('openKakao') : t('openGoogle'))}</a>`;
+  const fb = `<a class="lnk" href="${esc(fallbackHref(S.mode))}" target="_blank" rel="noopener">${esc(S.mode === 'kakao' ? (S.point ? t('openKakaoPoint') : t('openKakao')) : t('openGoogle'))}</a>`;
   const bGuide = `<button type="button" class="bigbtn ghost" data-act="guide">${esc(t('guideBtn'))}</button>`;
   const bDemo = `<button type="button" class="bigbtn ghost" data-act="demo">${esc(t('actDemo'))}</button>`;
   const bRetry = `<button type="button" class="bigbtn primary" data-act="retry">${esc(t('actRetry'))}</button>`;
@@ -380,7 +400,7 @@ function renderViewerMsg() {
       <p>${esc(S.mode === 'kakao' ? t('idleKakaoD') : t('idleGoogleD'))}</p>
       <div class="msg-actions">${S.mode === 'google' ? bDemo : ''}${bGuide}</div></div>`;
   } else if (type === 'loading') {
-    inner = `<div class="msg-box"><div class="spin"></div><p>${esc(t('loadingRoute'))}</p></div>`;
+    inner = `<div class="msg-box"><div class="spin"></div><p>${esc((S.msgExtra && S.msgExtra.text) || t('loadingRoute'))}</p></div>`;
   } else if (type === 'matching') {
     const n = S.msgExtra.n || 0, total = S.msgExtra.total || 1;
     inner = `<div class="msg-box"><div class="spin"></div><p id="matchTxt">${esc(t('matching', { n, total }))}</p>
@@ -393,6 +413,9 @@ function renderViewerMsg() {
       <div class="msg-actions">${bDemo}${bGuide}</div></div>`;
   } else if (type === 'noPano') {
     inner = `<div class="msg-box"><div class="msg-ico">${ICO.warn}</div><h3>${esc(t('noPanoT'))}</h3><p>${esc(t('noPanoD'))}</p>
+      <div class="msg-actions">${fb}${bRetry}</div></div>`;
+  } else if (type === 'noPanoPoint') {
+    inner = `<div class="msg-box"><div class="msg-ico">${ICO.warn}</div><h3>${esc(t('noPanoPointT'))}</h3><p>${esc(t('noPanoPointD'))}</p>
       <div class="msg-actions">${fb}${bRetry}</div></div>`;
   } else if (type === 'error') {
     const ex = S.msgExtra || {};
@@ -416,6 +439,9 @@ function syncMapMsgOverlay(type) {
   } else if (type === 'noPano') {
     mm.hidden = false;
     mm.textContent = t('noPanoT') + '\n' + t('noPanoD');
+  } else if (type === 'noPanoPoint') {
+    mm.hidden = false;
+    mm.textContent = t('noPanoPointT') + '\n' + t('noPanoPointD');
   } else if (type === 'noKeyKakao' || type === 'noKeyGoogle') {
     mm.hidden = false;
     mm.textContent = [t(type === 'noKeyKakao' ? 'noKeyKakaoT' : 'noKeyGoogleT'), t(type === 'noKeyKakao' ? 'noKeyKakaoD' : 'noKeyGoogleD')].join('\n');
@@ -437,6 +463,7 @@ function updateMatchProgress(n, total) {
  * fallback links
  * ============================================================ */
 function fallbackHref(mode) {
+  if (S.point && mode === 'kakao') return 'https://map.kakao.com/link/roadview/' + S.point.lat.toFixed(6) + ',' + S.point.lng.toFixed(6);
   const from = (S.geo && S.geo.from) || null;
   const to = (S.geo && S.geo.to) || null;
   const ft = S.fromTxt || '', tt = S.toTxt || '';
@@ -532,16 +559,17 @@ function kakaoInit() {
   K.rvClient = new kakao.maps.RoadviewClient();
   kakao.maps.event.addListener(K.roadview, 'init', () => {
     if (K.pendingPan != null) { try { K.roadview.setViewpoint({ pan: K.pendingPan, tilt: 0, zoom: 0 }); } catch (e) {} }
+    if (S.point) applyPointHeading(S.point);
   });
 }
 
-function kakaoNearest(lat, lng) {
+function kakaoNearest(lat, lng, radius) {
   return new Promise((resolve) => {
     if (!K.rvClient) { resolve(null); return; }
     let done = false;
     const timer = setTimeout(() => { if (!done) { done = true; resolve(null); } }, 6000);
     try {
-      K.rvClient.getNearestPanoId(new window.kakao.maps.LatLng(lat, lng), 50, (panoId) => {
+      K.rvClient.getNearestPanoId(new window.kakao.maps.LatLng(lat, lng), radius || 50, (panoId) => {
         if (done) return; done = true; clearTimeout(timer);
         resolve(panoId == null ? null : { panoId: String(panoId) });
       });
@@ -582,8 +610,9 @@ function kakaoClearOverlays() {
   try {
     if (K.overlays) { K.overlays.poly.setMap(null); K.overlays.start.setMap(null); K.overlays.end.setMap(null); }
     if (K.curOverlay) K.curOverlay.setMap(null);
+    if (K.pointOverlay) K.pointOverlay.setMap(null);
   } catch (e) {}
-  K.overlays = null; K.curOverlay = null; K.lastPano = null; K.pendingPan = null;
+  K.overlays = null; K.curOverlay = null; K.pointOverlay = null; K.lastPano = null; K.pendingPan = null;
   if (!G.overlays) $('mapMsg').hidden = false;
 }
 
@@ -619,6 +648,152 @@ function kakaoShowStop(i) {
   setTimeout(apply, 420);
   if (K.curOverlay) K.curOverlay.setPosition(pos);
   if (K.map) K.map.panTo(pos);
+}
+
+/* ============================================================
+ * single-point mode (?mode=kakao&lat=<lat>&lng=<lng>&view=roadview)
+ *   — one exact coordinate (e.g. a listing pin): no route, no geocoding,
+ *     no auto-play; the nearest panorama is shown stopped and the camera
+ *     faces the pin from wherever that panorama sits.
+ * ============================================================ */
+function readPointFromUrl(p) {
+  const rawLat = p.get('lat'), rawLng = p.get('lng');
+  if (rawLat == null || rawLng == null || rawLat === '' || rawLng === '') return null;
+  const lat = Number(rawLat), lng = Number(rawLng);
+  if (!isFinite(lat) || !isFinite(lng)) return null;
+  if (lat < -90 || lat > 90 || lng < -180 || lng > 180) return null;
+  if (Math.abs(lat) < 1e-7 && Math.abs(lng) < 1e-7) return null;
+  const label = String(p.get('label') || '').replace(/\s+/g, ' ').trim().slice(0, 60);
+  return { lat, lng, label };
+}
+
+function clearPointMeta() {
+  S.pointMeta = null;
+  const v = $('viewer');
+  if (!v) return;
+  ['pointLat', 'pointLng', 'panoLat', 'panoLng', 'panoDist', 'panoHeading', 'panoId', 'panoRadius'].forEach((k) => { delete v.dataset[k]; });
+}
+
+function endPointMode() {
+  S.point = null;
+  document.body.classList.remove('point-mode');
+  const b = $('pointBanner'); if (b) b.hidden = true;
+  clearPointMeta();
+}
+
+function renderPointBanner(pt, meta) {
+  const b = $('pointBanner'), lbl = $('pointLabel'), dist = $('pointDist');
+  if (!b || !lbl) return;
+  lbl.textContent = (pt && pt.label) || t('pointDefaultLabel'); // textContent: never injects HTML
+  if (dist) {
+    let txt = '';
+    if (meta && meta.dist != null) txt = meta.dist < 1.5 ? t('pointDistHere') : t('pointDist', { d: Math.round(meta.dist) });
+    dist.textContent = txt;
+    dist.hidden = !txt;
+  }
+  b.hidden = false;
+}
+
+function showPointBadges() {
+  const vb = $('vBadge'); if (vb) vb.hidden = false;
+  const vc = $('vCompass'); if (vc) vc.hidden = false;
+  const va = $('vActions'); if (va) va.hidden = true;
+  const vbot = $('vBottom'); if (vbot) vbot.hidden = true;
+}
+
+function kakaoDrawPoint(pt) {
+  const { kakao } = window;
+  kakaoClearOverlays();
+  const pos = new kakao.maps.LatLng(pt.lat, pt.lng);
+  K.map.setCenter(pos);
+  K.map.setLevel(3);
+  const pin = new kakao.maps.CustomOverlay({ position: pos, content: makePin(t('pointPin'), 'point'), yAnchor: 1, xAnchor: 0.5 });
+  pin.setMap(K.map);
+  K.pointOverlay = pin;
+  $('mapMsg').hidden = true;
+}
+
+/* Face the camera at the pin: pan = bearing from the panorama position to (lat,lng). */
+function applyPointHeading(pt) {
+  if (!pt || !K.roadview) return;
+  let pos = null;
+  try { pos = K.roadview.getPosition(); } catch (e) {}
+  if (!pos || typeof pos.getLat !== 'function') return;
+  const p = { lat: pos.getLat(), lng: pos.getLng() };
+  if (!isFinite(p.lat) || !isFinite(p.lng)) return;
+  const dist = hav(p, pt);
+  const face = dist > 1.5 ? Math.round(bearingOf(p, pt)) % 360 : null;
+  if (face != null) { try { K.roadview.setViewpoint({ pan: face, tilt: 0, zoom: 0 }); } catch (e) {} }
+  let pan = face;
+  if (pan == null) {
+    try { const vp = K.roadview.getViewpoint(); if (vp && isFinite(vp.pan)) pan = Math.round(((vp.pan % 360) + 360) % 360); } catch (e) {}
+  }
+  S.pointMeta = { panoLat: p.lat, panoLng: p.lng, dist, heading: pan };
+  const v = $('viewer');
+  if (v) {
+    v.dataset.pointLat = pt.lat.toFixed(6); v.dataset.pointLng = pt.lng.toFixed(6);
+    v.dataset.panoLat = p.lat.toFixed(6); v.dataset.panoLng = p.lng.toFixed(6);
+    v.dataset.panoDist = dist.toFixed(2);
+    if (pan != null) v.dataset.panoHeading = String(pan);
+  }
+  if (pan != null) {
+    const arrow = $('vCompassArrow'); if (arrow) arrow.style.transform = 'rotate(' + pan + 'deg)';
+    $('vHeading').textContent = pan + '°';
+  }
+  renderPointBanner(pt, S.pointMeta);
+  updateMapChip();
+}
+
+function kakaoShowPointPano(pt, panoId, radius) {
+  const { kakao } = window;
+  const target = new kakao.maps.LatLng(pt.lat, pt.lng);
+  K.lastPano = null; K.pendingPan = null;
+  try { K.roadview.setPanoId(Number(panoId), target); }
+  catch (e) { try { K.roadview.setPanoId(panoId, target); } catch (e2) {} }
+  const v = $('viewer');
+  if (v) { v.dataset.panoId = String(panoId); v.dataset.panoRadius = String(radius); }
+  hideMsg();
+  showPointBadges();
+  updatePlayUI();
+  // the panorama position is only known once loaded → re-apply while it settles
+  [0, 180, 450, 900, 1500].forEach((ms) => setTimeout(() => { if (S.point === pt) applyPointHeading(pt); }, ms));
+}
+
+async function runPoint() {
+  const pt = S.point;
+  if (!pt) return;
+  clearRouteView();
+  document.body.classList.add('point-mode');
+  renderPointBanner(pt, null);
+  const job = ++S.job;
+  setBusy(true);
+  S.msgExtra = {};
+  $('mapMsg').textContent = t('pointLoading'); $('mapMsg').hidden = false;
+  showMsg('loading', { text: t('pointLoading') });
+  try {
+    if (S.mode !== 'kakao' || !KAKAO_KEY) throw rerr('no_kakao_key');
+    await ensureKakao();
+    if (job !== S.job || !S.point) return;
+    kakaoInit();
+    kakaoDrawPoint(pt);
+    showMsg('loading', { text: t('pointFinding') });
+    let radius = 50;
+    let r = await kakaoNearest(pt.lat, pt.lng, radius);
+    if (job !== S.job || !S.point) return;
+    if (!r) {
+      radius = 150;
+      r = await kakaoNearest(pt.lat, pt.lng, radius);
+      if (job !== S.job || !S.point) return;
+    }
+    if (!r || r.panoId == null) { showMsg('noPanoPoint'); updatePlayUI(); return; }
+    kakaoShowPointPano(pt, r.panoId, radius);
+  } catch (e) {
+    if (job !== S.job) return;
+    if (e && String(e.message || '').indexOf('Failed to fetch') >= 0) e = rerr('network');
+    handleError(e);
+  } finally {
+    if (job === S.job) setBusy(false);
+  }
 }
 
 /* ============================================================
@@ -844,6 +1019,7 @@ async function runPreview() {
     return;
   }
   const mode = S.mode;
+  if (S.point) endPointMode();
   clearRouteView();
   const job = ++S.job;
   updateUrl();
@@ -1155,6 +1331,14 @@ function renderInfo() {
 function updateMapChip() {
   const chip = $('mapChip');
   if (!chip || S.view !== 'map') return;
+  if (S.point && !S.route) {
+    const lbl = S.point.label || t('pointDefaultLabel');
+    const m = S.pointMeta;
+    const distTxt = m && m.dist != null ? (m.dist < 1.5 ? t('pointDistHere') : t('pointDist', { d: Math.round(m.dist) })) : '';
+    chip.innerHTML = `<span class="mc-route"><i class="fdot end"></i><span>${esc(lbl)}</span></span>` +
+      (distTxt ? `<span class="mc-sep">·</span><span class="mc-meta">${esc(distTxt)}</span>` : '');
+    return;
+  }
   if (!S.route || !S.geo.from || !S.geo.to) {
     const f0 = $('inFrom').value.trim(), t0 = $('inTo').value.trim();
     if (S.busy) chip.innerHTML = `<span class="mc-load">${esc(t('loadingRoute'))}</span>`;
@@ -1338,6 +1522,14 @@ function viewParam(v) { return v === 'roadview' || v === 'map' ? v : ''; }
 function shareUrl(overrideView) {
   const p = new URLSearchParams();
   p.set('mode', S.mode);
+  if (S.point && !S.route) {
+    p.set('lat', S.point.lat.toFixed(6));
+    p.set('lng', S.point.lng.toFixed(6));
+    if (S.point.label) p.set('label', S.point.label);
+    const vp = viewParam(overrideView !== undefined ? overrideView : S.view);
+    if (vp) p.set('view', vp);
+    return location.origin + location.pathname + '?' + p.toString();
+  }
   const f = $('inFrom').value.trim(), tt = $('inTo').value.trim();
   if (f) p.set('from', f);
   if (tt) p.set('to', tt);
@@ -2019,7 +2211,10 @@ function readUrl() {
   if (p.get('from')) S.fromTxt = p.get('from');
   if (p.get('to')) S.toTxt = p.get('to');
   S.view = viewParam(p.get('view')) || 'split';
-  return !!(S.fromTxt && S.toTxt);
+  const hasRoute = !!(S.fromTxt && S.toTxt);
+  // single-point coordinates win only when no route is given (Kakao only)
+  S.point = (!hasRoute && S.mode === 'kakao') ? readPointFromUrl(p) : null;
+  return hasRoute;
 }
 
 function syncSeg() {
@@ -2048,7 +2243,7 @@ function bindEvents() {
 
   $('modeSeg').addEventListener('click', (e) => {
     const b = e.target.closest('button[data-mode]');
-    if (b && b.dataset.mode !== S.mode) setMode(b.dataset.mode);
+    if (b && b.dataset.mode !== S.mode) { if (S.point) endPointMode(); setMode(b.dataset.mode); }
   });
 
   $('transportSeg').addEventListener('click', (e) => {
@@ -2128,7 +2323,7 @@ function bindEvents() {
     const act = b.dataset.act;
     if (act === 'guide') openGuide();
     else if (act === 'demo') startDemo();
-    else if (act === 'retry') { if (S.route && S.geo.from && !S.stops.length) resample(); else runPreview(); }
+    else if (act === 'retry') { if (S.point) runPoint(); else if (S.route && S.geo.from && !S.stops.length) resample(); else runPreview(); }
   });
 
   $('btnSettings').addEventListener('click', openGuide);
@@ -2204,6 +2399,9 @@ function init() {
     const ready = (S.mode === 'kakao' && KAKAO_KEY) || (S.mode === 'google' && S.googleKey);
     if (ready) { setTimeout(() => runPreview(), 80); }
     else showMsg(S.mode === 'kakao' ? 'noKeyKakao' : 'noKeyGoogle');
+  } else if (S.point) {
+    if (KAKAO_KEY) setTimeout(() => runPoint(), 80);
+    else showMsg('noKeyKakao');
   }
 }
 
