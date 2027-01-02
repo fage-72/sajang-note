@@ -88,7 +88,7 @@
       var b = document.createElement("button");
       b.type = "button";
       b.className = "btn btn-block btn-ghost";
-      b.setAttribute("data-join-cta", "");
+      b.setAttribute("data-alarm-cta", "");
       b.textContent = "곧 오픈 · 사전 알림 신청";
       slot.appendChild(b);
     }
@@ -373,6 +373,9 @@
   document.addEventListener("click", function (e) {
     var t = e.target;
     if (!(t instanceof Element)) return;
+
+    var alarm = t.closest("[data-alarm-cta]");
+    if (alarm) { e.preventDefault(); openModal("alarm", "free"); return; }
 
     var join = t.closest("[data-join-cta]");
     if (join) { e.preventDefault(); handleJoin(); return; }
