@@ -8,8 +8,8 @@
    예)  kakaoOpenChatUrl: "https://open.kakao.com/o/abc1234",
    ============================================================ */
 window.CLUB_CONFIG = {
-  // ① 카카오톡 오픈채팅 (1순위 메인 소통방)
-  kakaoOpenChatUrl: "",
+  // ① 카카오톡 오픈채팅 (1순위 메인 소통방) — 방 이름: 자영업사장님을 위한 AI응용
+  kakaoOpenChatUrl: "https://open.kakao.com/o/glKl673i",
 
   // ② 네이버 카페 (자료·후기 아카이브)
   naverCafeUrl: "",

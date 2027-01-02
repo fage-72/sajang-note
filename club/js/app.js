@@ -47,6 +47,20 @@
     el.textContent = cfg.contactEmail;
   });
 
+  /* ───────── 무료 입장 버튼: 오픈채팅 주소가 있으면 실제 링크(a)로 바꿔 새 창으로 엽니다 ───────── */
+  var kakaoOpenUrl = String(cfg.kakaoOpenChatUrl || "").trim();
+  if (kakaoOpenUrl) {
+    $all("button[data-join-cta]").forEach(function (btn) {
+      var a = document.createElement("a");
+      a.className = btn.className;
+      a.href = kakaoOpenUrl;
+      a.target = "_blank";
+      a.rel = "noopener";
+      a.textContent = btn.textContent;
+      btn.parentNode.replaceChild(a, btn);
+    });
+  }
+
   /* ───────── 커뮤니티 채널 카드 ───────── */
   var channelUrls = {
     kakao: cfg.kakaoOpenChatUrl,
