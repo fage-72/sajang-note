@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>상가온 — 상가 직거래 (임대·양도·매매)</title>
+<meta name="description" content="상가온은 임대인·임차인이 본인인증 후 직접 광고하는 상가 전용 직거래 플랫폼입니다. 일원동·개포동·역삼동·논현동·삼성동·문정동·성수동 상가 임대·양도·매매 매물을 지도에서 한눈에.">
+<meta name="theme-color" content="#FF7A00">
+<link rel="icon" href="icons/favicon-32.png" sizes="32x32">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="css/style.css?v=2">
+</head>
+<body>
+
+<header class="topbar">
+  <a class="brand" href="./" aria-label="상가온 홈">
+    <span class="brand-mark" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="18" height="18"><path d="M12 22 6.5 14.8a7 7 0 1 1 11 0Z" fill="#fff" transform="translate(0,-1.2)"/><circle cx="12" cy="9.2" r="2.9" fill="#FF7A00"/></svg>
+    </span>
+    <span class="brand-name">상가온</span>
+    <span class="brand-sub">SANGGA ON</span>
+  </a>
+
+  <form class="search" id="searchForm" role="search" autocomplete="off">
+    <svg class="search-ic" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.6-3.6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    <input id="searchInput" type="search" placeholder="지역·지하철·업종·키워드 검색 (예: 일원동 카페)" aria-label="매물 검색" enterkeyhint="search">
+  </form>
+
+  <div class="top-actions">
+    <button id="btnFavList" class="btn ghost" type="button" aria-label="찜한 매물"><span class="ic heart-ic">♥</span><span class="lbl">찜</span><span id="favCount" class="cnt">0</span></button>
+    <button id="btnMyList" class="btn ghost" type="button" aria-label="내 등록·활동"><span class="ic">☰</span><span class="lbl">내 등록</span></button>
+    <span id="authChip" class="auth-chip" hidden></span>
+    <button id="btnRegister" class="btn primary" type="button"><span class="plus">+</span> 매물 등록</button>
+  </div>
+</header>
+
+<div class="filterbar" id="filterBar">
+  <div class="filters-scroll" id="filterScroll" aria-label="매물 필터"></div>
+  <div class="filter-side">
+    <span class="result-count"><b id="resultCount">0</b>개 매물</span>
+    <div class="unit-toggle" id="unitToggle" role="group" aria-label="면적 단위">
+      <button type="button" data-unit="평" class="active">평</button>
+      <button type="button" data-unit="㎡">㎡</button>
+    </div>
+    <button type="button" id="btnReset" class="btn-text">초기화</button>
+  </div>
+</div>
+
+<main class="content">
+  <aside class="panel" id="listPanel" aria-label="매물 목록">
+    <div class="panel-head">
+      <div class="panel-count">총 <b id="panelCount">0</b>개 매물 <span id="netNote" class="net-note" hidden>서버 연결 실패 · 예시만 표시</span></div>
+      <select id="sortSelect" aria-label="정렬">
+        <option value="latest">최신순</option>
+        <option value="deposit">보증금 낮은순</option>
+        <option value="monthly">월세 낮은순</option>
+        <option value="area">면적 넓은순</option>
+      </select>
+    </div>
+    <div class="cards" id="cards"></div>
+    <footer class="site-foot">
+      <p><b>상가온</b>은 임대인·임차인이 본인 인증 후 직접 광고하는 <b>상가 직거래 전용 플랫폼</b>입니다. 중개·알선 및 수수료를 제공하지 않습니다(공인중개사법 제18조의2).</p>
+      <p><b>예시 매물</b>은 서비스 시연용이며 실제 매물·연락처가 아닙니다. <b>본인인증</b> 매물은 상가온 공용 서버에 저장되어 모든 사용자에게 표시됩니다.</p>
+      <p>테스트 인증 모드(실연동: 포트원 통합본인인증 예정) · 문의·신고는 공용 서버에 접수됩니다.</p>
+    </footer>
+  </aside>
+
+  <section class="map-wrap" aria-label="매물 지도">
+    <div id="map"></div>
+    <div class="map-ui">
+      <div class="map-ui-left">
+        <button type="button" id="btnBounds" class="map-chip" aria-pressed="false"><span class="chk" aria-hidden="true"></span>현 지도 내 검색</button>
+      </div>
+      <div class="map-ui-right">
+        <div class="zoom-group">
+          <button type="button" id="btnZoomIn" aria-label="확대">+</button>
+          <button type="button" id="btnZoomOut" aria-label="축소">−</button>
+        </div>
+        <button type="button" id="btnLocate" class="map-fab" aria-label="내 위치로 이동" title="내 위치로 이동">
+          <svg viewBox="0 0 24 24" width="20" height="20"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <div class="map-preview" id="mapPreview" hidden></div>
+  <button type="button" class="view-toggle" id="viewToggle" aria-label="목록 보기 전환">목록 보기</button>
+</main>
+
+<!-- 매물 상세 -->
+<div class="overlay" id="detailOverlay" hidden>
+  <div class="modal detail-modal" role="dialog" aria-modal="true" aria-labelledby="detailTitle">
+    <button type="button" class="modal-x" data-close="detailOverlay" aria-label="닫기">✕</button>
+    <div class="detail-scroll" id="detailScroll"></div>
+    <div class="detail-actions" id="detailActions"></div>
+  </div>
+</div>
+
+<!-- STEP 1 · 본인인증 -->
+<div class="overlay" id="authOverlay" hidden>
+  <div class="modal auth-modal" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+    <button type="button" class="modal-x" data-close="authOverlay" aria-label="닫기">✕</button>
+    <div class="modal-head">
+      <span class="step-chip">STEP 1 · 본인인증</span>
+      <h2 id="authTitle">본인인증 후 매물 등록</h2>
+      <p class="modal-sub">상가온은 <b>본인인증을 통과한 임대인·임차인</b>만 직거래 매물을 등록할 수 있습니다.</p>
+    </div>
+    <div class="testmode-note" id="testmodeNote"><span class="tm-dot" aria-hidden="true"></span>테스트 인증 모드 · 실연동: 포트원 통합본인인증 예정</div>
+
+    <form id="authForm" novalidate>
+      <div class="field-label">인증 방법</div>
+      <div class="method-grid" id="methodGrid" role="radiogroup" aria-label="본인인증 방법"></div>
+      <div class="form-row two">
+        <label class="field"><span>이름</span><input id="authName" type="text" placeholder="홍길동" autocomplete="name"></label>
+        <label class="field"><span>휴대폰 번호</span><input id="authPhone" type="tel" inputmode="numeric" placeholder="010-0000-0000" autocomplete="tel"></label>
+      </div>
+      <label class="field" id="carrierField"><span>통신사</span><select id="authCarrier"></select></label>
+      <label class="check"><input type="checkbox" id="agreePrivacy"><span><b>[필수]</b> 개인정보 수집·이용 동의<small>이름·휴대폰 번호를 본인확인 및 직거래 매물 등록에 이용합니다.</small></span></label>
+      <label class="check"><input type="checkbox" id="agreePledge"><span><b>[필수]</b> 직거래 허위매물 금지 서약<small>허위·과장 매물, 타인 명의 도용 시 등록이 삭제될 수 있습니다.</small></span></label>
+      <p class="form-error" id="authError" role="alert"></p>
+      <button type="submit" class="btn primary block" id="btnRequestCode">인증번호 받기</button>
+    </form>
+
+    <form id="otpForm" novalidate hidden>
+      <p class="otp-guide"><b id="otpTarget"></b>로 인증번호를 보냈습니다. 6자리를 입력해 주세요.</p>
+      <input id="otpInput" class="otp-input" type="text" inputmode="numeric" maxlength="6" placeholder="000000" aria-label="인증번호 6자리" autocomplete="one-time-code">
+      <div class="otp-meta"><span id="otpTimer">03:00</span><button type="button" id="btnResend" class="btn-text">재발송</button></div>
+      <div class="demo-hint" id="demoHint">테스트 인증 모드 · 인증번호는 <b>123456</b> 입니다.</div>
+      <p class="form-error" id="otpError" role="alert"></p>
+      <div class="form-actions">
+        <button type="button" class="btn ghost" id="btnBackAuth">정보 수정</button>
+        <button type="submit" class="btn primary" id="btnVerifyCode">인증 완료</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- STEP 2 · 매물 등록 -->
+<div class="overlay" id="regOverlay" hidden>
+  <div class="modal reg-modal" role="dialog" aria-modal="true" aria-labelledby="regTitle">
+    <button type="button" class="modal-x" data-close="regOverlay" aria-label="닫기">✕</button>
+    <div class="modal-head">
+      <span class="step-chip">STEP 2 · 매물 등록</span>
+      <h2 id="regTitle">상가 매물 등록</h2>
+      <p class="modal-sub" id="regSub">본인인증된 직거래 매물로 공용 서버에 등록됩니다.</p>
+    </div>
+    <form id="regForm" novalidate>
+      <div class="reg-body" id="regBody">
+        <section class="fsec">
+          <h3>거래 정보</h3>
+          <div class="field"><span>거래 구분</span><div class="seg" id="regDeal" role="radiogroup" aria-label="거래 구분"></div></div>
+          <div class="form-row two">
+            <label class="field"><span>등록자 구분</span><select id="regRegistrant"></select></label>
+            <label class="field"><span>업종</span><select id="regIndustry"></select></label>
+          </div>
+        </section>
+
+        <section class="fsec">
+          <h3>위치</h3>
+          <label class="field"><span>주소</span><input id="regAddress" type="text" placeholder="예: 서울 강남구 일원동 680-12" autocomplete="off"></label>
+          <div class="presets" id="districtPresets"></div>
+          <div class="pick-map-wrap">
+            <div id="pickMap" class="pick-map"></div>
+            <div class="pick-hint">지도를 클릭해 매물 위치를 지정하세요 · <span id="pickCoords">위치 미지정</span></div>
+          </div>
+        </section>
+
+        <section class="fsec">
+          <h3>매물 정보</h3>
+          <label class="field"><span>한 줄 제목</span><input id="regTitleInput" type="text" maxlength="60" placeholder="예: 일원역 3분 · 1층 음식점 — 무권리"></label>
+          <div class="form-row four">
+            <label class="field"><span>보증금 <em>만원</em></span><input id="regDeposit" type="number" inputmode="numeric" min="0" step="100" placeholder="3000"></label>
+            <label class="field"><span>월세 <em>만원</em></span><input id="regMonthly" type="number" inputmode="numeric" min="0" step="10" placeholder="260"></label>
+            <label class="field"><span>관리비 <em>만원</em></span><input id="regMaint" type="number" inputmode="numeric" min="0" step="1" placeholder="30"></label>
+            <label class="field"><span>권리금 <em>만원</em></span><input id="regPremium" type="number" inputmode="numeric" min="0" step="100" placeholder="0"></label>
+          </div>
+          <div class="form-row two">
+            <label class="check inline"><input type="checkbox" id="regNoPremium"><span>무권리 (권리금 없음)</span></label>
+            <label class="field" id="salePriceField" hidden><span>매매가 <em>만원</em></span><input id="regSalePrice" type="number" inputmode="numeric" min="0" step="100" placeholder="85000"></label>
+          </div>
+          <div class="form-row three">
+            <div class="field"><span>전용면적</span>
+              <div class="area-row">
+                <input id="regArea" type="number" inputmode="decimal" min="0" step="0.1" placeholder="79.3">
+                <div class="unit-toggle sm" id="regAreaUnit"><button type="button" data-unit="㎡" class="active">㎡</button><button type="button" data-unit="평">평</button></div>
+              </div>
+              <div class="field-hint" id="regAreaConv">전용면적을 입력하세요</div>
+            </div>
+            <label class="field"><span>해당층</span><select id="regFloor"></select></label>
+            <label class="field"><span>총층</span><input id="regTotalFloors" type="number" min="1" max="50" step="1" value="5"></label>
+          </div>
+          <div class="form-row three">
+            <label class="field"><span>욕실</span><select id="regBath"><option value="1">1개</option><option value="2">2개</option><option value="3">3개 이상</option></select></label>
+            <label class="field"><span>주차</span><select id="regParking"><option value="0">불가</option><option value="1">1대</option><option value="2">2대</option><option value="3">3대 이상</option></select></label>
+            <div class="field"><span>입주 가능일</span>
+              <label class="check inline"><input type="checkbox" id="regMoveNow" checked><span>즉시입주</span></label>
+              <input id="regMoveDate" type="date" disabled>
+            </div>
+          </div>
+        </section>
+
+        <section class="fsec">
+          <h3>사진 <em class="h3-em">최대 6장 · 장당 180KB 이하 자동 압축</em></h3>
+          <div class="photo-add-row">
+            <label class="btn ghost sm" for="regPhotos">사진 추가</label>
+            <input id="regPhotos" type="file" accept="image/*" multiple hidden>
+            <span class="field-hint">미첨부 시 업종 대표 이미지가 표시됩니다.</span>
+          </div>
+          <div class="photo-previews" id="regPhotoPreviews"></div>
+        </section>
+
+        <section class="fsec">
+          <h3>상세 설명</h3>
+          <textarea id="regDesc" rows="5" maxlength="1200" placeholder="매물의 장점, 설비, 입주 조건 등을 자유롭게 적어 주세요."></textarea>
+        </section>
+
+        <section class="fsec">
+          <h3>연락처 공개</h3>
+          <div class="radio-row">
+            <label class="radio-card"><input type="radio" name="regContact" value="inquiry" checked><span><b>문의 접수로만 연락</b><small>권장 · 전화번호 비공개, 방문자가 남긴 문의를 받습니다</small></span></label>
+            <label class="radio-card"><input type="radio" name="regContact" value="phone"><span><b>인증한 휴대폰 번호 공개</b><small>본인인증에 사용한 번호가 매물에 표시됩니다</small></span></label>
+          </div>
+          <p class="field-hint">번호를 공개하면 누구나 상세 화면에서 보고 전화할 수 있습니다.</p>
+        </section>
+
+        <section class="fsec">
+          <h3>내 매물 관리</h3>
+          <div class="form-row two">
+            <label class="field"><span>관리 비밀번호 <em>4~8자리 숫자</em></span><input id="regPin" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password" placeholder="예: 4321"></label>
+          </div>
+          <p class="field-hint">다른 폰·PC에서도 이 PIN으로 거래완료·수정·삭제를 할 수 있어요. 잊지 않게 기억해 주세요.</p>
+        </section>
+
+        <p class="form-error" id="regError" role="alert"></p>
+      </div>
+      <div class="reg-footer">
+        <button type="button" class="btn ghost" data-close="regOverlay">취소</button>
+        <button type="submit" class="btn primary" id="btnRegSubmit">매물 등록</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- 안심번호·문의 -->
+<div class="overlay" id="contactOverlay" hidden>
+  <div class="modal small-modal" id="contactModal" role="dialog" aria-modal="true"></div>
+</div>
+
+<!-- 허위매물 신고 -->
+<div class="overlay" id="reportOverlay" hidden>
+  <div class="modal small-modal" id="reportModal" role="dialog" aria-modal="true"></div>
+</div>
+
+<!-- PIN으로 내 매물 관리 -->
+<div class="overlay" id="pinOverlay" hidden>
+  <div class="modal small-modal" id="pinModal" role="dialog" aria-modal="true"></div>
+</div>
+
+<!-- 매물 간편 수정 -->
+<div class="overlay" id="editOverlay" hidden>
+  <div class="modal edit-modal" id="editModal" role="dialog" aria-modal="true"></div>
+</div>
+
+<!-- 내 활동 드로어 -->
+<div class="overlay drawer-overlay" id="myOverlay" hidden>
+  <div class="drawer" id="myDrawer" role="dialog" aria-modal="true" aria-labelledby="myDrawerTitle"></div>
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<noscript><p style="padding:24px;text-align:center">상가온을 이용하려면 JavaScript를 켜 주세요.</p></noscript>
+
+<script src="vendor/leaflet/leaflet.js"></script>
+<script src="js/data.js?v=2"></script>
+<script src="js/api.js?v=1"></script>
+<script src="js/auth-provider.js?v=2"></script>
+<script src="js/app.js?v=2"></script>
+</body>
+</html>

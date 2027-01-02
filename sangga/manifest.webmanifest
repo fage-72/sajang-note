@@ -1,0 +1,20 @@
+{
+  "name": "상가온 — 상가 직거래",
+  "short_name": "상가온",
+  "description": "임대인·임차인이 본인인증 후 직접 광고하는 상가 전용 직거래 플랫폼. 임대·양도·매매 상가 매물을 지도에서 한눈에.",
+  "lang": "ko",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#ffffff",
+  "theme_color": "#FF7A00",
+  "categories": ["business", "shopping", "lifestyle"],
+  "icons": [
+    { "src": "./icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/icon-512-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
