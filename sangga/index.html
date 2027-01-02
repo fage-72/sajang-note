@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="css/style.css?v=2">
+<link rel="stylesheet" href="css/style.css?v=3">
 </head>
 <body>
 
@@ -63,6 +63,16 @@
     </div>
     <div class="cards" id="cards"></div>
     <footer class="site-foot">
+      <nav class="foot-links" aria-label="약관 및 안내">
+        <button type="button" class="foot-link" data-legal="terms">직거래 이용약관</button>
+        <span class="fdot" aria-hidden="true">·</span>
+        <button type="button" class="foot-link strong" data-legal="privacy">개인정보 처리방침</button>
+        <span class="fdot" aria-hidden="true">·</span>
+        <button type="button" class="foot-link" data-open-pricing="top">광고·요금</button>
+        <span class="fdot" aria-hidden="true">·</span>
+        <a class="foot-link" href="mailto:shootjh@gmail.com">shootjh@gmail.com</a>
+      </nav>
+      <p class="foot-legal">상가온은 중개행위를 하지 않는 직거래 광고 플랫폼입니다.</p>
       <p><b>상가온</b>은 임대인·임차인이 본인 인증 후 직접 광고하는 <b>상가 직거래 전용 플랫폼</b>입니다. 중개·알선 및 수수료를 제공하지 않습니다(공인중개사법 제18조의2).</p>
       <p><b>예시 매물</b>은 서비스 시연용이며 실제 매물·연락처가 아닙니다. <b>본인인증</b> 매물은 상가온 공용 서버에 저장되어 모든 사용자에게 표시됩니다.</p>
       <p>테스트 인증 모드(실연동: 포트원 통합본인인증 예정) · 문의·신고는 공용 서버에 접수됩니다.</p>
@@ -172,15 +182,18 @@
         <section class="fsec">
           <h3>매물 정보</h3>
           <label class="field"><span>한 줄 제목</span><input id="regTitleInput" type="text" maxlength="60" placeholder="예: 일원역 3분 · 1층 음식점 — 무권리"></label>
-          <div class="form-row four">
+          <div class="form-row four" id="regRentRow">
             <label class="field"><span>보증금 <em>만원</em></span><input id="regDeposit" type="number" inputmode="numeric" min="0" step="100" placeholder="3000"></label>
             <label class="field"><span>월세 <em>만원</em></span><input id="regMonthly" type="number" inputmode="numeric" min="0" step="10" placeholder="260"></label>
             <label class="field"><span>관리비 <em>만원</em></span><input id="regMaint" type="number" inputmode="numeric" min="0" step="1" placeholder="30"></label>
             <label class="field"><span>권리금 <em>만원</em></span><input id="regPremium" type="number" inputmode="numeric" min="0" step="100" placeholder="0"></label>
           </div>
-          <div class="form-row two">
+          <div id="regNoPremiumWrap">
             <label class="check inline"><input type="checkbox" id="regNoPremium"><span>무권리 (권리금 없음)</span></label>
-            <label class="field" id="salePriceField" hidden><span>매매가 <em>만원</em></span><input id="regSalePrice" type="number" inputmode="numeric" min="0" step="100" placeholder="85000"></label>
+          </div>
+          <div id="salePriceField" hidden>
+            <label class="field"><span>매매가 <em>만원</em></span><input id="regSalePrice" type="number" inputmode="numeric" min="0" step="100" placeholder="85000"></label>
+            <div class="field-hint sale-conv" id="regSalePriceConv">금액을 입력하세요 (만원 단위) · 예: 85000 → 8억 5,000만 원</div>
           </div>
           <div class="form-row three">
             <div class="field"><span>전용면적</span>
@@ -265,6 +278,21 @@
   <div class="modal edit-modal" id="editModal" role="dialog" aria-modal="true"></div>
 </div>
 
+<!-- 받은 문의함 (등록자 전용) -->
+<div class="overlay" id="inboxOverlay" hidden>
+  <div class="modal small-modal inbox-modal" id="inboxModal" role="dialog" aria-modal="true" aria-labelledby="inboxTitle"></div>
+</div>
+
+<!-- 광고·요금 안내 -->
+<div class="overlay" id="pricingOverlay" hidden>
+  <div class="modal small-modal pricing-modal" id="pricingModal" role="dialog" aria-modal="true" aria-labelledby="pricingTitle"></div>
+</div>
+
+<!-- 직거래 이용약관 · 개인정보 처리방침 -->
+<div class="overlay" id="legalOverlay" hidden>
+  <div class="modal small-modal legal-modal" id="legalModal" role="dialog" aria-modal="true" aria-labelledby="legalTitle"></div>
+</div>
+
 <!-- 내 활동 드로어 -->
 <div class="overlay drawer-overlay" id="myOverlay" hidden>
   <div class="drawer" id="myDrawer" role="dialog" aria-modal="true" aria-labelledby="myDrawerTitle"></div>
@@ -276,8 +304,8 @@
 
 <script src="vendor/leaflet/leaflet.js"></script>
 <script src="js/data.js?v=2"></script>
-<script src="js/api.js?v=1"></script>
+<script src="js/api.js?v=3"></script>
 <script src="js/auth-provider.js?v=2"></script>
-<script src="js/app.js?v=2"></script>
+<script src="js/app.js?v=3"></script>
 </body>
 </html>

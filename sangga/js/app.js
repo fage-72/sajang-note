@@ -76,6 +76,13 @@
     if (eok) return comma(eok) + '억';
     return comma(man) + '만';
   }
+  // 매매가 한국어 단위 표기: 85000 → '8억 5,000만 원', 10000 → '1억 원'
+  function saleWonText(n) {
+    n = num(n);
+    if (n <= 0) return '';
+    var s = saleLong(n);
+    return s + (/억$/.test(s) ? ' 원' : '만 원');
+  }
   function floorText(l) { return num(l.floor) < 0 ? '지하 ' + Math.abs(num(l.floor)) + '층' : num(l.floor) + '층'; }
   function floorTextFull(l) { return floorText(l) + ' / ' + num(l.totalFloors) + '층'; }
   function parkingOf(l) {
@@ -195,7 +202,8 @@
     l.createdAt = l.createdAt || l.created_at || new Date().toISOString();
     l.updatedAt = l.updatedAt || l.updated_at || l.createdAt;
     l.dong = l.dong || detectDong(l.region || l.address || '');
-    l.salePrice = num(l.salePrice || 0);
+    l.salePrice = num(l.salePrice) || num(l.sale_price) || 0;
+    l.inquiryCount = num(l.inquiryCount != null ? l.inquiryCount : l.inquiry_count);
     l.status = l.status === 'done' ? 'done' : 'active';
     l.lat = num(l.lat); l.lng = num(l.lng);
     return l;
@@ -235,7 +243,9 @@
     contactListingId: null,
     reportListingId: null,
     pinListingId: null,
-    editListingId: null
+    editListingId: null,
+    inboxListingId: null,
+    inboxCred: null
   };
   if (!Array.isArray(state.favs)) state.favs = [];
 
@@ -352,6 +362,7 @@
     if (id === 'contactOverlay') state.contactListingId = null;
     if (id === 'pinOverlay') state.pinListingId = null;
     if (id === 'editOverlay') state.editListingId = null;
+    if (id === 'inboxOverlay') { state.inboxListingId = null; state.inboxCred = null; }
   }
   function onDetailClosed() {
     state.detailId = null;
@@ -473,16 +484,20 @@
 
   /* ===================== cards ===================== */
   function cardPriceHTML(l) {
-    if (isSale(l)) return '<span class="pl">매매</span> ' + esc(saleLong(l.salePrice));
+    if (isSale(l)) return '<span class="pl">매매</span> ' + esc(saleShort(l.salePrice));
     return '<span class="pl">보증금</span> ' + comma(l.deposit) + ' <span class="sep">/</span> <span class="pl">월세</span> ' + comma(l.monthly);
   }
   function cardSubHTML(l) {
     var p = num(l.premium);
-    var rights = p > 0 ? '권리금 ' + comma(p) : (isSale(l) ? '<span class="dim">권리금 없음</span>' : '<span class="noprem">무권리</span>');
-    var tail;
-    if (isSale(l) && (num(l.deposit) || num(l.monthly))) tail = '<span class="dim">보증금 ' + comma(l.deposit) + ' / 월세 ' + comma(l.monthly) + '</span>';
-    else tail = '<span class="dim">관리비 ' + comma(l.maint) + '</span>';
-    return rights + ' ' + tail;
+    if (isSale(l)) {
+      var parts = [];
+      if (num(l.deposit) || num(l.monthly)) parts.push('<span class="dim">보증금 ' + comma(l.deposit) + ' / 월세 ' + comma(l.monthly) + '</span>');
+      if (num(l.maint) > 0) parts.push('<span class="dim">관리비 ' + comma(l.maint) + '</span>');
+      if (p > 0) parts.push('권리금 ' + comma(p));
+      return parts.length ? parts.join(' ') : '<span class="dim">직거래 · 문의 환영</span>';
+    }
+    var rights = p > 0 ? '권리금 ' + comma(p) : '<span class="noprem">무권리</span>';
+    return rights + ' <span class="dim">관리비 ' + comma(l.maint) + '</span>';
   }
   function cardHTML(l) {
     var fav = state.favs.indexOf(l.id) >= 0;
@@ -765,6 +780,7 @@
         specRow('입주가능일', esc(moveInText(l))) +
         specRow('주소', esc(l.address)) +
         specRow('등록', l.seed ? '예시 매물 (시연용)' : '본인인증 직거래 · ' + esc(fmtDate(l.createdAt))) +
+        (num(l.inquiryCount) > 0 ? specRow('받은 문의', '<span class="muted">문의 ' + num(l.inquiryCount) + '건</span>') : '') +
       '</div>';
 
     var note =
@@ -945,6 +961,7 @@
         return;
       }
       saveLocal(res.id, true);
+      updateInquiryCount(l.id, num(l.inquiryCount) + 1);
       if (form) form.outerHTML = '<div class="success-box" role="status">문의가 접수되었어요.<br>등록한 임대인·임차인이 확인 후 연락드립니다.</div>';
       toast('문의가 접수되었어요');
       if (!$('#myOverlay').hidden) renderMyDrawer(myTab);
@@ -1136,9 +1153,22 @@
 
   function updateRegDealUI(syncRegistrant) {
     $$('#regDeal button').forEach(function (b) { b.classList.toggle('on', b.dataset.deal === regDeal); });
-    $('#salePriceField').hidden = regDeal !== '매매';
+    var sale = regDeal === '매매';
+    // 매매: 매매가 입력칸을 보이고, 보증금·월세·관리비·권리금 입력줄은 숨겨(선택→0 저장)
+    $('#salePriceField').hidden = !sale;
+    var rentRow = $('#regRentRow'); if (rentRow) rentRow.hidden = sale;
+    var npw = $('#regNoPremiumWrap'); if (npw) npw.hidden = sale;
     if (syncRegistrant) $('#regRegistrant').value = D.REGISTRANT_BY_DEAL[regDeal] || '임대인 본인';
-    $('#regPremium').disabled = $('#regNoPremium').checked;
+    $('#regPremium').disabled = sale || $('#regNoPremium').checked;
+    if (sale) renderSalePriceConv();
+  }
+  function renderSalePriceConv() {
+    var el = $('#regSalePriceConv');
+    if (!el) return;
+    var v = toNum(($('#regSalePrice') || {}).value);
+    el.textContent = v > 0
+      ? comma(v) + ' → ' + saleWonText(v)
+      : '금액을 입력하세요 (만원 단위) · 예: 85000 → 8억 5,000만 원';
   }
   function renderAreaConv() {
     var v = parseFloat($('#regArea').value);
@@ -1249,6 +1279,7 @@
     $('#regIndustry').value = D.INDUSTRIES[0];
     $('#regFloor').value = '1';
     regDeal = '신규임대';
+    if ($('#regSalePrice')) $('#regSalePrice').value = '';
     $('#regRegistrant').value = D.REGISTRANT_BY_DEAL[regDeal];
     var rc = document.querySelector('input[name="regContact"][value="inquiry"]');
     if (rc) rc.checked = true;
@@ -1291,6 +1322,7 @@
     var noPrem = $('#regNoPremium').checked;
     var premium = noPrem ? 0 : toNum($('#regPremium').value);
     var salePrice = regDeal === '매매' ? toNum($('#regSalePrice').value) : 0;
+    if (regDeal === '매매') { deposit = 0; monthly = 0; maint = 0; premium = 0; }
     var areaInput = parseFloat($('#regArea').value);
     var areaM2 = regAreaUnit === '평' ? areaInput * PYEONG : areaInput;
     var floor = parseInt($('#regFloor').value, 10);
@@ -1331,6 +1363,7 @@
       rent: Math.round(monthly),
       maintenance: Math.round(maint),
       keyMoney: Math.round(premium),
+      salePrice: regDeal === '매매' ? Math.round(salePrice) : 0,
       areaSqm: Math.round(areaM2 * 100) / 100,
       floor: floor,
       totalFloors: totalFloors,
@@ -1387,6 +1420,7 @@
     var cred = ownerCredFor(id);
     if (!cred) { openPinModal(id); return; }
     state.editListingId = id;
+    var sale = isSale(l);
     var modal = $('#editModal');
     modal.innerHTML =
       '<button type="button" class="modal-x" data-close="editOverlay" aria-label="닫기">✕</button>' +
@@ -1394,9 +1428,13 @@
       '<p class="sm-sub">' + esc(l.title) + '</p>' +
       '<form id="editForm" novalidate>' +
         '<label class="field"><span>한 줄 제목</span><input id="editTitle" type="text" maxlength="120" value="' + esc(l.title) + '"></label>' +
+        (sale
+          ? '<div id="editSalePriceField"><label class="field"><span>매매가 <em>만원</em></span><input id="editSalePrice" type="number" inputmode="numeric" min="0" step="100" value="' + num(l.salePrice) + '"></label>' +
+            '<div class="field-hint sale-conv" id="editSalePriceConv">' + esc(saleWonText(l.salePrice)) + '</div></div>'
+          : '') +
         '<div class="form-row four">' +
-          '<label class="field"><span>보증금 <em>만원</em></span><input id="editDeposit" type="number" min="0" step="100" value="' + num(l.deposit) + '"></label>' +
-          '<label class="field"><span>월세 <em>만원</em></span><input id="editRent" type="number" min="0" step="10" value="' + num(l.monthly) + '"></label>' +
+          '<label class="field"><span>' + (sale ? '보증금 <em>선택</em>' : '보증금 <em>만원</em>') + '</span><input id="editDeposit" type="number" min="0" step="100" value="' + num(l.deposit) + '"></label>' +
+          '<label class="field"><span>' + (sale ? '월세 <em>선택</em>' : '월세 <em>만원</em>') + '</span><input id="editRent" type="number" min="0" step="10" value="' + num(l.monthly) + '"></label>' +
           '<label class="field"><span>관리비 <em>만원</em></span><input id="editMaint" type="number" min="0" step="1" value="' + num(l.maint) + '"></label>' +
           '<label class="field"><span>권리금 <em>만원</em></span><input id="editKeyMoney" type="number" min="0" step="100" value="' + num(l.premium) + '"></label>' +
         '</div>' +
@@ -1426,6 +1464,11 @@
       moveIn: $('#editMoveIn').value.trim(),
       description: $('#editDesc').value.trim()
     };
+    if (isSale(l)) {
+      var sp = toNum(($('#editSalePrice') || {}).value);
+      if (!(sp > 0)) { err.textContent = '매매가(만원)를 입력해 주세요.'; return; }
+      body.salePrice = Math.round(sp);
+    }
     var btn = $('#btnEditSubmit');
     btn.disabled = true; btn.textContent = '저장 중…';
     API.patchListing(id, body, cred).then(function (res) {
@@ -1466,6 +1509,7 @@
         '<button type="button" class="btn ghost" data-pin-act="toggle">' + (done ? '거래중으로 되돌리기' : '거래완료 표시') + '</button>' +
         '<button type="button" class="btn danger-outline" data-pin-act="delete">매물 삭제</button>' +
       '</div>' +
+      '<button type="button" class="btn ghost block pin-inbox-btn" data-pin-act="inbox">📩 받은 문의 보기</button>' +
       '<p class="mvp-note">등록할 때 설정한 관리 비밀번호로 어느 폰·PC에서나 이 매물을 관리할 수 있습니다.</p>';
     openOverlay('pinOverlay');
     setTimeout(function () { var p = $('#pinInput'); if (p) p.focus(); }, 60);
@@ -1488,6 +1532,21 @@
     var pin = String($('#pinInput').value || '').trim();
     if (!/^\d{4,8}$/.test(pin)) { err.textContent = '관리 비밀번호 4~8자리 숫자를 입력해 주세요.'; return; }
     var cred = { managePin: pin };
+    if (act === 'inbox') {
+      API.getInquiries(id, cred).then(function (res) {
+        if (!res.ok) {
+          if (res.status === 401 || res.status === 403) err.textContent = 'PIN이 일치하지 않습니다.';
+          else if (res.status === 404) err.textContent = '이미 삭제된 매물입니다.';
+          else err.textContent = res.error || '문의를 불러오지 못했습니다.';
+          return;
+        }
+        pinMap[id] = pin; writeJSON(K.pins, pinMap);
+        upsertRecord({ id: id, pin: pin, title: l.title, createdAt: l.createdAt });
+        updateInquiryCount(id, res.count);
+        openInboxModal(id, cred, res);
+      });
+      return;
+    }
     if (act === 'delete') {
       if (!window.confirm('이 매물을 삭제할까요?\n삭제한 매물은 목록에서 사라집니다.')) return;
       API.deleteListing(id, cred).then(function (res) {
@@ -1527,6 +1586,164 @@
     });
   }
 
+  /* ===================== 받은 문의함 (등록자 전용) ===================== */
+  function updateInquiryCount(id, count) {
+    var n = Math.max(0, num(count));
+    var changed = false;
+    remoteListings = remoteListings.map(function (x) {
+      if (x.id === id) { x.inquiryCount = n; changed = true; }
+      return x;
+    });
+    if (changed) writeRemoteCache();
+    refreshDetailIfOpen(id);
+    if (!$('#myOverlay').hidden) renderMyDrawer(myTab);
+  }
+  function inboxHeaderHTML(l, count) {
+    return '<button type="button" class="modal-x" data-close="inboxOverlay" aria-label="닫기">✕</button>' +
+      '<h3 id="inboxTitle">📩 받은 문의함' + (count != null ? ' <span class="inbox-count">' + num(count) + '건</span>' : '') + '</h3>' +
+      '<p class="sm-sub">' + esc(l ? l.title : '') + '</p>';
+  }
+  function renderInbox(l, res) {
+    var modal = $('#inboxModal');
+    if (!modal) return;
+    var list = (res && res.inquiries) || [];
+    var body;
+    if (!list.length) {
+      body = '<div class="inbox-empty">아직 받은 문의가 없어요.<br>문의가 접수되면 이곳에서 바로 확인하고 연락할 수 있어요.</div>';
+    } else {
+      body = list.map(function (q) {
+        var tel = String(q.senderPhone || '').replace(/[^0-9+]/g, '');
+        return '<div class="inquiry-card">' +
+          '<div class="iq-head"><b>' + esc(q.senderName) + '</b><span class="iq-time">' + esc(fmtDateTime(q.createdAt)) + '</span></div>' +
+          '<div class="iq-phone">' +
+            '<a class="iq-tel" href="tel:' + esc(tel) + '">' + esc(q.senderPhone) + '</a>' +
+            '<button type="button" class="mini-btn" data-inq-copy="' + esc(q.senderPhone) + '">번호 복사</button>' +
+            '<a class="mini-btn orange" href="tel:' + esc(tel) + '">전화 걸기</a>' +
+          '</div>' +
+          '<p class="iq-msg">' + esc(q.message) + '</p>' +
+        '</div>';
+      }).join('');
+    }
+    modal.innerHTML =
+      inboxHeaderHTML(l, list.length) +
+      '<div class="inbox-list">' + body + '</div>' +
+      '<div class="inbox-foot"><button type="button" class="btn ghost sm" data-inbox-act="refresh">새로고침</button></div>' +
+      '<p class="mvp-note">받은 문의는 등록자만 볼 수 있습니다. 방문자의 이름·연락처는 공개되지 않습니다.</p>';
+  }
+  function loadInbox(id) {
+    var cred = state.inboxCred || ownerCredFor(id);
+    var modal = $('#inboxModal');
+    var l = findListing(id);
+    if (!modal || !l) return;
+    modal.innerHTML = inboxHeaderHTML(l, null) + '<div class="inbox-loading">불러오는 중…</div>';
+    if (!cred) {
+      modal.innerHTML = inboxHeaderHTML(l, null) + '<div class="inbox-error">관리 권한이 필요합니다. PIN을 확인해 주세요.</div>';
+      return;
+    }
+    API.getInquiries(id, cred).then(function (res) {
+      if (!res.ok) {
+        if (state.inboxListingId !== id) return;
+        var msg;
+        if (res.status === 401 || res.status === 403) msg = '관리 권한이 없습니다. PIN을 확인해 주세요.';
+        else if (res.status === 404) msg = '이미 삭제된 매물입니다.';
+        else msg = res.error || '문의를 불러오지 못했습니다.';
+        $('#inboxModal').innerHTML = inboxHeaderHTML(l, null) + '<div class="inbox-error">' + esc(msg) + '</div>';
+        return;
+      }
+      updateInquiryCount(id, res.count);
+      if (state.inboxListingId !== id) return;
+      renderInbox(findListing(id) || l, res);
+    });
+  }
+  function openInboxModal(id, cred, preloaded) {
+    var l = findListing(id);
+    if (!l) { toast('매물을 찾을 수 없습니다'); return; }
+    if (!cred) cred = ownerCredFor(id);
+    if (!cred) { closeOverlay('myOverlay'); openPinModal(id); return; }
+    state.inboxListingId = id;
+    state.inboxCred = cred;
+    openOverlay('inboxOverlay');
+    if (preloaded) { renderInbox(l, preloaded); return; }
+    loadInbox(id);
+  }
+
+  /* ===================== 광고·요금 안내 (비중개 · 단순 광고 이용료) ===================== */
+  var PRICING_PRODUCTS = [
+    { key: 'free',   name: '일반 직거래 등록',                 meta: '1건 · 30일',              price: '무료' },
+    { key: 'boost',  name: '끌어올리기',                     meta: '상단 1회 재노출',         price: '4,900원' },
+    { key: 'pin',    name: '급매·추천 강조핀',                meta: '30일 · 지도 강조',        price: '29,000원', badge: '인기·추천' },
+    { key: 'top',    name: '동·역 최상단 스페셜',              meta: '30일 · 해당 동·역 맨 위',   price: '99,000원' },
+    { key: 'multi',  name: '2건 이상 추가 등록',              meta: '임대인·다점포',           price: '건당 19,900원' },
+    { key: 'banner', name: '협력 인테리어·설비·포스 배너',     meta: '지역별',                  price: '월 150,000원' }
+  ];
+  function openPricingModal(focusKey) {
+    var modal = $('#pricingModal');
+    if (!modal) return;
+    var rows = PRICING_PRODUCTS.map(function (p) {
+      return '<div class="price-card' + (p.badge ? ' is-pop' : '') + (focusKey && p.key === focusKey ? ' is-focus' : '') + '">' +
+        '<div class="pc-main">' +
+          '<div class="pc-name">' + esc(p.name) + (p.badge ? ' <span class="badge promo">' + esc(p.badge) + '</span>' : '') + '</div>' +
+          '<div class="pc-meta">' + esc(p.meta) + '</div>' +
+        '</div>' +
+        '<div class="pc-price">' + esc(p.price) + '</div>' +
+      '</div>';
+    }).join('');
+    modal.innerHTML =
+      '<button type="button" class="modal-x" data-close="pricingOverlay" aria-label="닫기">✕</button>' +
+      '<h3 id="pricingTitle">광고·요금</h3>' +
+      '<p class="sm-sub">중개수수료 0원 · 단순 광고·노출 이용료만 (부가세 포함 제안가)</p>' +
+      '<div class="price-list">' + rows + '</div>' +
+      '<a class="btn primary block price-cta" href="mailto:shootjh@gmail.com?subject=' + encodeURIComponent('[상가온] 광고 문의') + '">카드 결제 연동 준비 중 · 사전 문의 (shootjh@gmail.com)</a>' +
+      '<p class="pricing-legal">상가온은 거래 성사 수수료·권리금 연동 보수를 받지 않으며, 단순 직거래 광고 공간만 제공합니다.</p>' +
+      '<p class="mvp-note">현재 카드 결제는 연결되어 있지 않습니다 — 위 이메일로 문의해 주시면 안내드립니다.</p>';
+    openOverlay('pricingOverlay');
+  }
+
+  /* ===================== 직거래 이용약관 · 개인정보 처리방침 ===================== */
+  var LEGAL_DOCS = {
+    privacy: {
+      title: '개인정보 처리방침',
+      lead: '상가온은 개인정보 보호법 제30조에 따라 개인정보 처리 방침을 아래와 같이 공개합니다.',
+      sections: [
+        { h: '1. 수집 항목', b: '· 본인인증·등록자: 이름, 휴대폰 번호, 통신사·인증방식, 마스킹 이름, 관리 PIN 해시\n· 매물 정보: 주소·좌표·면적·가격·사진·설명\n· 문의자: 이름, 연락처, 문의 내용\n· 신고: 사유·상세·IP 해시\n※ 현재 본인인증은 테스트 모드(인증번호 123456)로 실제 통신사 전송은 없습니다.' },
+        { h: '2. 수집·이용 목적', b: '본인확인, 매물 등록·관리, 직거래 문의 전달, 허위매물 신고 처리 및 스팸 방지.' },
+        { h: '3. 보유·이용 기간 및 파기', b: '매물 삭제 요청·목적 달성 시 지체 없이 파기합니다(단, 관계 법령상 보존이 필요한 경우 해당 기간 동안 보관). 전자 파일은 복구 불가능한 방법으로 삭제합니다.' },
+        { h: '4. 처리 위탁 / 국외 이전 고지', b: '· Cloudflare, Inc. — Workers·D1 데이터베이스 저장·보안 (글로벌 엣지)\n· GitHub, Inc. — GitHub Pages 정적 웹 호스팅' },
+        { h: '5. 위치정보 안내', b: "'내 위치' 버튼은 이용자 단말기(브라우저)에서만 지도 이동에 사용하며, 개인 현재 좌표를 서버로 전송하거나 저장하지 않습니다." },
+        { h: '6. 자동 수집 장치(localStorage)', b: '인증 세션·찜·임시 캐시 저장을 위해 브라우저 localStorage 를 사용합니다. 맞춤형 광고 쿠키는 사용하지 않습니다.' },
+        { h: '7. 정보주체의 권리 및 개인정보 보호책임자', b: '열람·정정·삭제·처리정지 요청: shootjh@gmail.com\n(개인 휴대폰 번호는 비노출)' }
+      ],
+      footnote: '시행일 2027-01-02 · 실서비스 유료화 전 최종 법률 검토를 권장합니다.'
+    },
+    terms: {
+      title: '직거래 이용약관',
+      lead: '상가온(SANGGA ON) 서비스 이용에 관한 기본 약관입니다.',
+      sections: [
+        { h: '① 서비스 성격', b: '상가온은 임대인·임차인이 직접 등록하는 상가 직거래 광고판입니다. 공인중개사법상 중개·알선·계약 개입·중개보수 수취를 하지 않습니다.' },
+        { h: '② 회원·등록자 의무', b: '실제로 보유·임차한 매물만 등록해야 하며, 허위·과장 매물, 타인 명의 도용, 중개사 가장 게시를 금지합니다.' },
+        { h: '③ 신고 및 게시 중단', b: '누적 신고 3건 이상이면 ‘검토 중’으로 표시되며, 허위가 확인되면 삭제됩니다.' },
+        { h: '④ 면책 사항', b: '직거래 조건·권리금·시설 인수·계약·대금 지급은 당사자 책임입니다. 계약 전 등기부등본·건축물대장·시설 상태를 직접 확인하시길 권장합니다.' },
+        { h: '⑤ 유료 광고 안내', b: '유료 상품은 광고·노출 공간 제공료이며 거래 성사 보수가 아닙니다. 결제·환불 조건은 유료 서비스 개시 시 별도 안내합니다.' }
+      ],
+      footnote: '시행일 2027-01-02 · 실서비스 유료화 전 최종 법률 검토를 권장합니다.'
+    }
+  };
+  function openLegalModal(kind) {
+    var doc = LEGAL_DOCS[kind] || LEGAL_DOCS.terms;
+    var modal = $('#legalModal');
+    if (!modal) return;
+    var secs = doc.sections.map(function (s) {
+      return '<section class="legal-sec"><h4>' + esc(s.h) + '</h4><p>' + esc(s.b) + '</p></section>';
+    }).join('');
+    modal.innerHTML =
+      '<button type="button" class="modal-x" data-close="legalOverlay" aria-label="닫기">✕</button>' +
+      '<h3 id="legalTitle">' + esc(doc.title) + '</h3>' +
+      '<p class="sm-sub">' + esc(doc.lead) + '</p>' +
+      '<div class="legal-body">' + secs + '</div>' +
+      '<p class="mvp-note legal-foot">' + esc(doc.footnote) + '</p>';
+    openOverlay('legalOverlay');
+  }
+
   /* ===================== 내 활동 드로어 ===================== */
   var myTab = 'mine';
   function openMyDrawer(tab) {
@@ -1542,7 +1759,12 @@
       actions = '<button type="button" class="mini-btn orange" data-mine="view" data-id="' + esc(l.id) + '">보기</button>' +
                 '<button type="button" class="mini-btn" data-mine="unfav" data-id="' + esc(l.id) + '">찜 해제</button>';
     } else {
-      actions = '<button type="button" class="mini-btn orange" data-mine="edit" data-id="' + esc(l.id) + '">수정</button>' +
+      var inboxBtn = !l.seed
+        ? '<button type="button" class="mini-btn inbox" data-mine="inbox" data-id="' + esc(l.id) + '">📩 받은 문의 ' + num(l.inquiryCount) + '건</button>' +
+          '<button type="button" class="mini-btn promo" data-mine="promo" data-id="' + esc(l.id) + '">강조핀·끌어올리기</button>'
+        : '';
+      actions = inboxBtn +
+                '<button type="button" class="mini-btn orange" data-mine="edit" data-id="' + esc(l.id) + '">수정</button>' +
                 '<button type="button" class="mini-btn" data-mine="toggle" data-id="' + esc(l.id) + '">' + (done ? '거래중으로 되돌리기' : '거래완료 표시') + '</button>' +
                 '<button type="button" class="mini-btn" data-mine="view" data-id="' + esc(l.id) + '">보기</button>' +
                 '<button type="button" class="mini-btn danger" data-mine="delete" data-id="' + esc(l.id) + '">삭제</button>';
@@ -1609,7 +1831,12 @@
         '<p class="mvp-note">매물 데이터는 공용 서버(Cloudflare D1)에 저장됩니다. 내 등록의 수정·삭제 권한(토큰·PIN)과 찜·신고·문의 기록은 이 브라우저에 저장되므로 기기를 바꾸기 전에 백업해 두세요.</p>';
     }
     el.innerHTML =
-      '<div class="drawer-head"><h2 id="myDrawerTitle">내 활동</h2><button type="button" class="drawer-x" data-close="myOverlay" aria-label="닫기">✕</button></div>' +
+      '<div class="drawer-head"><h2 id="myDrawerTitle">내 활동</h2>' +
+        '<div class="drawer-head-right">' +
+          '<button type="button" class="drawer-promo-btn" data-open-pricing="top" aria-label="광고·요금 안내">광고·요금</button>' +
+          '<button type="button" class="drawer-x" data-close="myOverlay" aria-label="닫기">✕</button>' +
+        '</div>' +
+      '</div>' +
       '<div class="drawer-tabs" role="tablist">' + tabs.map(function (t) {
         return '<button type="button" role="tab" aria-selected="' + (t.id === tab) + '" class="dtab' + (t.id === tab ? ' on' : '') + '" data-tab="' + t.id + '">' + esc(t.label) + '</button>';
       }).join('') + '</div>' +
@@ -1674,6 +1901,8 @@
     if (act === 'unfav') { toggleFav(id); return; }
     var l = findListing(id);
     if (act === 'view') { closeOverlay('myOverlay'); openDetail(id); return; }
+    if (act === 'inbox') { openInboxModal(id); return; }
+    if (act === 'promo') { openPricingModal('pin'); return; }
     if (!l) { toast('매물을 찾을 수 없습니다 (이미 삭제되었을 수 있어요)'); return; }
     var cred = ownerCredFor(id);
     if (act === 'edit') {
@@ -1825,6 +2054,13 @@
       if (closer) { closeOverlay(closer.dataset.close); return; }
       if (e.target.classList && e.target.classList.contains('overlay')) closeOverlay(e.target.id);
     });
+    document.addEventListener('click', function (e) {
+      if (!e.target.closest) return;
+      var lg = e.target.closest('[data-legal]');
+      if (lg) { e.preventDefault(); openLegalModal(lg.dataset.legal); return; }
+      var pr = e.target.closest('[data-open-pricing]');
+      if (pr) { e.preventDefault(); openPricingModal(pr.dataset.openPricing); return; }
+    });
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape' && overlayStack.length) closeOverlay(overlayStack[overlayStack.length - 1]);
     });
@@ -1888,6 +2124,18 @@
     });
     $('#editModal').addEventListener('submit', function (e) {
       if (e.target && e.target.id === 'editForm') { e.preventDefault(); submitEdit(); }
+    });
+    $('#editModal').addEventListener('input', function (e) {
+      if (e.target && e.target.id === 'editSalePrice') {
+        var el = $('#editSalePriceConv');
+        if (el) el.textContent = toNum(e.target.value) > 0 ? comma(toNum(e.target.value)) + ' → ' + saleWonText(toNum(e.target.value)) : '금액을 입력하세요 (만원 단위)';
+      }
+    });
+    $('#inboxModal').addEventListener('click', function (e) {
+      var cp = e.target.closest('[data-inq-copy]');
+      if (cp) { copyText(cp.dataset.inqCopy, '번호를 복사했어요'); return; }
+      var rf = e.target.closest('[data-inbox-act="refresh"]');
+      if (rf && state.inboxListingId) loadInbox(state.inboxListingId);
     });
 
     $('#methodGrid').addEventListener('change', function (e) {
@@ -1960,6 +2208,7 @@
       $('#regPremium').disabled = e.target.checked;
       if (e.target.checked) $('#regPremium').value = '';
     });
+    $('#regSalePrice').addEventListener('input', renderSalePriceConv);
     $('#regAreaUnit').addEventListener('click', function (e) {
       var b = e.target.closest('button[data-unit]');
       if (!b) return;

@@ -1,9 +1,9 @@
 /* 상가온 (SANGGA ON) — service worker (scope: /sangga/ · 같은 오리진만 · 네트워크 우선 + 오프라인 폴백) */
-const CACHE = 'sanggaon-v2';
+const CACHE = 'sanggaon-v3';
 const ASSETS = [
   './', './index.html',
-  './css/style.css?v=2',
-  './js/data.js?v=2', './js/api.js?v=1', './js/auth-provider.js?v=2', './js/app.js?v=2',
+  './css/style.css?v=3',
+  './js/data.js?v=2', './js/api.js?v=3', './js/auth-provider.js?v=2', './js/app.js?v=3',
   './vendor/leaflet/leaflet.js', './vendor/leaflet/leaflet.css',
   './vendor/leaflet/images/layers.png', './vendor/leaflet/images/layers-2x.png',
   './vendor/leaflet/images/marker-icon.png', './vendor/leaflet/images/marker-icon-2x.png',

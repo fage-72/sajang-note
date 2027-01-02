@@ -9,6 +9,7 @@
  *   PATCH  /listings/:id                (X-Owner-Token 또는 body.managePin) → { listing }
  *   DELETE /listings/:id                (X-Owner-Token 또는 body.managePin)
  *   POST   /listings/:id/inquiries      { senderName, senderPhone, message }
+ *   GET    /listings/:id/inquiries      (등록자 전용 문의함 — X-Owner-Token / X-Manage-Pin) → { listingId, count, inquiries[] }
  *   POST   /listings/:id/reports        { reason, detail } → { reportCount, reviewFlag }
  * 모든 함수는 Promise<{ok, ...}> 형태로 돌려주며 네트워크 오류도 reject 대신 {ok:false, network:true} 로 정규화한다.
  * ---------------------------------------------------------------------------
@@ -72,6 +73,13 @@
       return request('DELETE', '/listings/' + enc(id), body, cred);
     },
     sendInquiry: function (id, payload) { return request('POST', '/listings/' + enc(id) + '/inquiries', payload); },
+    getInquiries: function (id, cred) {
+      cred = cred || {};
+      var opts = {};
+      if (cred.ownerToken) opts.ownerToken = cred.ownerToken;
+      if (cred.managePin) opts.managePin = String(cred.managePin);
+      return request('GET', '/listings/' + enc(id) + '/inquiries', null, opts);
+    },
     sendReport: function (id, payload) { return request('POST', '/listings/' + enc(id) + '/reports', payload); }
   };
 })(window);
