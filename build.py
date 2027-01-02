@@ -55,6 +55,11 @@ ADSENSE_CLIENT = "ca-pub-6891615433883476"
 ORG_ID = f"{SITE_URL}/#organization"
 WEBSITE_ID = f"{SITE_URL}/#website"
 BLOG_ID = f"{SITE_URL}/#blog"
+
+# 글 본문 하단에 자동으로 붙는 커뮤니티 안내 배너(사장님 AI 실험실 · 카카오톡 오픈채팅).
+# 광고 코드와 무관한 일반 콘텐츠 블록이며, 모든 글 페이지에만 들어간다.
+CLUB_URL = f"{SITE_URL}/club/"
+KAKAO_OPENCHAT_URL = "https://open.kakao.com/o/glKl673i"
 BUILD_DATE = date.today().isoformat()
 
 ROOT = Path(__file__).resolve().parent
@@ -631,6 +636,25 @@ def footer_html(rel: str) -> str:
 </footer>"""
 
 
+def club_footer_cta() -> str:
+    """글 본문 하단(본문과 글 하단 안내 사이)에 들어가는 '사장님 AI 실험실' 배너.
+
+    플로팅·스티키·팝업이 아닌 본문 흐름 안의 정적 블록이다.
+    build_post()에서만 호출하므로 홈·카테고리·페이지·미니앱에는 들어가지 않는다.
+    """
+    return f"""
+        <aside class="club-footer-cta" aria-label="사장님 AI 실험실 · 카카오톡 오픈채팅 안내">
+          <p class="club-footer-cta__eyebrow">사장님 무료 실전방 · 사장님 AI 실험실</p>
+          <p class="club-footer-cta__title">혼자 고민하지 말고, 현역 사장님들이랑 바로 물어보세요</p>
+          <p class="club-footer-cta__body">일원동 돈까스집 5년째 사장이 직접 만든 무료 도구 3종과 매장 운영 팁을 나눕니다. (강의·광고 X)</p>
+          <div class="club-footer-cta__actions">
+            <a class="club-footer-cta__btn club-footer-cta__btn--primary" href="{KAKAO_OPENCHAT_URL}" target="_blank" rel="noopener">카카오톡 오픈채팅 입장하기</a>
+            <a class="club-footer-cta__btn club-footer-cta__btn--ghost" href="{CLUB_URL}" target="_blank" rel="noopener">무료 도구·실험실 보기</a>
+          </div>
+          <p class="club-footer-cta__note">카카오톡 오픈채팅 방 이름 · 자영업사장님을 위한 AI응용</p>
+        </aside>"""
+
+
 def document(
     *,
     title: str,
@@ -1029,7 +1053,7 @@ def build_post(post: dict, posts: list[dict]) -> str:
         <div class="prose">
           <!-- 광고 영역(승인 후): 목차 아래에 애드센스 광고 단위를 넣으면 됩니다. -->
 {post['body_html']}
-        </div>
+        </div>{club_footer_cta()}
         <footer class="article-foot">
           <p>이 글은 {kr_date(post['date'])} 기준으로 작성했습니다. 이후 제도나 기준이 바뀌었다면
           댓글 대신 <a href="{rel_link('/contact.html', rel)}">문의 페이지</a>로 알려주세요. 확인 후 본문을 수정하고 수정일을 남깁니다.</p>
