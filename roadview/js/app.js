@@ -24,6 +24,10 @@ const T = {
     fromPh: '예: 일원역', toPh: '예: 서울 강남구 일원로9길 22', swapTitle: '출발↔도착 바꾸기',
     samplesLbl: '빠른 예시', tCar: '자동차', tWalk: '도보', tBike: '자전거',
     go: '경로 미리보기', goBusy: '불러오는 중…', copy: '링크 복사', copied: '링크를 복사했어요',
+    shareRv: '로드뷰만 공유', shareMap: '지도만 공유',
+    shareRvTitle: '로드뷰만 전체화면으로 보는 링크 복사', shareMapTitle: '지도만 전체화면으로 보는 링크 복사',
+    shareRvDone: '로드뷰만 보기 링크를 복사했어요', shareMapDone: '지도만 보기 링크를 복사했어요',
+    exitView: '전체 보기', exitViewTitle: '전체 보기(로드뷰+지도)로 돌아가기',
     guideBtn: '설정 안내', guideBtn2: '발급·설정 방법 보기', guideTitle: '키 발급 · 설정 안내',
     distanceLbl: '거리', timeLbl: '예상 시간', pointsLbl: '로드뷰 지점',
     mapTitle: '경로 지도', mapEmpty: '경로를 불러오면 여기에 경로가 표시됩니다',
@@ -110,6 +114,10 @@ const T = {
     fromPh: 'e.g. Times Square, New York', toPh: 'e.g. Central Park, New York', swapTitle: 'Swap start and destination',
     samplesLbl: 'Quick samples', tCar: 'Car', tWalk: 'Walk', tBike: 'Bike',
     go: 'Preview route', goBusy: 'Loading…', copy: 'Copy link', copied: 'Link copied',
+    shareRv: 'Share Roadview only', shareMap: 'Share Map only',
+    shareRvTitle: 'Copy a link that opens Roadview only in fullscreen', shareMapTitle: 'Copy a link that opens the map only in fullscreen',
+    shareRvDone: 'Roadview-only link copied', shareMapDone: 'Map-only link copied',
+    exitView: 'Full view', exitViewTitle: 'Back to full view (Roadview + map)',
     guideBtn: 'Setup guide', guideBtn2: 'How to get & restrict a key', guideTitle: 'Keys & setup guide',
     distanceLbl: 'Distance', timeLbl: 'Est. time', pointsLbl: 'Pano points',
     mapTitle: 'Route map', mapEmpty: 'Load a route to see it on the map',
@@ -218,6 +226,7 @@ const S = {
   googleKey: '',
   workerConfigured: null,
   demo: null,
+  view: 'split',
 };
 const K = { ready: false, sdkPromise: null, map: null, roadview: null, rvClient: null, overlays: null, curOverlay: null, lastPano: null, pendingPan: null };
 const G = { loadedKey: null, loaded: false, promise: null, map: null, pano: null, overlays: null, curMarker: null, lastPano: null, svService: null, authFailed: false };
@@ -297,6 +306,8 @@ function applyI18n() {
   renderViewerMsg();
   renderInfo();
   updatePlayUI();
+  updateMapChip();
+  if (S.view === 'roadview') updateExitUi();
   if (!$('guideModal').hidden) $('guideBody').innerHTML = guideHtml();
 }
 
@@ -388,6 +399,30 @@ function renderViewerMsg() {
     inner = '';
   }
   el.innerHTML = inner;
+  syncMapMsgOverlay(type);
+}
+
+/* In map-only view the viewer message panel is hidden; surface loading/error text over the map instead. */
+function syncMapMsgOverlay(type) {
+  const mm = $('mapMsg');
+  if (!mm || S.view !== 'map') return;
+  if (type === 'error') {
+    const ex = S.msgExtra || {};
+    mm.hidden = false;
+    mm.textContent = [ex.title || t('errGenericT'), ex.desc || ''].filter(Boolean).join('\n');
+  } else if (type === 'noPano') {
+    mm.hidden = false;
+    mm.textContent = t('noPanoT') + '\n' + t('noPanoD');
+  } else if (type === 'noKeyKakao' || type === 'noKeyGoogle') {
+    mm.hidden = false;
+    mm.textContent = [t(type === 'noKeyKakao' ? 'noKeyKakaoT' : 'noKeyGoogleT'), t(type === 'noKeyKakao' ? 'noKeyKakaoD' : 'noKeyGoogleD')].join('\n');
+  } else if (type === 'idle') {
+    mm.hidden = false;
+    mm.textContent = t(S.mode === 'kakao' ? 'idleKakaoT' : 'idleGoogleT');
+  } else if (type === 'loading' || type === 'matching') {
+    mm.hidden = false;
+    mm.textContent = type === 'loading' ? t('loadingRoute') : t('matching', { n: (S.msgExtra && S.msgExtra.n) || 0, total: (S.msgExtra && S.msgExtra.total) || 1 });
+  }
 }
 
 function updateMatchProgress(n, total) {
@@ -535,11 +570,11 @@ function kakaoDrawRoute(route) {
   const curEl = makePin('', 'cur');
   const cur = new kakao.maps.CustomOverlay({ position: path[0], content: curEl, yAnchor: 0.5, xAnchor: 0.5 });
   cur.setMap(K.map);
-  K.overlays = { poly, start, end };
-  K.curOverlay = cur;
   const bounds = new kakao.maps.LatLngBounds();
   path.forEach((p) => bounds.extend(p));
-  try { K.map.setBounds(bounds, 30, 30, 30, 30); } catch (e) { K.map.setBounds(bounds); }
+  K.overlays = { poly, start, end, bounds };
+  K.curOverlay = cur;
+  fitMapToRoute();
   $('mapMsg').hidden = true;
 }
 
@@ -550,6 +585,22 @@ function kakaoClearOverlays() {
   } catch (e) {}
   K.overlays = null; K.curOverlay = null; K.lastPano = null; K.pendingPan = null;
   if (!G.overlays) $('mapMsg').hidden = false;
+}
+
+function fitMapToRoute() {
+  const full = S.view === 'map';
+  try {
+    if (S.mode === 'kakao' && K.map && K.overlays && K.overlays.bounds) {
+      if (full) { try { K.map.setBounds(K.overlays.bounds, 72, 40, 48, 40); } catch (e) { K.map.setBounds(K.overlays.bounds); } }
+      else { try { K.map.setBounds(K.overlays.bounds, 30, 30, 30, 30); } catch (e) { K.map.setBounds(K.overlays.bounds); } }
+    }
+  } catch (e) {}
+  try {
+    if (S.mode === 'google' && G.map && G.overlays && G.overlays.bounds) {
+      if (full) { try { G.map.fitBounds(G.overlays.bounds, { top: 72, right: 40, bottom: 48, left: 40 }); } catch (e) { G.map.fitBounds(G.overlays.bounds, 48); } }
+      else G.map.fitBounds(G.overlays.bounds, 40);
+    }
+  } catch (e) {}
 }
 
 function kakaoShowStop(i) {
@@ -639,11 +690,11 @@ function googleDrawRoute(route) {
   const start = new google.maps.Marker({ position: { lat: g.from.lat, lng: g.from.lng }, map: G.map, zIndex: 5, label: { text: S.lang === 'ko' ? '출' : 'S', color: '#04210f', fontSize: '11px', fontWeight: '800' }, icon: { path: google.maps.SymbolPath.CIRCLE, scale: 10, fillColor: '#39d98a', fillOpacity: 1, strokeColor: '#ffffff', strokeWeight: 2 } });
   const end = new google.maps.Marker({ position: { lat: g.to.lat, lng: g.to.lng }, map: G.map, zIndex: 5, label: { text: S.lang === 'ko' ? '도' : 'E', color: '#2a0d02', fontSize: '11px', fontWeight: '800' }, icon: { path: google.maps.SymbolPath.CIRCLE, scale: 10, fillColor: '#ff6b3d', fillOpacity: 1, strokeColor: '#ffffff', strokeWeight: 2 } });
   const cur = new google.maps.Marker({ position: path[0], map: G.map, zIndex: 10, icon: { path: google.maps.SymbolPath.CIRCLE, scale: 7, fillColor: '#3b9dff', fillOpacity: 1, strokeColor: '#ffffff', strokeWeight: 3 } });
-  G.overlays = { poly, start, end };
-  G.curMarker = cur;
   const bounds = new google.maps.LatLngBounds();
   path.forEach((p) => bounds.extend(p));
-  G.map.fitBounds(bounds, 40);
+  G.overlays = { poly, start, end, bounds };
+  G.curMarker = cur;
+  fitMapToRoute();
   $('mapMsg').hidden = true;
 }
 
@@ -863,6 +914,7 @@ async function runPreview() {
     hideMsg();
     showBadges(true);
     gotoStop(0, true);
+    if (S.view === 'roadview') autoStartPlayback();
   } catch (e) {
     if (job !== S.job) return;
     if (e && String(e.message || '').indexOf('Failed to fetch') >= 0) e = rerr('network');
@@ -980,6 +1032,7 @@ function relayoutAfterLayoutChange(reapply) {
         if (G.map) google.maps.event.trigger(G.map, 'resize');
       }
     } catch (_) {}
+    if (S.route) fitMapToRoute();
   };
   requestAnimationFrame(() => { run(); requestAnimationFrame(run); });
   setTimeout(run, 120);
@@ -1083,6 +1136,7 @@ function renderInfo() {
     card.hidden = true;
     if (xcard) xcard.hidden = true;
     exBtns.forEach((id) => { const b = $(id); if (b) b.disabled = true; });
+    updateMapChip();
     return;
   }
   card.hidden = false;
@@ -1095,6 +1149,26 @@ function renderInfo() {
   const a = $('linkFallback');
   a.href = fallbackHref(S.mode);
   a.textContent = S.mode === 'kakao' ? t('openKakao') : t('openGoogle');
+  updateMapChip();
+}
+
+function updateMapChip() {
+  const chip = $('mapChip');
+  if (!chip || S.view !== 'map') return;
+  if (!S.route || !S.geo.from || !S.geo.to) {
+    const f0 = $('inFrom').value.trim(), t0 = $('inTo').value.trim();
+    if (S.busy) chip.innerHTML = `<span class="mc-load">${esc(t('loadingRoute'))}</span>`;
+    else if (f0 && t0) chip.innerHTML = `<span class="mc-route"><i class="fdot start"></i><span>${esc(f0)}</span><span class="mc-arrow">→</span><i class="fdot end"></i><span>${esc(t0)}</span></span>`;
+    else chip.innerHTML = `<span class="mc-load">${esc(t('mapTitle'))}</span>`;
+    return;
+  }
+  const nm = routeNames(), m = routeModeInfo();
+  const dist = fmtDist(S.route.totalDistance);
+  const dur = S.route.totalDuration ? fmtDur(S.route.totalDuration) : '–';
+  chip.innerHTML =
+    `<span class="mc-route"><i class="fdot start"></i><span>${esc(nm.fromName)}</span><span class="mc-arrow">→</span><i class="fdot end"></i><span>${esc(nm.toName)}</span></span>` +
+    `<span class="mc-sep">·</span><span class="mc-meta">${esc(m.emoji + ' ' + dist)}</span>` +
+    `<span class="mc-sep">·</span><span class="mc-meta">${esc(dur)}</span>`;
 }
 
 function clearRouteView() {
@@ -1122,6 +1196,7 @@ function setBusy(on) {
   S.busy = on;
   $('btnGo').disabled = on;
   $('goLbl').textContent = on ? t('goBusy') : t('go');
+  updateMapChip();
 }
 
 /* ============================================================
@@ -1259,7 +1334,8 @@ function buildChips() {
   });
 }
 
-function shareUrl() {
+function viewParam(v) { return v === 'roadview' || v === 'map' ? v : ''; }
+function shareUrl(overrideView) {
   const p = new URLSearchParams();
   p.set('mode', S.mode);
   const f = $('inFrom').value.trim(), tt = $('inTo').value.trim();
@@ -1267,17 +1343,53 @@ function shareUrl() {
   if (tt) p.set('to', tt);
   p.set('t', S.transport);
   if (S.step !== 25) p.set('step', String(S.step));
+  const v = viewParam(overrideView !== undefined ? overrideView : S.view);
+  if (v) p.set('view', v);
   return location.origin + location.pathname + '?' + p.toString();
 }
 function updateUrl() {
   try { history.replaceState(null, '', shareUrl()); } catch (e) {}
 }
-function copyLink() {
-  const url = shareUrl();
-  const done = () => toast(t('copied'));
+function copyText(url, done) {
   if (navigator.clipboard && navigator.clipboard.writeText) {
     navigator.clipboard.writeText(url).then(done).catch(() => fallbackCopy(url, done));
   } else fallbackCopy(url, done);
+}
+function copyLink() { copyText(shareUrl(), () => toast(t('copied'))); }
+function shareView(view) {
+  const v = viewParam(view);
+  if (!v) return;
+  copyText(shareUrl(v), () => toast(t(v === 'roadview' ? 'shareRvDone' : 'shareMapDone')));
+}
+
+/* views: split (default) · roadview (pane only) · map (map only) */
+function updateExitUi() {
+  const ex = $('btnExitView'); if (ex) ex.hidden = S.view !== 'roadview';
+  const mx = $('btnMapExit'); if (mx) mx.hidden = S.view !== 'map';
+  const chip = $('mapChip'); if (chip) chip.hidden = S.view !== 'map';
+}
+let autoPlayTimer = null;
+function autoStartPlayback() {
+  clearTimeout(autoPlayTimer);
+  // wait until the first panorama frame is ready, then start playing (JS timer — no browser autoplay block)
+  autoPlayTimer = setTimeout(() => {
+    if (S.view === 'roadview' && S.stops.length && !S.playing && !S.demo && !cleanOn) startPlay();
+  }, 450);
+}
+function applyView(view) {
+  S.view = viewParam(view) || 'split';
+  document.body.classList.toggle('view-roadview', S.view === 'roadview');
+  document.body.classList.toggle('view-map', S.view === 'map');
+  updateExitUi();
+  updateMapChip();
+  relayoutAfterLayoutChange(true);
+}
+function setView(view) {
+  const v = viewParam(view) || 'split';
+  if (v === S.view) return;
+  if (v !== 'roadview') { clearTimeout(autoPlayTimer); autoPlayTimer = null; }
+  applyView(v);
+  updateUrl();
 }
 function fallbackCopy(text, done) {
   const ta = document.createElement('textarea');
@@ -1906,6 +2018,7 @@ function readUrl() {
   if ([10, 25, 50, 100].indexOf(st) >= 0) S.step = st;
   if (p.get('from')) S.fromTxt = p.get('from');
   if (p.get('to')) S.toTxt = p.get('to');
+  S.view = viewParam(p.get('view')) || 'split';
   return !!(S.fromTxt && S.toTxt);
 }
 
@@ -1976,6 +2089,10 @@ function bindEvents() {
 
   $('btnGo').addEventListener('click', () => runPreview());
   $('btnCopy').addEventListener('click', copyLink);
+  $('btnShareRv').addEventListener('click', () => shareView('roadview'));
+  $('btnShareMap').addEventListener('click', () => shareView('map'));
+  $('btnExitView').addEventListener('click', () => setView('split'));
+  $('btnMapExit').addEventListener('click', () => setView('split'));
 
   $('inFrom').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); $('inTo').focus(); } });
   $('inTo').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); runPreview(); } });
@@ -2076,6 +2193,7 @@ function init() {
   bindEvents();
   applyI18n();
   setMode(S.mode);
+  applyView(S.view);
   checkWorkerHealth();
 
   if ('serviceWorker' in navigator) {

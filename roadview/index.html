@@ -15,7 +15,7 @@
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="./css/style.css?v=4">
+<link rel="stylesheet" href="./css/style.css?v=5">
 </head>
 <body>
 
@@ -95,6 +95,17 @@
         <button type="button" class="bigbtn ghost" id="btnGuide">
           <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.3a2.6 2.6 0 0 1 5 .9c0 1.8-2.5 2.1-2.5 3.8"/><circle cx="12" cy="17.3" r=".6" fill="currentColor"/></svg>
           <span data-i18n="guideBtn">설정 안내</span>
+        </button>
+      </div>
+
+      <div class="row2 share2" id="shareRow">
+        <button type="button" class="bigbtn ghost sharebtn" id="btnShareRv" data-i18n-title="shareRvTitle" title="로드뷰만 전체화면으로 보는 링크 복사">
+          <svg class="ico" viewBox="0 0 24 24"><path d="M3 8.5 12 5l9 3.5v7L12 19l-9-3.5v-7Z"/><circle cx="12" cy="12" r="2.6"/></svg>
+          <span data-i18n="shareRv">로드뷰만 공유</span>
+        </button>
+        <button type="button" class="bigbtn ghost sharebtn" id="btnShareMap" data-i18n-title="shareMapTitle" title="지도만 전체화면으로 보는 링크 복사">
+          <svg class="ico" viewBox="0 0 24 24"><path d="m3 6 6-2 6 2 6-2v14l-6 2-6-2-6 2V6Z"/><path d="M9 4v14M15 6v14"/></svg>
+          <span data-i18n="shareMap">지도만 공유</span>
         </button>
       </div>
     </section>
@@ -186,6 +197,11 @@
           </div>
         </div>
       </div>
+
+      <button type="button" class="pb-exit" id="btnExitView" data-i18n-title="exitViewTitle" title="전체 보기(로드뷰+지도)로 돌아가기" hidden>
+        <svg class="ico" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+        <span data-i18n="exitView">전체 보기</span>
+      </button>
     </div>
   </section>
 
@@ -200,6 +216,11 @@
       <div class="mapwrap">
         <div id="map" class="map"></div>
         <div id="mapMsg" class="map-msg" data-i18n="mapEmpty">경로를 불러오면 여기에 경로가 표시됩니다</div>
+        <div id="mapChip" class="map-chip" hidden></div>
+        <button type="button" class="map-exit" id="btnMapExit" data-i18n-title="exitViewTitle" title="전체 보기(로드뷰+지도)로 돌아가기" hidden>
+          <svg class="ico" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+          <span data-i18n="exitView">전체 보기</span>
+        </button>
       </div>
     </section>
 
@@ -250,7 +271,7 @@
 
 <div class="toast" id="toast" hidden></div>
 
-<script src="./js/config.js?v=4"></script>
-<script src="./js/app.js?v=4"></script>
+<script src="./js/config.js?v=5"></script>
+<script src="./js/app.js?v=5"></script>
 </body>
 </html>
