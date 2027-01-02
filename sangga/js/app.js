@@ -2494,6 +2494,14 @@
         else scheduleSuggest(v);
       }
     });
+    // Esc로 닫은 뒤 검색창을 다시 누르면 제안 다시 열기
+    $('#searchInput').addEventListener('click', function (e) {
+      var v = String(e.target.value || '').trim();
+      if (v.length >= 2 && !suggest.shown && !(state.place && e.target.value === state.place.name)) {
+        if (geoCache[v]) runSuggest(v);
+        else scheduleSuggest(v);
+      }
+    });
     $('#searchInput').addEventListener('keydown', function (e) {
       if (e.key === 'Escape') { closeSearchSuggest(); return; }
       if (e.key === 'ArrowDown') { if (suggest.shown) { e.preventDefault(); moveSuggest(1); } return; }
