@@ -21,6 +21,27 @@
   var LB = {};
   LANGS.forEach(function (l) { LB[l.code] = l; });
 
+  // ───────────────────────── 매장 프리셋 (?store=<slug>) ─────────────────────────
+  // interpret/stores.js 가 window.INTERPRET_STORES 를 채운다.
+  // ?store= 가 없으면 PRESET 은 null → 배지·문구 칩 모두 뜨지 않고 기본 통역 화면 그대로.
+  var PRESET = (function () {
+    var reg = window.INTERPRET_STORES;
+    if (!reg || typeof reg.getStore !== 'function') return null;
+    var slug = '';
+    try { slug = (new URLSearchParams(location.search).get('store') || '').trim(); } catch (e) { slug = ''; }
+    if (!slug) return null;
+    var st = null;
+    try { st = reg.getStore(slug); } catch (e2) { st = null; }
+    if (!st || !Array.isArray(st.phrases) || !st.phrases.length) return null;
+    return st;
+  })();
+  function presetText(phrase, langCode) {
+    var reg = window.INTERPRET_STORES;
+    if (reg && typeof reg.textOf === 'function') return String(reg.textOf(phrase, langCode) || '');
+    var t = (phrase && phrase.text) || {};
+    return String(t[langCode] || t.ko || '');
+  }
+
   // 국기 (기기·브라우저마다 이모지 국기 표시가 달라서 작은 SVG 로 직접 그린다)
   var FLAGS = {
     ko: '<svg viewBox="0 0 24 16" preserveAspectRatio="none"><rect width="24" height="16" fill="#fff"/><g transform="translate(12 8)"><circle r="4" fill="#0047a0"/><path d="M-4 0A4 4 0 0 1 4 0A2 2 0 0 1 0 0A2 2 0 0 0-4 0Z" fill="#cd2e3a"/></g><g stroke="#0f172a" stroke-width="1" stroke-linecap="round"><path d="M3 5.6L5.6 4.2M3 7.4L5.6 6M21 5.6L18.4 4.2M21 7.4L18.4 6M3 10.4L5.6 11.8M3 8.6L5.6 10M21 10.4L18.4 11.8M21 8.6L18.4 10"/></g></svg>',
@@ -80,6 +101,7 @@
     hist: [],
     typing: { me: false, partner: false },
     listening: null,
+    phrase: null,
     txSeq: 0
   };
   var savedHist = store.get(K.hist, []);
@@ -135,6 +157,7 @@
     subEl.textContent = (sub && sub !== big) ? sub : '';
     if (langCode && LB[langCode]) bigEl.lang = LB[langCode].bcp;
     boxEl.classList.toggle('is-empty', !big && !sub);
+    boxEl.classList.toggle('is-solo', !!big && !sub);
     view[side] = { big: big, sub: sub, lang: (langCode && LB[langCode]) ? langCode : (view[side].lang || langOf(side)) };
     var playBtn = $('#' + d.play);
     if (playBtn) {
@@ -145,6 +168,12 @@
   }
 
   function showMessage(msg) {
+    if (msg.preset && msg.side === 'me') {
+      // 매장 프리셋 문구: 아래(나) 패널에는 내가 한 말만, 위(상대) 패널에는 번역을 크게
+      setView('me', msg.src, '', msg.srcLang);
+      setView('partner', msg.dst, msg.src, msg.dstLang);
+      return;
+    }
     if (msg.side === 'me') {
       setView('me', msg.src, msg.dst, msg.srcLang);
       setView('partner', msg.dst, msg.src, msg.dstLang);
@@ -189,6 +218,7 @@
     cancelListening();
     setLangOf(side, code);
     S.txSeq++;
+    setActiveChip(null);
     clearViews();
     updateFlags();
   }
@@ -201,6 +231,7 @@
     $('#langBottom').value = S.langA; $('#langTop').value = S.langB;
     S.txSeq++;
     stopSpeech();
+    setActiveChip(null);
     clearViews();
     updateFlags();
   }
@@ -211,6 +242,7 @@
     S.txSeq++;
     S.hist = [];
     store.set(K.hist, []);
+    setActiveChip(null);
     clearViews();
     if (sheetKind === 'history') renderSheet('history');
     toast('지웠어요');
@@ -440,6 +472,7 @@
   function submitUtterance(side, rawText) {
     var text = String(rawText || '').trim();
     if (!text) return;
+    setActiveChip(null);
     var target = other(side);
     var src = langOf(side), dst = langOf(target);
     if (src === dst) { toast('두 언어가 같아요'); return; }
@@ -467,7 +500,7 @@
     });
   }
 
-  function finishMessage(side, srcText, srcLang, dstLang, dstText) {
+  function finishMessage(side, srcText, srcLang, dstLang, dstText, presetId) {
     dstText = String(dstText || '').trim();
     if (!dstText) { toast('번역하지 못했어요 · 다시 말해 주세요'); return; }
     var msg = {
@@ -475,12 +508,77 @@
       side: side, srcLang: srcLang, dstLang: dstLang,
       src: srcText, dst: dstText, at: Date.now()
     };
+    if (presetId) msg.preset = presetId;
     S.hist.unshift(msg);
     if (S.hist.length > 40) S.hist.length = 40;
     store.set(K.hist, S.hist);
     showMessage(msg);
     if (sheetKind === 'history') renderSheet('history');
     speak(dstText, dstLang, { auto: true });
+  }
+
+  // ───────────────────────── 매장 프리셋 문구 (원터치) ─────────────────────────
+  // 번역 API 호출 없이 미리 번역된 문구를 즉시 표시하고 읽어 준다.
+  function setupPresetUI() {
+    if (!PRESET) return;
+    document.documentElement.classList.add('has-preset');
+    var badge = $('#storeBadge');
+    if (badge) {
+      badge.textContent = PRESET.name || PRESET.label || '';
+      badge.title = PRESET.label || PRESET.name || '';
+      badge.hidden = false;
+    }
+    var row = $('#storeChips');
+    if (!row) return;
+    row.innerHTML = PRESET.phrases.map(function (p, i) {
+      return '<button type="button" class="store-chip" data-phrase="' + i + '" aria-pressed="false">' + esc(p.label) + '</button>';
+    }).join('');
+    row.hidden = false;
+    row.addEventListener('click', function (ev) {
+      var btn = ev.target && ev.target.closest ? ev.target.closest('.store-chip') : null;
+      if (!btn || !row.contains(btn)) return;
+      sayPreset(Number(btn.getAttribute('data-phrase')));
+    });
+  }
+
+  function setActiveChip(index, noScroll) {
+    S.phrase = (index == null) ? null : index;
+    var row = $('#storeChips');
+    if (!row) return;
+    var btns = row.querySelectorAll('.store-chip');
+    for (var i = 0; i < btns.length; i++) {
+      var on = (S.phrase === i);
+      btns[i].setAttribute('aria-pressed', on ? 'true' : 'false');
+      if (on && !noScroll && btns[i].scrollIntoView) {
+        try { btns[i].scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' }); } catch (e) {}
+      }
+    }
+  }
+
+  function sayPreset(index) {
+    if (!PRESET) return;
+    var phrase = PRESET.phrases[index];
+    if (!phrase || !phrase.id) return;
+    var langA = S.langA, langB = S.langB;
+    if (langA === langB) { toast('두 언어가 같아요'); return; }
+    var src = presetText(phrase, langA);
+    var dst = presetText(phrase, langB);
+    if (!src || !dst || src === dst) { toast('이 언어로는 준비된 문구가 없어요'); return; }
+    cancelListening();
+    unlockAudio();
+    S.txSeq++;   // 진행 중이던 번역 응답이 화면을 덮어쓰지 않게
+    setActiveChip(index);
+    finishMessage('me', src, langA, langB, dst, phrase.id);
+  }
+
+  function restoreActivePhrase() {
+    if (!PRESET) return;
+    var m = S.hist[0];
+    if (!m || !m.preset) return;
+    if (!((m.srcLang === S.langA && m.dstLang === S.langB) || (m.srcLang === S.langB && m.dstLang === S.langA))) return;
+    for (var i = 0; i < PRESET.phrases.length; i++) {
+      if (PRESET.phrases[i].id === m.preset) { setActiveChip(i, true); return; }
+    }
   }
 
   // ───────────────────────── 음성 인식 (양쪽 공용) ─────────────────────────
@@ -1161,7 +1259,10 @@
     var hasKey = !!getKey();
     var eng = getTtsEngine();
     var diagLine = keyDiagLine(lastDiag);
-    return '' +
+    var presetLine = PRESET
+      ? '<div class="store-note"><span>매장 프리셋 · <b>' + esc(PRESET.label || PRESET.name || '') + '</b></span></div>'
+      : '';
+    return presetLine +
       '<div class="field">' +
         '<label>🔊 음성 듣기</label>' +
         '<div class="seg" role="group" aria-label="음성 엔진 선택">' +
@@ -1288,7 +1389,9 @@
     applyFlip();
     updateMicUI();
     updateKeyDot();
+    setupPresetUI();
     restoreLast();
+    restoreActivePhrase();
 
     $('#langTop').addEventListener('change', function () { onSelectChange('partner', this.value); });
     $('#langBottom').addEventListener('change', function () { onSelectChange('me', this.value); });

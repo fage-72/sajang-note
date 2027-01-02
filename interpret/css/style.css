@@ -45,6 +45,7 @@ button, select, input { font-family: inherit; -webkit-tap-highlight-color: trans
 .panel-top { background: linear-gradient(180deg, #edf1f8 0%, #e4ebf5 100%); }
 .panel-bottom { background: var(--bot-bg); }
 .panel-inner {
+  --pad-x: 14px;
   flex: 1 1 auto;
   min-height: 0;
   width: 100%;
@@ -53,7 +54,7 @@ button, select, input { font-family: inherit; -webkit-tap-highlight-color: trans
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: calc(8px + env(safe-area-inset-top)) 14px 8px;
+  padding: calc(8px + env(safe-area-inset-top)) var(--pad-x) 8px;
   transform-origin: center center;
   transition: transform .28s cubic-bezier(.2, .8, .2, 1);
 }
@@ -470,6 +471,106 @@ button, select, input { font-family: inherit; -webkit-tap-highlight-color: trans
 .hist-dst { font-size: 16px; font-weight: 800; color: var(--ink); word-break: break-word; }
 .sheet-empty { padding: 26px 8px; text-align: center; color: var(--muted); line-height: 1.6; }
 
+/* ───────── 매장 프리셋 (?store=<slug> 일 때만 보임) ───────── */
+.store-badge {
+  flex: 0 1 auto;
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid #d8e0f2;
+  background: #eef3ff;
+  color: #1e3a8a;
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  line-height: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, .04);
+}
+.store-badge::before {
+  content: '';
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--blue);
+}
+
+.store-chips {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 calc(var(--pad-x, 14px) * -1);
+  padding: 2px var(--pad-x, 14px);
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.store-chips::-webkit-scrollbar { display: none; }
+.store-chip {
+  flex: 0 0 auto;
+  height: 40px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid #d9e0ec;
+  background: #fff;
+  color: var(--ink);
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, .05);
+  transition: background .15s, color .15s, border-color .15s, transform .1s;
+}
+.store-chip:active { transform: scale(.96); }
+.store-chip:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.store-chip[aria-pressed="true"] {
+  background: var(--blue);
+  border-color: var(--blue);
+  color: #fff;
+  box-shadow: 0 4px 10px rgba(37, 99, 235, .28);
+}
+
+.store-note {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 2px 0 10px;
+  padding: 8px 11px;
+  border-radius: 12px;
+  background: #f1f5ff;
+  border: 1px solid #dbe4fb;
+  color: #334155;
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+.store-note::before {
+  content: '';
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--blue);
+}
+.store-note b { color: #1e3a8a; font-weight: 800; }
+
+/* 매장 프리셋 모드: 아래(나) 패널에는 문구 한 가지만 보이므로 글자를 세로 가운데에 둔다 */
+.has-preset .panel-bottom .text-box.is-solo .big-text { margin-top: auto; margin-bottom: auto; }
+
 /* ───────── 토스트 ───────── */
 .toast {
   position: fixed;
@@ -493,7 +594,7 @@ button, select, input { font-family: inherit; -webkit-tap-highlight-color: trans
 
 /* ───────── 데스크톱 ───────── */
 @media (min-width: 760px) {
-  .panel-inner { max-width: 920px; padding-left: 24px; padding-right: 24px; }
+  .panel-inner { --pad-x: 24px; max-width: 920px; padding-left: var(--pad-x); padding-right: var(--pad-x); }
   .big-text { font-size: clamp(24px, 2.2vw, 36px); }
   .mic-btn { width: 96px; height: 96px; }
   .mic-ico svg { width: 32px; height: 32px; }
@@ -504,7 +605,7 @@ button, select, input { font-family: inherit; -webkit-tap-highlight-color: trans
 
 /* ───────── 낮은 화면 ───────── */
 @media (max-height: 640px) {
-  .panel-inner { gap: 6px; padding-left: 12px; padding-right: 12px; }
+  .panel-inner { --pad-x: 12px; gap: 6px; padding-left: var(--pad-x); padding-right: var(--pad-x); }
   .panel-head { min-height: 38px; }
   .lang-pill { height: 36px; padding: 6px 30px 6px 44px; font-size: 14px; }
   .lang-wrap .flag { left: 12px; width: 22px; height: 15px; }
@@ -517,4 +618,20 @@ button, select, input { font-family: inherit; -webkit-tap-highlight-color: trans
   .mic-label { font-size: 10px; }
   .center-bar { height: 44px; }
   .bar-btn { width: 36px; height: 36px; }
+  .store-chip { height: 36px; padding: 0 12px; font-size: 12.5px; }
+}
+
+/* ───────── 가로로 눕힌 낮은 화면: 매장 프리셋 모드에서 문구 줄까지 다 보이게 압축 ───────── */
+@media (max-height: 480px) {
+  .has-preset .panel-bottom .panel-inner { gap: 4px; }
+  .has-preset .panel-bottom .panel-head { min-height: 32px; }
+  .has-preset .panel-bottom .lang-pill { height: 32px; padding: 4px 28px 4px 40px; font-size: 13px; }
+  .has-preset .panel-bottom .lang-wrap .flag { left: 10px; width: 20px; height: 13px; }
+  .has-preset .panel-bottom .icon-btn { width: 32px; height: 32px; }
+  .has-preset .panel-bottom .icon-btn svg { width: 17px; height: 17px; }
+  .has-preset .panel-bottom .mic-row { padding: 0; }
+  .has-preset .panel-bottom .mic-btn { width: 44px; height: 44px; }
+  .has-preset .panel-bottom .mic-ico svg { width: 20px; height: 20px; }
+  .has-preset .panel-bottom .mic-label { display: none; }
+  .has-preset .panel-bottom .store-chips { padding-top: 0; padding-bottom: 0; }
 }
