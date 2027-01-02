@@ -6,13 +6,31 @@
 <title>INTERPRET · 2인 실시간 통역</title>
 <meta name="description" content="마주 앉아 버튼을 누르고 말하면 상대 언어로 바로 번역해 음성으로 들려주는 2인 실시간 통역. 8개 언어, 한국어↔외국어는 물론 외국어↔외국어도 가능.">
 <meta name="theme-color" content="#0f172a">
-<link rel="manifest" href="./manifest.webmanifest">
+<link id="manifestLink" rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="INTERPRET">
+<meta id="appleAppTitle" name="apple-mobile-web-app-title" content="INTERPRET">
+<script>
+/* 매장별 PWA(?store=<slug>): manifest·앱 이름을 매장 전용으로 즉시 교체 (Chromium 이 manifest 를 읽기 전에 실행) */
+(function () {
+  var STORE_APPS = {
+    donpremier: { manifest: './manifest-donpremier.webmanifest', title: '돈 프리미어 통역기', short: '돈프 통역' }
+  };
+  try {
+    var slug = (new URLSearchParams(location.search).get('store') || '').trim().toLowerCase().replace(/[-_\s]/g, '');
+    var app = slug && Object.prototype.hasOwnProperty.call(STORE_APPS, slug) ? STORE_APPS[slug] : null;
+    if (!app) return;
+    var link = document.getElementById('manifestLink');
+    if (link) link.setAttribute('href', app.manifest);
+    document.title = app.title;
+    var apple = document.getElementById('appleAppTitle');
+    if (apple) apple.setAttribute('content', app.short);
+  } catch (e) {}
+})();
+</script>
 <meta name="format-detection" content="telephone=no">
 <link rel="stylesheet" href="./css/style.css?v=2">
 </head>

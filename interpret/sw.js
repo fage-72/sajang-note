@@ -1,8 +1,8 @@
 /* INTERPRET · 2인 실시간 통역 — service worker (scope: /interpret/, 같은 오리진만 · 네트워크 우선 + 오프라인 폴백) */
-const CACHE = 'interpret-v2';
+const CACHE = 'interpret-v3';
 const ASSETS = [
   './', './index.html', './css/style.css?v=2', './stores.js?v=1', './js/app.js?v=2',
-  './manifest.webmanifest', './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png',
+  './manifest.webmanifest', './manifest-donpremier.webmanifest', './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png',
   './icons/icon-512-maskable.png', './icons/apple-touch-icon.png'
 ];
 

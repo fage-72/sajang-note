@@ -1,0 +1,21 @@
+{
+  "name": "돈 프리미어 통역기",
+  "short_name": "돈프 통역",
+  "description": "돈 프리미어 매장 통역기. 마주 앉아 버튼을 누르고 말하면 상대 언어로 바로 번역해 음성으로 들려주는 2인 실시간 통역. 8개 언어, 매장 원터치 문구 포함.",
+  "lang": "ko",
+  "dir": "ltr",
+  "id": "/interpret/?store=donpremier",
+  "start_url": "./?store=donpremier",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#ffffff",
+  "theme_color": "#0f172a",
+  "categories": ["travel", "utilities", "productivity"],
+  "icons": [
+    { "src": "./icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/icon-512-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
