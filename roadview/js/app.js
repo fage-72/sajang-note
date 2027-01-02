@@ -359,7 +359,10 @@ async function api(path) {
  * viewer message
  * ============================================================ */
 function showMsg(type, extra) { S.msgType = type; S.msgExtra = extra || {}; renderViewerMsg(); }
-function hideMsg() { S.msgType = null; $('viewerMsg').hidden = true; $('viewerMsg').innerHTML = ''; }
+function hideMsg() {
+  S.msgType = null; $('viewerMsg').hidden = true; $('viewerMsg').innerHTML = '';
+  if (S.view === 'map') { const mm = $('mapMsg'); if (mm) mm.hidden = true; }
+}
 
 function renderViewerMsg() {
   const el = $('viewerMsg');
@@ -419,9 +422,6 @@ function syncMapMsgOverlay(type) {
   } else if (type === 'idle') {
     mm.hidden = false;
     mm.textContent = t(S.mode === 'kakao' ? 'idleKakaoT' : 'idleGoogleT');
-  } else if (type === 'loading' || type === 'matching') {
-    mm.hidden = false;
-    mm.textContent = type === 'loading' ? t('loadingRoute') : t('matching', { n: (S.msgExtra && S.msgExtra.n) || 0, total: (S.msgExtra && S.msgExtra.total) || 1 });
   }
 }
 
